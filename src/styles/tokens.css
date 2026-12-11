@@ -7,6 +7,15 @@
   --color-accent: #10b981;
   --color-accent-secondary: #f59e0b;
 
+  /* Distinct card deck backgrounds (high contrast with --color-text) */
+  --card-bg-1: #0b2420;
+  --card-bg-2: #121c33;
+  --card-bg-3: #2a1829;
+  --card-bg-4: #2b1d12;
+  --card-bg-5: #16232e;
+  --card-bg-6: #1c1936;
+  --card-bg-7: #0f2027;
+
   /* Typography */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;

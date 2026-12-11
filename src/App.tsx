@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CardDeck from './components/CardDeck'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
 import type { WrappedFormInput, WrappedResponse } from './types/wrapped'
@@ -58,7 +59,8 @@ export default function App() {
 
       if (!response.ok || !json.slug || !json.entry || !json.narrative) {
         throw new Error(
-          json.error || 'Something went wrong while wrapping your year. Please try again.',
+          json.error ||
+            'Something went wrong while wrapping your year. Please try again.',
         )
       }
 
@@ -77,6 +79,18 @@ export default function App() {
           : 'Network error while wrapping your year. Your answers are saved — tap Try again.',
       )
     }
+  }
+
+  if (route === '/deck' && activeWrapped) {
+    return (
+      <CardDeck
+        entry={activeWrapped.entry}
+        narrative={activeWrapped.narrative}
+        slug={activeWrapped.slug}
+        onClose={() => navigate('/')}
+        onMakeMine={() => navigate('/create')}
+      />
+    )
   }
 
   return (
@@ -145,25 +159,6 @@ export default function App() {
             submitError={submitError}
             onRetry={lastFormData ? () => submitWrapped(lastFormData) : undefined}
           />
-        )}
-
-        {route === '/deck' && activeWrapped && (
-          <section className="landing-card">
-            <span className="route-eyebrow">Your 2026 Persona</span>
-            <h1 className="landing-title">{activeWrapped.narrative.persona}</h1>
-            <p className="landing-pitch">
-              {activeWrapped.narrative.personaLine}
-            </p>
-            <div className="landing-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => navigate('/')}
-              >
-                Back to home
-              </button>
-            </div>
-          </section>
         )}
       </main>
 
