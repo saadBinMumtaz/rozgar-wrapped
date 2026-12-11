@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toPng } from 'html-to-image'
 import CardDeck from './components/CardDeck'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
@@ -9,12 +10,20 @@ import type {
   WrappedStats,
 } from './types/wrapped'
 
-type Route = '/' | '/demo' | '/create' | '/deck'
+type RouteState =
+  | { kind: 'home' }
+  | { kind: 'demo' }
+  | { kind: 'create' }
+  | { kind: 'wrapped'; slug: string }
 
-function normalizeRoute(pathname: string): Route {
-  if (pathname === '/demo') return '/demo'
-  if (pathname === '/create') return '/create'
-  return '/'
+function parseLocation(pathname: string): RouteState {
+  if (pathname === '/demo') return { kind: 'demo' }
+  if (pathname === '/create') return { kind: 'create' }
+  const match = pathname.match(/^\/w\/([^/]+)\/?$/)
+  if (match) {
+    return { kind: 'wrapped', slug: decodeURIComponent(match[1]) }
+  }
+  return { kind: 'home' }
 }
 
 function getFirstName(fullName: string): string {
@@ -41,18 +50,41 @@ function buildComparisonLine(
 }
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(() =>
-    normalizeRoute(window.location.pathname),
+  const [route, setRoute] = useState<RouteState>(() =>
+    parseLocation(window.location.pathname),
   )
   const [lastFormData, setLastFormData] = useState<WrappedFormInput | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [activeWrapped, setActiveWrapped] = useState<WrappedResponse | null>(null)
   const [isLoadingWrapped, setIsLoadingWrapped] = useState(false)
+  const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
 
   const [gallery, setGallery] = useState<GalleryItem[]>([])
   const [stats, setStats] = useState<WrappedStats | null>(null)
+
+  const showToast = useCallback((message: string) => {
+    setToast(message)
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current)
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimerRef.current = null
+    }, 2400)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -92,64 +124,84 @@ export default function App() {
     }
   }, [])
 
-  const navigate = useCallback((nextRoute: Route, urlPath?: string) => {
-    const targetPath = urlPath ?? (nextRoute === '/deck' ? '/create' : nextRoute)
+  const navigate = useCallback((nextRoute: RouteState) => {
+    let targetPath = '/'
+    if (nextRoute.kind === 'demo') targetPath = '/demo'
+    else if (nextRoute.kind === 'create') targetPath = '/create'
+    else if (nextRoute.kind === 'wrapped') {
+      targetPath = `/w/${encodeURIComponent(nextRoute.slug)}`
+    }
+
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath)
     }
     setRoute(nextRoute)
     setLoadError(null)
+    setNotFoundSlug(null)
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
 
-  const openWrappedBySlug = useCallback(
-    async (slug: string, pushUrl = true) => {
-      setIsLoadingWrapped(true)
-      setLoadError(null)
-      try {
-        const res = await fetch(
-          `/.netlify/functions/get-wrapped?slug=${encodeURIComponent(slug)}`,
-        )
-        const json = (await res.json()) as Partial<WrappedResponse> & {
-          error?: string
-        }
+  const fetchWrappedBySlug = useCallback(async (slug: string) => {
+    setIsLoadingWrapped(true)
+    setLoadError(null)
+    setNotFoundSlug(null)
 
-        if (!res.ok || !json.slug || !json.entry || !json.narrative) {
-          setLoadError(json.error || 'Wrapped not found.')
-          setIsLoadingWrapped(false)
-          return
-        }
+    try {
+      const res = await fetch(
+        `/.netlify/functions/get-wrapped?slug=${encodeURIComponent(slug)}`,
+      )
 
-        setActiveWrapped({
-          slug: json.slug,
-          entry: json.entry,
-          narrative: json.narrative,
-        })
+      if (res.status === 404) {
+        setActiveWrapped(null)
+        setNotFoundSlug(slug)
         setIsLoadingWrapped(false)
-        if (pushUrl) {
-          navigate('/deck', `/w/${json.slug}`)
-        } else {
-          setRoute('/deck')
-        }
-      } catch {
-        setLoadError('Could not load this Wrapped right now. Please try again.')
-        setIsLoadingWrapped(false)
+        return
       }
-    },
-    [navigate],
-  )
+
+      const json = (await res.json()) as Partial<WrappedResponse> & {
+        error?: string
+      }
+
+      if (!res.ok || !json.slug || !json.entry || !json.narrative) {
+        setActiveWrapped(null)
+        setLoadError(
+          json.error || 'Could not load this Wrapped right now. Please try again.',
+        )
+        setIsLoadingWrapped(false)
+        return
+      }
+
+      setActiveWrapped({
+        slug: json.slug,
+        entry: json.entry,
+        narrative: json.narrative,
+      })
+      setIsLoadingWrapped(false)
+    } catch {
+      setActiveWrapped(null)
+      setLoadError('Could not load this Wrapped right now. Please try again.')
+      setIsLoadingWrapped(false)
+    }
+  }, [])
 
   useEffect(() => {
-    if (route === '/demo') {
-      void openWrappedBySlug('demo', false)
+    if (route.kind === 'demo') {
+      if (activeWrapped?.slug !== 'demo') {
+        void fetchWrappedBySlug('demo')
+      }
+    } else if (route.kind === 'wrapped') {
+      if (activeWrapped?.slug !== route.slug) {
+        void fetchWrappedBySlug(route.slug)
+      }
     }
-  }, [route, openWrappedBySlug])
+  }, [route, activeWrapped?.slug, fetchWrappedBySlug])
 
   useEffect(() => {
     const handlePopState = () => {
-      setRoute(normalizeRoute(window.location.pathname))
+      setRoute(parseLocation(window.location.pathname))
       setIsGenerating(false)
       setLoadError(null)
+      setNotFoundSlug(null)
     }
     window.addEventListener('popstate', handlePopState)
     return () => {
@@ -186,7 +238,7 @@ export default function App() {
         narrative: json.narrative,
       })
       setIsGenerating(false)
-      navigate('/deck', `/w/${json.slug}`)
+      navigate({ kind: 'wrapped', slug: json.slug })
     } catch (err) {
       setIsGenerating(false)
       setSubmitError(
@@ -197,27 +249,91 @@ export default function App() {
     }
   }
 
-  if (route === '/deck' && activeWrapped) {
+  const handleCopyLink = useCallback(
+    async (slug: string) => {
+      const fullUrl = `${window.location.origin}/w/${slug}`
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(fullUrl)
+        } else {
+          const temp = document.createElement('textarea')
+          temp.value = fullUrl
+          temp.setAttribute('readonly', '')
+          temp.style.position = 'fixed'
+          temp.style.opacity = '0'
+          document.body.appendChild(temp)
+          temp.select()
+          document.execCommand('copy')
+          document.body.removeChild(temp)
+        }
+        showToast('Link copied!')
+      } catch {
+        showToast('Could not copy link. Copy it from the address bar.')
+      }
+    },
+    [showToast],
+  )
+
+  const handleDownloadCard = useCallback(
+    async (cardNode: HTMLElement | null, slug: string) => {
+      if (!cardNode) return
+      setIsDownloading(true)
+      try {
+        const dataUrl = await toPng(cardNode, {
+          pixelRatio: 2,
+          cacheBust: true,
+        })
+        const link = document.createElement('a')
+        link.download = `rozgar-wrapped-2026-${slug}.png`
+        link.href = dataUrl
+        link.click()
+        showToast('Card downloaded!')
+      } catch {
+        showToast('Could not export card right now.')
+      } finally {
+        setIsDownloading(false)
+      }
+    },
+    [showToast],
+  )
+
+  const isViewingDeck =
+    (route.kind === 'wrapped' && activeWrapped?.slug === route.slug) ||
+    (route.kind === 'demo' && activeWrapped?.slug === 'demo')
+
+  if (isViewingDeck && activeWrapped) {
     const comparisonLine = buildComparisonLine(
       activeWrapped.entry.applications,
       stats,
     )
     return (
-      <CardDeck
-        entry={activeWrapped.entry}
-        narrative={activeWrapped.narrative}
-        slug={activeWrapped.slug}
-        comparisonLine={comparisonLine}
-        onClose={() => navigate('/')}
-        onMakeMine={() => navigate('/create')}
-      />
+      <>
+        <CardDeck
+          entry={activeWrapped.entry}
+          narrative={activeWrapped.narrative}
+          slug={activeWrapped.slug}
+          comparisonLine={comparisonLine}
+          onClose={() => navigate({ kind: 'home' })}
+          onMakeMine={() => navigate({ kind: 'create' })}
+          onCopyLink={() => void handleCopyLink(activeWrapped.slug)}
+          onDownloadCard={(node) =>
+            void handleDownloadCard(node, activeWrapped.slug)
+          }
+          isDownloading={isDownloading}
+        />
+        {toast && (
+          <div className="toast" role="status" aria-live="polite">
+            {toast}
+          </div>
+        )}
+      </>
     )
   }
 
   return (
     <div className="page-shell">
       <main className="landing">
-        {route === '/' && (
+        {route.kind === 'home' && (
           <div className="landing-stack">
             <section className="landing-card">
               <h1 className="landing-title">Rozgar Wrapped 2026</h1>
@@ -235,28 +351,25 @@ export default function App() {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => openWrappedBySlug('demo')}
-                  disabled={isLoadingWrapped}
+                  onClick={() => navigate({ kind: 'wrapped', slug: 'demo' })}
                 >
-                  {isLoadingWrapped ? 'Loading sample…' : 'See a sample Wrapped'}
+                  See a sample Wrapped
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={() => navigate('/create')}
+                  onClick={() => navigate({ kind: 'create' })}
                 >
                   Make mine
                 </button>
               </div>
-              {loadError && (
-                <p className="field-error" role="alert">
-                  {loadError}
-                </p>
-              )}
             </section>
 
             {gallery.length > 0 && (
-              <section className="gallery-section" aria-label="Community Wrapped gallery">
+              <section
+                className="gallery-section"
+                aria-label="Community Wrapped gallery"
+              >
                 <div className="gallery-header">
                   <span className="route-eyebrow">Community 2026</span>
                   <h2 className="gallery-title">Recent Wrapped Decks</h2>
@@ -269,7 +382,7 @@ export default function App() {
                       className="gallery-card"
                       onClick={(event) => {
                         event.preventDefault()
-                        void openWrappedBySlug(item.slug)
+                        navigate({ kind: 'wrapped', slug: item.slug })
                       }}
                     >
                       <span className="gallery-persona">{item.persona}</span>
@@ -289,45 +402,77 @@ export default function App() {
           </div>
         )}
 
-        {route === '/demo' && (
+        {(route.kind === 'wrapped' || route.kind === 'demo') && (
           <section className="landing-card">
-            <span className="route-eyebrow">Sample Wrapped</span>
-            <h1 className="landing-title">
-              {isLoadingWrapped ? 'Opening sample deck…' : 'Sample Wrapped'}
-            </h1>
-            {loadError ? (
+            {isLoadingWrapped ? (
               <>
-                <p className="landing-pitch">{loadError}</p>
+                <div className="generating-spinner" aria-hidden="true" />
+                <span className="route-eyebrow">Rozgar Wrapped 2026</span>
+                <h1 className="landing-title">Opening Wrapped…</h1>
+                <p className="landing-pitch">Fetching your card deck.</p>
+              </>
+            ) : notFoundSlug ? (
+              <>
+                <span className="route-eyebrow">Not Found</span>
+                <h1 className="landing-title">We couldn&rsquo;t find that Wrapped</h1>
+                <p className="landing-pitch">
+                  This share link doesn&rsquo;t match a saved 2026 deck. You can
+                  head home or make your own in under a minute.
+                </p>
                 <div className="landing-actions">
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => openWrappedBySlug('demo')}
+                    onClick={() => navigate({ kind: 'home' })}
+                  >
+                    Back to home
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => navigate({ kind: 'create' })}
+                  >
+                    Make mine
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="route-eyebrow">Rozgar Wrapped 2026</span>
+                <h1 className="landing-title">Couldn&rsquo;t load this deck</h1>
+                <p className="landing-pitch">
+                  {loadError || 'Please try again in a moment.'}
+                </p>
+                <div className="landing-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() =>
+                      void fetchWrappedBySlug(
+                        route.kind === 'wrapped' ? route.slug : 'demo',
+                      )
+                    }
                   >
                     Try again
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={() => navigate('/')}
+                    onClick={() => navigate({ kind: 'home' })}
                   >
                     Back to home
                   </button>
                 </div>
               </>
-            ) : (
-              <p className="landing-pitch">
-                Loading Ayesha&rsquo;s 2026 Rozgar Wrapped…
-              </p>
             )}
           </section>
         )}
 
-        {route === '/create' && isGenerating && <GeneratingScreen />}
+        {route.kind === 'create' && isGenerating && <GeneratingScreen />}
 
-        {route === '/create' && !isGenerating && (
+        {route.kind === 'create' && !isGenerating && (
           <CreateForm
-            onBack={() => navigate('/')}
+            onBack={() => navigate({ kind: 'home' })}
             onSubmit={submitWrapped}
             initialValues={lastFormData ?? undefined}
             submitError={submitError}
@@ -341,6 +486,12 @@ export default function App() {
           Built with Netlify AI Gateway + Database
         </span>
       </footer>
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
     </div>
   )
 }

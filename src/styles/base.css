@@ -1010,6 +1010,23 @@ a {
   color: rgba(243, 246, 250, 0.75);
 }
 
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  z-index: 50;
+  background-color: var(--color-text);
+  color: var(--color-bg);
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-full);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  max-width: calc(100vw - 2rem);
+  text-align: center;
+}
+
 @media (min-width: 480px) {
   .months-pair {
     grid-template-columns: 1fr 1fr;
