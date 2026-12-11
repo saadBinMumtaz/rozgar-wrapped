@@ -1,0 +1,41 @@
+import { getDatabase } from '@netlify/database'
+
+export default async function handler(req: Request): Promise<Response> {
+  if (req.method !== 'GET') {
+    return Response.json({ error: 'Method not allowed' }, { status: 405 })
+  }
+
+  try {
+    const { sql } = getDatabase()
+    const rows = await sql`
+      SELECT
+        COUNT(*)::int AS total,
+        COALESCE(ROUND(AVG(applications)), 0)::int AS avg_applications,
+        COALESCE(ROUND(AVG(interviews)), 0)::int AS avg_interviews
+      FROM wrapped_entries
+      WHERE is_public = true
+    `
+
+    const row = rows[0] as
+      | {
+          total?: number
+          avg_applications?: number
+          avg_interviews?: number
+        }
+      | undefined
+
+    return Response.json(
+      {
+        total: Number(row?.total ?? 0),
+        avgApplications: Number(row?.avg_applications ?? 0),
+        avgInterviews: Number(row?.avg_interviews ?? 0),
+      },
+      { status: 200 },
+    )
+  } catch {
+    return Response.json(
+      { error: 'Unable to load stats right now.' },
+      { status: 500 },
+    )
+  }
+}

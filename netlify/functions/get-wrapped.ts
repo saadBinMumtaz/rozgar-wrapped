@@ -1,0 +1,64 @@
+import { getDatabase } from '@netlify/database'
+
+export default async function handler(req: Request): Promise<Response> {
+  if (req.method !== 'GET') {
+    return Response.json({ error: 'Method not allowed' }, { status: 405 })
+  }
+
+  const url = new URL(req.url)
+  const slug = (url.searchParams.get('slug') ?? '').trim().toLowerCase()
+
+  if (!slug || !/^[a-z0-9-]{1,32}$/.test(slug)) {
+    return Response.json({ error: 'Wrapped not found' }, { status: 404 })
+  }
+
+  try {
+    const { sql } = getDatabase()
+    const rows = await sql`
+      SELECT
+        id,
+        slug,
+        created_at,
+        display_name,
+        role,
+        dream_role,
+        applications,
+        interviews,
+        rejections,
+        offers,
+        hardest_month,
+        peak_month,
+        top_skill,
+        persona,
+        narrative,
+        is_public
+      FROM wrapped_entries
+      WHERE slug = ${slug}
+      LIMIT 1
+    `
+
+    const entry = rows[0] as Record<string, unknown> | undefined
+    if (!entry) {
+      return Response.json({ error: 'Wrapped not found' }, { status: 404 })
+    }
+
+    const narrative =
+      typeof entry.narrative === 'string'
+        ? JSON.parse(entry.narrative)
+        : entry.narrative
+
+    return Response.json(
+      {
+        slug: entry.slug,
+        entry: { ...entry, narrative },
+        narrative,
+      },
+      { status: 200 },
+    )
+  } catch {
+    return Response.json(
+      { error: 'Unable to load this Wrapped right now.' },
+      { status: 500 },
+    )
+  }
+}
