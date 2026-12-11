@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CreateForm from './components/CreateForm'
 
 type Route = '/' | '/demo' | '/create'
 
@@ -28,6 +29,7 @@ export default function App() {
       window.history.pushState({}, '', nextRoute)
     }
     setRoute(nextRoute)
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 
   return (
@@ -86,32 +88,7 @@ export default function App() {
           </section>
         )}
 
-        {route === '/create' && (
-          <section className="landing-card">
-            <span className="route-eyebrow">Create Your Wrapped</span>
-            <h1 className="landing-title">Speak Your 2026</h1>
-            <p className="landing-pitch">
-              Coming next: record or type your job hunt story in Urdu or English
-              to generate your personalized card deck.
-            </p>
-            <div className="landing-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => navigate('/')}
-              >
-                Back to home
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => navigate('/demo')}
-              >
-                See a sample Wrapped
-              </button>
-            </div>
-          </section>
-        )}
+        {route === '/create' && <CreateForm onBack={() => navigate('/')} />}
       </main>
 
       <footer className="landing-footer">
