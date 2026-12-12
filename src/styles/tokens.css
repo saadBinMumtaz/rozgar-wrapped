@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Quanta Grotesk Pro';
+  src: url('/fonts/QuantaGroteskPro-Black.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Quanta Grotesk Pro';
+  src: url('/fonts/QuantaGroteskPro-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Core cinematic palette */
   --ink: #0A0A0F;
@@ -25,8 +41,9 @@
   --color-accent-secondary: var(--violet);
 
   /* Fonts */
-  --font-bebas: 'Bebas Neue', 'Space Grotesk', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-display: 'Quanta Grotesk Pro', 'Space Grotesk', sans-serif;
+  --font-numbers: 'Bebas Neue', 'Space Grotesk', system-ui, sans-serif;
+  --font-bebas: var(--font-numbers);
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
@@ -34,11 +51,11 @@
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI',
     Tahoma, system-ui, sans-serif;
 
-  /* Fluid Bebas display scale */
-  --type-hero: clamp(4.25rem, 16vw, 10.5rem);
-  --type-card: clamp(3.5rem, 13vw, 7.5rem);
+  /* Fluid display scale */
+  --type-hero: clamp(3rem, 11vw, 7.25rem);
+  --type-card: clamp(2.15rem, 8.2vmin, 5.25rem);
   --type-big-number: clamp(4.5rem, 19vw, 11rem);
-  --type-section: clamp(2.5rem, 8.5vw, 4.75rem);
+  --type-section: clamp(2rem, 6.5vw, 3.75rem);
 
   /* Spacing scale */
   --space-1: 0.25rem;
