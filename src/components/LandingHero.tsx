@@ -1,19 +1,133 @@
+import { useEffect, useRef, useState } from 'react'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
+import { playButtonClick, playStampThud, unlockAudio } from '../utils/sound'
 
-const TICKER_ITEMS = [
-  'APPLICATIONS',
-  'INTERVIEWS',
-  'REJECTIONS',
-  'COMEBACKS',
-  'OFFERS',
-  '2026 CLASSIFIEDS',
-] as const
+const TALLY_STORAGE_KEY = 'rozgar_times_daily_tally'
+
+const REJECTION_WORDS: Array<{ text: string; keep: boolean }> = [
+  { text: 'Thank', keep: false },
+  { text: 'you', keep: false },
+  { text: 'for', keep: false },
+  { text: 'your', keep: true },
+  { text: 'interest', keep: false },
+  { text: 'in', keep: false },
+  { text: 'our', keep: false },
+  { text: 'team.', keep: false },
+  { text: 'While', keep: false },
+  { text: 'your', keep: false },
+  { text: 'skills', keep: true },
+  { text: 'and', keep: true },
+  { text: 'persistence', keep: true },
+  { text: 'stood', keep: true },
+  { text: 'out,', keep: true },
+  { text: 'we', keep: false },
+  { text: 'have', keep: false },
+  { text: 'decided', keep: false },
+  { text: 'to', keep: false },
+  { text: 'move', keep: false },
+  { text: 'forward', keep: false },
+  { text: 'with', keep: false },
+  { text: 'other', keep: false },
+  { text: 'candidates.', keep: false },
+  { text: 'We', keep: false },
+  { text: 'encourage', keep: false },
+  { text: 'you', keep: true },
+  { text: 'to', keep: true },
+  { text: 'keep', keep: true },
+  { text: 'applying', keep: true },
+  { text: 'and', keep: false },
+  { text: 'wish', keep: false },
+  { text: 'you', keep: false },
+  { text: 'well.', keep: false },
+]
 
 function getFirstName(fullName: string): string {
   const trimmed = fullName.trim()
-  if (!trimmed) return 'Job Seeker'
+  if (!trimmed) return 'Correspondent'
   return trimmed.split(/\s+/)[0]
+}
+
+function readStoredTally(): number {
+  try {
+    const raw = window.localStorage.getItem(TALLY_STORAGE_KEY)
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0
+  } catch {
+    return 0
+  }
+}
+
+function getTallyMilestone(count: number): { note: string; stamp: string | null } {
+  if (count >= 25) {
+    return {
+      note: 'Twenty-five marks on the press. That is pure nerve.',
+      stamp: 'UNSTOPPABLE',
+    }
+  }
+  if (count >= 10) {
+    return {
+      note: 'Ten sent. The odds bend toward the ones who keep showing up.',
+      stamp: 'ON A ROLL',
+    }
+  }
+  if (count >= 5) {
+    return {
+      note: 'Five marked. A full gate of ink — momentum is real.',
+      stamp: 'STILL KNOCKING',
+    }
+  }
+  if (count >= 1) {
+    return {
+      note: `${count} ${count === 1 ? 'application' : 'applications'} marked. Keep the press warm.`,
+      stamp: null,
+    }
+  }
+  return {
+    note: 'Tap the press to scratch a tally mark for today.',
+    stamp: null,
+  }
+}
+
+function TallyMarksSvg({ count }: { count: number }) {
+  const capped = Math.min(count, 40)
+  const groups = Math.ceil(capped / 5)
+  const paths: string[] = []
+
+  for (let g = 0; g < groups; g++) {
+    const row = Math.floor(g / 5)
+    const col = g % 5
+    const gx = 8 + col * 52
+    const gy = 8 + row * 34
+    const inGroup = Math.min(5, capped - g * 5)
+
+    for (let k = 0; k < Math.min(4, inGroup); k++) {
+      paths.push(`M${gx + k * 9} ${gy}v24`)
+    }
+    if (inGroup === 5) {
+      paths.push(`M${gx - 4} ${gy + 22}L${gx + 31} ${gy + 2}`)
+    }
+  }
+
+  const rows = Math.max(1, Math.ceil(groups / 5))
+  const height = rows * 34 + 10
+
+  return (
+    <svg
+      className="tally-svg"
+      viewBox={`0 0 270 ${height}`}
+      role="img"
+      aria-label={`${count} tally ${count === 1 ? 'mark' : 'marks'}`}
+    >
+      <path
+        d={paths.join(' ')}
+        stroke="#151515"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </svg>
+  )
 }
 
 interface LandingHeroProps {
@@ -35,242 +149,383 @@ export default function LandingHero({
   onOpenSample,
   onOpenWrapped,
 }: LandingHeroProps) {
+  const [redactedAll, setRedactedAll] = useState(false)
+  const [inkedWords, setInkedWords] = useState<Record<number, boolean>>({})
+  const [pressName, setPressName] = useState('')
+  const [tally, setTally] = useState<number>(() => readStoredTally())
+  const [wantedVisible, setWantedVisible] = useState(false)
+  const wantedRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const node = wantedRef.current
+    if (!node) return
+    if (
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setWantedVisible(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setWantedVisible(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.25 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const toggleWord = (idx: number) => {
+    setInkedWords((prev) => ({ ...prev, [idx]: !prev[idx] }))
+  }
+
+  const handleMarkTally = () => {
+    unlockAudio()
+    const next = tally + 1
+    setTally(next)
+    try {
+      window.localStorage.setItem(TALLY_STORAGE_KEY, String(next))
+    } catch {
+      // Ignore storage errors
+    }
+    if (next === 5 || next === 10 || next === 25) {
+      playStampThud()
+    } else {
+      playButtonClick()
+    }
+  }
+
+  const milestone = getTallyMilestone(tally)
+  const typesetText = `${(pressName.trim() || 'YOUR NAME').toUpperCase()}, STILL STANDING.`
+
   return (
     <div className="times-frontdoor">
-      {/* Black stage framing the printed paper front page */}
-      <section className="times-sheet-wrap">
-        <div className="times-paper-sheet">
-          <header className="times-sheet-masthead">
-            <div className="times-sheet-meta mono-label">
-              <span>VOL. 1, NO. 2026</span>
-              <span>LAHORE, DECEMBER 2026</span>
+      <div className="times-sheet-wrap">
+        <article className="times-paper-sheet times-sheet-unfold">
+          {/* Top dateline + printed square sound toggle */}
+          <header className="times-front-header">
+            <div className="times-dateline-bar">
+              <span>Lahore, December 2026</span>
+              <span className="times-dateline-mid">Year-end edition</span>
               <button
                 type="button"
-                className="sound-toggle-btn sound-toggle-paper"
+                className="times-square-control"
                 onClick={onToggleMute}
                 aria-pressed={muted}
                 aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
                 title={muted ? 'Unmute sounds' : 'Mute sounds'}
               >
-                {muted ? 'Sound off' : 'Sound on'}
+                {muted ? 'Sound: Off' : 'Sound: On'}
               </button>
             </div>
-            <div className="times-sheet-title-banner">The Rozgar Times</div>
-            <div className="times-sheet-double-rule" aria-hidden="true" />
-            <div className="times-sheet-subline">
-              <span>Year-End Edition</span>
+
+            <div className="times-masthead-wrap">
+              <div className="times-masthead-title">The Rozgar Times</div>
+            </div>
+            <div className="times-double-rule" aria-hidden="true" />
+            <div className="times-edition-subbar">
+              <span>VOL. I &middot; NO. 2026</span>
               <span>
                 {stats && stats.total >= 10
                   ? `${stats.total.toLocaleString()} editions printed`
-                  : 'Be one of the first to print 2026'}
+                  : 'Special Job Hunt Year-in-Review'}
               </span>
             </div>
           </header>
 
-          <div className="frontpage-columns">
-            <div className="frontpage-lead">
-              <h1 className="times-hero-headline">
-                YOUR YEAR IN JOB HUNT, WRAPPED.
-              </h1>
+          {/* Front-page headline with pen-drawn double underline */}
+          <section className="times-lead-headline-block">
+            <h1 className="times-front-h1">
+              You looked for work all year. That is front-page news.
+            </h1>
+            <div className="times-underline-stage" aria-hidden="true">
+              <svg
+                className="times-underline-svg"
+                viewBox="0 0 900 28"
+                preserveAspectRatio="none"
+              >
+                <path
+                  className="times-underline-path times-underline-1"
+                  d="M12 10 Q450 18 888 8"
+                />
+                <path
+                  className="times-underline-path times-underline-2"
+                  d="M28 21 Q450 26 872 19"
+                />
+              </svg>
+              <span className="times-underline-nib" />
+            </div>
+          </section>
 
-              <p className="frontpage-deck serif-italic">
-                Sixty seconds. Your applications, rejections, comebacks and the
-                letter your future self owes you — printed as a 2026 newspaper
+          {/* Three editorial columns with hairline dividers */}
+          <section className="times-three-cols" aria-label="About The Rozgar Times">
+            <div className="times-col">
+              <p className="times-dropcap">
+                Every application sent at midnight, every polite rejection, and
+                every interview call that made your heart jump belongs on the
+                record. Speak or write your year in Urdu or English, and our
+                press turns it into a black-and-white edition of The Rozgar
+                Times.
+              </p>
+            </div>
+
+            <div className="times-col">
+              <h2 className="times-col-heading">What gets printed</h2>
+              <ul className="times-col-list">
+                <li>Your totals set in front-page display type</li>
+                <li>Monthly classifieds or real year-at-a-glance sections</li>
+                <li>A Market Report chart and a letter from your future self</li>
+                <li>An animated fountain-pen reading and downloadable sheet</li>
+              </ul>
+            </div>
+
+            <div className="times-col times-col-cta">
+              <h2 className="times-col-heading">Go to press</h2>
+              <p className="times-col-note">
+                Sixty seconds from your numbers to a shareable, printable
                 edition.
               </p>
-
-              <div className="frontpage-cta-row">
+              <div className="times-col-buttons">
                 <button
                   type="button"
-                  className="btn-print btn-print-ink"
+                  className="times-sheet-btn times-sheet-btn-primary"
                   onClick={onStartCreate}
                 >
-                  Wrap my year
+                  Print my year
                 </button>
                 <button
                   type="button"
-                  className="btn-print btn-print-outline"
+                  className="times-sheet-btn"
                   onClick={onOpenSample}
                 >
-                  See a sample edition
+                  Read a sample edition
                 </button>
               </div>
             </div>
+          </section>
 
-            {/* Right column: black-and-white printed preview sheet */}
-            <div className="frontpage-artefact-col">
-              <div
-                className="pinned-stack"
-                onClick={onOpenSample}
-                role="button"
-                tabIndex={0}
-                aria-label="Inspect Ayesha's sample 2026 edition of The Rozgar Times"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onOpenSample()
-                  }
+          <div className="times-hairline" aria-hidden="true" />
+
+          {/* Interactive redacted rejection letter */}
+          <section
+            className="times-redacted-section"
+            aria-label="Interactive rejection letter"
+          >
+            <div className="times-section-bar">
+              <h2 className="times-col-heading">
+                Notice to Correspondents — Hover or tap words to redact
+              </h2>
+              <button
+                type="button"
+                className="times-sheet-btn times-sheet-btn-compact"
+                onClick={() => {
+                  unlockAudio()
+                  playButtonClick()
+                  setRedactedAll((prev) => !prev)
                 }}
               >
-                <div className="pinned-poster pinned-poster-back">
-                  <div className="pinned-rule pinned-rule-ink" />
-                  <span className="mono-label pinned-kicker">EDITION 01</span>
-                  <span className="pinned-title">The Rozgar Times</span>
-                  <span className="mono-label pinned-sub">AYESHA · 2026</span>
-                </div>
-
-                <div className="pinned-poster pinned-poster-mid">
-                  <div className="pinned-rule pinned-rule-ink" />
-                  <span className="mono-label pinned-kicker">THE TALLY</span>
-                  <div className="pinned-numbers">
-                    <div>
-                      <strong>214</strong>
-                      <span className="mono-label">APPS</span>
-                    </div>
-                    <div>
-                      <strong>19</strong>
-                      <span className="mono-label">CALLS</span>
-                    </div>
-                    <div>
-                      <strong>1</strong>
-                      <span className="mono-label">OFFER</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pinned-poster pinned-poster-front">
-                  <div className="pinned-rule pinned-rule-ink" />
-                  <span className="mono-label pinned-kicker">
-                    PERSONA OF THE YEAR
-                  </span>
-                  <span className="pinned-title">The Quiet Powerhouse</span>
-                  <span className="mono-label pinned-sub">
-                    AYESHA · JUNIOR DEVELOPER
-                  </span>
-                </div>
-              </div>
-
-              <span className="mono-label pinned-caption">
-                FIG. 01 — TAP TO OPEN SAMPLE EDITION
-              </span>
+                {redactedAll ? 'Restore letter' : 'Read between the lines'}
+              </button>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Pure black & white classified ticker */}
-      <div className="classified-ticker" aria-hidden="true">
-        <div className="marquee">
-          <div className="marquee-track">
-            {[0, 1].map((dup) => (
-              <div className="ticker-half" key={dup}>
-                {TICKER_ITEMS.map((word) => (
+            <p className="times-redacted-body">
+              {REJECTION_WORDS.map((word, idx) => {
+                const isRedacted = redactedAll
+                  ? !word.keep
+                  : Boolean(inkedWords[idx])
+                const isKeptReveal = redactedAll && word.keep
+                return (
+                  <span key={`${word.text}-${idx}`}>
+                    <button
+                      type="button"
+                      className={`redact-word ${
+                        isRedacted
+                          ? 'redact-word-inked'
+                          : isKeptReveal
+                            ? 'redact-word-kept'
+                            : ''
+                      }`}
+                      onClick={() => toggleWord(idx)}
+                      aria-pressed={isRedacted}
+                    >
+                      {word.text}
+                    </button>{' '}
+                  </span>
+                )
+              })}
+            </p>
+
+            {redactedAll && (
+              <p className="times-hand-reveal">
+                They saw it. Keep knocking.
+              </p>
+            )}
+          </section>
+
+          <div className="times-hairline" aria-hidden="true" />
+
+          {/* Two interactive press boxes: Headline Typesetter + Daily Tally */}
+          <section className="times-two-boxes">
+            <div className="times-press-box">
+              <h2 className="times-col-heading">Set your own headline</h2>
+              <label className="times-box-label" htmlFor="press-name-input">
+                Type a name to see it in lead type:
+              </label>
+              <input
+                id="press-name-input"
+                type="text"
+                maxLength={24}
+                placeholder="e.g. Ayesha"
+                value={pressName}
+                onChange={(e) => setPressName(e.target.value)}
+                className="times-box-input"
+              />
+              <div className="times-typeset-output" aria-live="polite">
+                {typesetText.split('').map((ch, idx) => (
                   <span
-                    className="ticker-entry mono-label"
-                    key={`${dup}-${word}`}
+                    key={`${pressName}-${idx}`}
+                    className="times-typeset-char"
+                    style={{ animationDelay: `${Math.min(idx * 18, 280)}ms` }}
                   >
-                    {word}
-                    <span className="ticker-square" aria-hidden="true" />
+                    {ch === ' ' ? '\u00A0' : ch}
                   </span>
                 ))}
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
+              <button
+                type="button"
+                className="times-sheet-btn"
+                onClick={onStartCreate}
+              >
+                Print this edition
+              </button>
+            </div>
 
-      {/* Classified Listings Gallery in Old Standard TT */}
-      {gallery.length > 0 && (
-        <section
-          className="times-sheet-wrap"
-          aria-label="Community Wrapped classified listings"
-        >
-          <div className="times-paper-sheet">
-            <div className="classifieds-head">
-              <span className="mono-label classifieds-kicker">
-                SECTION B — SITUATIONS SOUGHT
+            <div className="times-press-box times-tally-box">
+              <h2 className="times-col-heading">
+                Sent an application today? Mark it.
+              </h2>
+              <div className="times-tally-row">
+                <button
+                  type="button"
+                  className="times-sheet-btn times-sheet-btn-compact"
+                  onClick={handleMarkTally}
+                >
+                  Mark +1 ({tally})
+                </button>
+                {milestone.stamp && (
+                  <span className="times-milestone-stamp" role="status">
+                    {milestone.stamp}
+                  </span>
+                )}
+              </div>
+              <TallyMarksSvg count={tally} />
+              <p className="times-tally-note">{milestone.note}</p>
+            </div>
+          </section>
+
+          {/* Fresh off the press gallery columns */}
+          {gallery.length > 0 && (
+            <>
+              <div className="times-double-rule" aria-hidden="true" />
+              <section
+                className="times-gallery-block"
+                aria-label="Fresh off the press editions"
+              >
+                <div className="times-section-bar">
+                  <h2 className="times-gallery-heading">Fresh off the press</h2>
+                  <span className="times-dateline-mid">
+                    Recent reader editions
+                  </span>
+                </div>
+
+                <div className="times-edition-cols">
+                  {gallery.map((item) => (
+                    <a
+                      key={item.slug}
+                      href={`/w/${item.slug}`}
+                      className="times-edition-item"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        onOpenWrapped(item.slug)
+                      }}
+                    >
+                      <span className="times-edition-byline">
+                        {getFirstName(item.display_name)}
+                        {item.role ? ` — ${item.role}` : ''}
+                      </span>
+                      <h3 className="times-edition-persona">{item.persona}</h3>
+                      <span className="times-edition-stats">
+                        {item.applications.toLocaleString()}{' '}
+                        {pluralLabel(
+                          item.applications,
+                          'application',
+                          'applications',
+                        )}{' '}
+                        &middot; {item.interviews.toLocaleString()}{' '}
+                        {pluralLabel(
+                          item.interviews,
+                          'interview',
+                          'interviews',
+                        )}
+                      </span>
+                      <span className="times-edition-read">Read edition →</span>
+                    </a>
+                  ))}
+
+                  {gallery.length < 6 && (
+                    <a
+                      href="/create"
+                      className="times-edition-item times-edition-invite"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        onStartCreate()
+                      }}
+                    >
+                      <span className="times-edition-byline">OPEN COLUMN</span>
+                      <h3 className="times-edition-persona">
+                        Your year belongs in print.
+                      </h3>
+                      <span className="times-edition-stats">
+                        Speak or type your 2026 numbers in sixty seconds.
+                      </span>
+                      <span className="times-edition-read">Print my year →</span>
+                    </a>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Wanted dashed box with scroll-triggered handwritten reveal */}
+          <section
+            ref={wantedRef}
+            className={`times-wanted-box ${
+              wantedVisible ? 'times-wanted-visible' : ''
+            }`}
+            aria-label="Place your classified ad"
+          >
+            <div className="times-wanted-hand">
+              <span className="times-wanted-line times-wanted-line-1">
+                Wanted: one fair chance.
               </span>
-              <h2 className="classifieds-title">Fresh off the press</h2>
+              <span className="times-wanted-line times-wanted-line-2">
+                This space is yours.
+              </span>
             </div>
-
-            <div className="classifieds-grid">
-              {gallery.map((item) => (
-                <a
-                  key={item.slug}
-                  href={`/w/${item.slug}`}
-                  className="classified-card"
-                  onClick={(event) => {
-                    event.preventDefault()
-                    onOpenWrapped(item.slug)
-                  }}
-                >
-                  <div className="classified-meta mono-label">
-                    <span>{getFirstName(item.display_name)}</span>
-                    {item.role && <span>{item.role}</span>}
-                  </div>
-                  <h3 className="classified-persona">{item.persona}</h3>
-                  <div className="classified-bottom">
-                    <div className="classified-stats">
-                      <div className="classified-stat">
-                        <span className="classified-num">
-                          {item.applications.toLocaleString()}
-                        </span>
-                        <span className="mono-label classified-unit">
-                          {pluralLabel(item.applications, 'APP', 'APPS')}
-                        </span>
-                      </div>
-                      <div className="classified-stat">
-                        <span className="classified-num">
-                          {item.interviews.toLocaleString()}
-                        </span>
-                        <span className="mono-label classified-unit">
-                          {pluralLabel(
-                            item.interviews,
-                            'INTERVIEW',
-                            'INTERVIEWS',
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="mono-label classified-cta">
-                      READ EDITION →
-                    </span>
-                  </div>
-                </a>
-              ))}
-
-              {gallery.length < 6 && (
-                <a
-                  href="/create"
-                  className={`classified-invite ${
-                    gallery.length % 2 === 0 ? 'classified-invite-wide' : ''
-                  }`}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    onStartCreate()
-                  }}
-                >
-                  <span className="mono-label classified-invite-kicker">
-                    YOUR AD HERE — OPEN SLOT
-                  </span>
-                  <div className="classified-invite-body">
-                    <h3 className="classified-invite-title">
-                      Your year belongs here. Print it.
-                    </h3>
-                    <p className="classified-invite-sub serif-italic">
-                      Speak or type your 2026 numbers and print your own edition
-                      of The Rozgar Times.
-                    </p>
-                  </div>
-                  <span className="mono-label classified-invite-cta">
-                    PLACE YOUR LISTING →
-                  </span>
-                </a>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+            <button
+              type="button"
+              className="times-sheet-btn"
+              onClick={onStartCreate}
+            >
+              Place your ad
+            </button>
+          </section>
+        </article>
+      </div>
     </div>
   )
 }

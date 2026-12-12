@@ -4459,3 +4459,635 @@ body {
   border-radius: 0;
   box-shadow: none;
 }
+
+/* Step 1: The Rozgar Times interactive front sheet */
+.times-sheet-unfold {
+  animation: times-unfold 0.7s ease-out both;
+  transform-origin: top center;
+}
+
+@keyframes times-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scaleY(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.times-front-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.times-dateline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  border-bottom: 1px solid #151515;
+  padding-bottom: var(--space-2);
+}
+
+.times-dateline-mid {
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.78);
+}
+
+.times-square-control {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid #151515;
+  background: #e6e4df;
+  color: #151515;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.times-square-control:hover {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.times-masthead-wrap {
+  overflow: hidden;
+  padding: var(--space-2) 0;
+}
+
+.times-masthead-title {
+  font-family: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2.5rem, 9.2vw, 6.25rem);
+  line-height: 1.02;
+  color: #151515;
+  animation: masthead-press 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes masthead-press {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(8px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+
+.times-double-rule {
+  width: 100%;
+  border-top: 4px solid #151515;
+  border-bottom: 1px solid #151515;
+  height: 7px;
+}
+
+.times-hairline {
+  width: 100%;
+  border-top: 1px solid rgba(21, 21, 21, 0.35);
+}
+
+.times-edition-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  border-bottom: 1.5px solid #151515;
+  padding-bottom: var(--space-2);
+}
+
+.times-lead-headline-block {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.times-front-h1 {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2rem, 6.2vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: #151515;
+  max-width: 24ch;
+}
+
+.times-underline-stage {
+  position: relative;
+  width: min(100%, 46rem);
+  height: 24px;
+}
+
+.times-underline-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.times-underline-path {
+  fill: none;
+  stroke: #151515;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 920;
+  stroke-dashoffset: 920;
+}
+
+.times-underline-1 {
+  animation: draw-underline 1.1s 0.35s ease-out forwards;
+}
+
+.times-underline-2 {
+  stroke-width: 2;
+  animation: draw-underline 1.05s 0.9s ease-out forwards;
+}
+
+@keyframes draw-underline {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.times-underline-nib {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border-left: 3px solid #151515;
+  border-bottom: 3px solid #151515;
+  transform: rotate(-45deg);
+  opacity: 0;
+  pointer-events: none;
+  animation: nib-sweep 1.8s 0.35s ease-out forwards;
+}
+
+@keyframes nib-sweep {
+  0% {
+    left: 2%;
+    opacity: 1;
+  }
+  52% {
+    left: 96%;
+    opacity: 1;
+  }
+  56% {
+    left: 4%;
+    top: 2px;
+    opacity: 1;
+  }
+  92% {
+    left: 95%;
+    top: 2px;
+    opacity: 1;
+  }
+  100% {
+    left: 97%;
+    top: -6px;
+    opacity: 0;
+  }
+}
+
+/* Three editorial columns */
+.times-three-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+.times-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.times-dropcap {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: #151515;
+}
+
+.times-dropcap::first-letter {
+  float: left;
+  font-size: 3.6rem;
+  line-height: 0.82;
+  font-weight: 700;
+  padding: 4px 10px 0 0;
+  color: #151515;
+}
+
+.times-col-heading {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #151515;
+}
+
+.times-col-list {
+  list-style: square;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.times-col-note {
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.78);
+  font-size: 0.98rem;
+}
+
+.times-col-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.times-sheet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border: 1.5px solid #151515;
+  background: #e6e4df;
+  color: #151515;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.times-sheet-btn:hover {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.times-sheet-btn-primary {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.times-sheet-btn-primary:hover {
+  background: #2b2b2b;
+  color: #e6e4df;
+}
+
+.times-sheet-btn-compact {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.9375rem;
+}
+
+/* Redacted letter interactive */
+.times-redacted-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.times-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.times-redacted-body {
+  font-size: clamp(1.05rem, 2.5vw, 1.25rem);
+  line-height: 1.85;
+  color: #151515;
+}
+
+.redact-word {
+  display: inline;
+  min-height: 0;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #151515;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.redact-word:hover,
+.redact-word-inked {
+  background: #151515;
+  color: #151515;
+}
+
+.redact-word-kept {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.times-hand-reveal {
+  font-family: 'Reenie Beanie', cursive;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1;
+  color: #151515;
+}
+
+/* Two press boxes */
+.times-two-boxes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+.times-press-box {
+  border: 1.5px solid #151515;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: relative;
+}
+
+.times-box-label {
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.8);
+}
+
+.times-box-input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid #151515;
+  border-radius: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  color: #151515;
+  font-family: 'Reenie Beanie', cursive;
+  font-size: 1.85rem;
+}
+
+.times-box-input::placeholder {
+  color: rgba(21, 21, 21, 0.48);
+}
+
+.times-typeset-output {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  min-height: 2.6rem;
+  overflow-wrap: break-word;
+}
+
+.times-typeset-char {
+  display: inline-block;
+  animation: letter-drop 0.24s ease-out both;
+}
+
+@keyframes letter-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.times-tally-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.times-milestone-stamp {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 3px double #c4161c;
+  color: #c4161c;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transform: rotate(-6deg);
+}
+
+.tally-svg {
+  width: 100%;
+  max-width: 270px;
+  height: auto;
+  display: block;
+}
+
+.times-tally-note {
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: rgba(21, 21, 21, 0.8);
+}
+
+/* Fresh off the press edition columns */
+.times-gallery-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.times-gallery-heading {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.65rem, 4.5vw, 2.35rem);
+  font-weight: 700;
+  color: #151515;
+}
+
+.times-edition-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.times-edition-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1.5px solid #151515;
+  background: #e6e4df;
+  color: #151515;
+  text-decoration: none;
+  min-height: 170px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.times-edition-item:hover {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.times-edition-item:hover .times-edition-byline,
+.times-edition-item:hover .times-edition-stats,
+.times-edition-item:hover .times-edition-read {
+  color: #e6e4df;
+}
+
+.times-edition-invite {
+  border-style: dashed;
+  background: #dcd9d2;
+}
+
+.times-edition-byline {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(21, 21, 21, 0.75);
+}
+
+.times-edition-persona {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.35rem, 3.6vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.times-edition-stats {
+  font-size: 0.9375rem;
+  color: rgba(21, 21, 21, 0.8);
+}
+
+.times-edition-read {
+  margin-top: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding-top: var(--space-2);
+  border-top: 1px solid rgba(21, 21, 21, 0.25);
+}
+
+/* Wanted dashed box */
+.times-wanted-box {
+  border: 2px dashed #151515;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-4);
+}
+
+.times-wanted-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.times-wanted-line {
+  font-family: 'Reenie Beanie', cursive;
+  font-size: clamp(2rem, 6.5vw, 3.5rem);
+  line-height: 1.05;
+  color: #151515;
+  clip-path: inset(0 100% 0 0);
+}
+
+.times-wanted-visible .times-wanted-line-1 {
+  animation: reveal-hand 1.1s ease-out forwards;
+}
+
+.times-wanted-visible .times-wanted-line-2 {
+  animation: reveal-hand 1.1s 0.7s ease-out forwards;
+}
+
+@keyframes reveal-hand {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (min-width: 768px) {
+  .times-three-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .times-three-cols .times-col {
+    padding: 0 var(--space-5);
+  }
+
+  .times-three-cols .times-col:first-child {
+    padding-left: 0;
+  }
+
+  .times-three-cols .times-col:last-child {
+    padding-right: 0;
+  }
+
+  .times-three-cols .times-col + .times-col {
+    border-left: 1px solid rgba(21, 21, 21, 0.35);
+  }
+
+  .times-two-boxes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .times-edition-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .times-edition-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .times-sheet-unfold,
+  .times-masthead-title,
+  .times-underline-1,
+  .times-underline-2,
+  .times-underline-nib,
+  .times-typeset-char,
+  .times-wanted-line-1,
+  .times-wanted-line-2 {
+    animation: none !important;
+  }
+
+  .times-underline-path {
+    stroke-dashoffset: 0;
+  }
+
+  .times-underline-nib {
+    display: none;
+  }
+
+  .times-wanted-line {
+    clip-path: none;
+  }
+}
