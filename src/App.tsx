@@ -340,54 +340,64 @@ export default function App() {
       ) : (
         <main className="landing">
           {(route.kind === 'wrapped' || route.kind === 'demo') && (
-            <section className="landing-card">
+            <section className="status-cinema">
               {isLoadingWrapped ? (
                 <>
-                  <div className="generating-spinner" aria-hidden="true" />
-                  <span className="route-eyebrow">Rozgar Wrapped 2026</span>
-                  <h1 className="landing-title">Opening Wrapped…</h1>
-                  <p className="landing-pitch">Fetching your card deck.</p>
+                  <div className="generating-top-progress" aria-hidden="true">
+                    <div className="generating-top-bar" />
+                  </div>
+                  <span className="mono-label cinema-kicker">
+                    ROZGAR WRAPPED 2026
+                  </span>
+                  <h1 className="status-display-title">Opening deck…</h1>
+                  <p className="status-copy">
+                    Pulling your 2026 cards from the archive.
+                  </p>
                 </>
               ) : notFoundSlug ? (
                 <>
-                  <span className="route-eyebrow">Not Found</span>
-                  <h1 className="landing-title">
-                    We couldn&rsquo;t find that Wrapped
+                  <span className="mono-label cinema-kicker">
+                    404 / NOT FOUND
+                  </span>
+                  <h1 className="status-display-title">
+                    That Wrapped isn&rsquo;t here.
                   </h1>
-                  <p className="landing-pitch">
-                    This share link doesn&rsquo;t match a saved 2026 deck. You
-                    can head home or make your own in under a minute.
+                  <p className="status-copy">
+                    This link doesn&rsquo;t match a saved 2026 deck. Head home
+                    or wrap your own year in sixty seconds.
                   </p>
-                  <div className="landing-actions">
+                  <div className="hero-cta-row status-actions">
                     <button
                       type="button"
-                      className="btn btn-primary"
+                      className="btn-pill btn-pill-lime"
                       onClick={() => navigate({ kind: 'home' })}
                     >
                       Back to home
                     </button>
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="btn-pill btn-pill-outline"
                       onClick={() => navigate({ kind: 'create' })}
                     >
-                      Make mine
+                      Wrap my year
                     </button>
                   </div>
                 </>
               ) : (
                 <>
-                  <span className="route-eyebrow">Rozgar Wrapped 2026</span>
-                  <h1 className="landing-title">
-                    Couldn&rsquo;t load this deck
+                  <span className="mono-label cinema-kicker">
+                    ROZGAR WRAPPED 2026
+                  </span>
+                  <h1 className="status-display-title">
+                    Couldn&rsquo;t load this deck.
                   </h1>
-                  <p className="landing-pitch">
+                  <p className="status-copy">
                     {loadError || 'Please try again in a moment.'}
                   </p>
-                  <div className="landing-actions">
+                  <div className="hero-cta-row status-actions">
                     <button
                       type="button"
-                      className="btn btn-primary"
+                      className="btn-pill btn-pill-lime"
                       onClick={() =>
                         void fetchWrappedBySlug(
                           route.kind === 'wrapped' ? route.slug : 'demo',
@@ -398,7 +408,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="btn-pill btn-pill-outline"
                       onClick={() => navigate({ kind: 'home' })}
                     >
                       Back to home
