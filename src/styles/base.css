@@ -281,7 +281,7 @@ a {
   min-height: 100vh;
   min-height: 100svh;
   width: 100%;
-  max-width: 78rem;
+  max-width: 1280px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-7);
   display: flex;
@@ -308,26 +308,36 @@ a {
 .hero-aurora {
   position: absolute;
   border-radius: var(--radius-full);
-  filter: blur(90px);
+  filter: blur(95px);
   pointer-events: none;
   z-index: 0;
   animation: aurora-drift 16s ease-in-out infinite alternate;
 }
 
 .hero-aurora-violet {
-  width: min(75vw, 560px);
-  height: min(75vw, 560px);
-  top: -12%;
-  right: -10%;
-  background: radial-gradient(circle, rgba(173, 138, 255, 0.16) 0%, transparent 70%);
+  width: min(85vw, 760px);
+  height: min(85vw, 760px);
+  top: -16%;
+  right: -12%;
+  background: radial-gradient(
+    circle,
+    rgba(173, 138, 255, 0.34) 0%,
+    rgba(173, 138, 255, 0.1) 45%,
+    transparent 72%
+  );
 }
 
 .hero-aurora-lime {
-  width: min(65vw, 480px);
-  height: min(65vw, 480px);
-  bottom: -15%;
+  width: min(75vw, 640px);
+  height: min(75vw, 640px);
+  bottom: -18%;
   left: -12%;
-  background: radial-gradient(circle, rgba(198, 242, 78, 0.11) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(198, 242, 78, 0.24) 0%,
+    rgba(198, 242, 78, 0.08) 45%,
+    transparent 72%
+  );
   animation-delay: -6s;
 }
 
@@ -372,11 +382,24 @@ a {
 }
 
 /* Tilted 3-card hero artefact stack */
+.hero-artefact-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.hero-artefact-hint {
+  color: var(--paper-muted);
+  font-size: 0.6875rem;
+}
+
 .hero-artefact {
   position: relative;
   width: 264px;
   height: 230px;
-  margin: var(--space-2) auto 0;
+  margin: var(--space-1) auto 0;
   cursor: pointer;
   animation: artefact-float 6s ease-in-out infinite;
 }
@@ -792,39 +815,49 @@ a {
 
 @media (min-width: 960px) {
   .hero-split {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-    gap: var(--space-6);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+    gap: var(--space-7);
+    align-items: center;
+  }
+
+  .hero-artefact-col {
+    align-items: center;
+    justify-self: end;
   }
 
   .hero-artefact {
-    width: 340px;
-    height: 310px;
-    margin: 0 0 0 auto;
+    width: 400px;
+    height: 350px;
+    margin: 0;
   }
 
   .mini-card {
-    width: 268px;
-    min-height: 185px;
+    width: 310px;
+    min-height: 214px;
     padding: var(--space-5);
   }
 
   .mini-card-violet {
-    top: 40px;
-    left: 62px;
+    top: 46px;
+    left: 76px;
   }
 
   .mini-card-coral {
-    top: 86px;
+    top: 102px;
     left: 4px;
   }
 
   .mini-card-lime {
-    top: 10px;
-    left: 28px;
+    top: 12px;
+    left: 34px;
   }
 
   .mini-title {
-    font-size: 2.5rem;
+    font-size: 2.9rem;
+  }
+
+  .mini-numbers strong {
+    font-size: 2.35rem;
   }
 
   .btn-pill:hover {

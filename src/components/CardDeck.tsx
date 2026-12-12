@@ -49,6 +49,7 @@ const CONFETTI_COLORS = [
   '#FF7AC6',
   '#FFC24A',
   '#F4F1EA',
+  '#0A0A0F',
 ] as const
 
 interface CountUpProps {
@@ -87,15 +88,24 @@ function CountUpNumber({ target, reducedMotion }: CountUpProps) {
 }
 
 interface ConfettiBurstProps {
-  active: boolean
+  burstKey: number
   reducedMotion: boolean
 }
 
-function ConfettiBurst({ active, reducedMotion }: ConfettiBurstProps) {
+function ConfettiBurst({ burstKey, reducedMotion }: ConfettiBurstProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (!active || reducedMotion) return
+    if (burstKey === 0 || reducedMotion) {
+      setVisible(false)
+      return
+    }
+    setVisible(true)
+  }, [burstKey, reducedMotion])
+
+  useEffect(() => {
+    if (!visible || burstKey === 0 || reducedMotion) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -108,57 +118,73 @@ function ConfettiBurst({ active, reducedMotion }: ConfettiBurstProps) {
     canvas.height = height * dpr
     ctx.scale(dpr, dpr)
 
-    const particles = Array.from({ length: 72 }, () => {
+    const particles = Array.from({ length: 140 }, (_, i) => {
+      const originX =
+        i % 3 === 0
+          ? width * 0.22
+          : i % 3 === 1
+            ? width * 0.78
+            : width * 0.5
+      const originY = height * 0.28 + (Math.random() - 0.5) * 60
       const angle = Math.random() * Math.PI * 2
-      const speed = 3 + Math.random() * 7
+      const speed = 3.5 + Math.random() * 9.5
       return {
-        x: width * 0.5 + (Math.random() - 0.5) * 90,
-        y: height * 0.35 + (Math.random() - 0.5) * 60,
+        x: originX + (Math.random() - 0.5) * 40,
+        y: originY,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 4,
-        size: 6 + Math.random() * 6,
+        vy: Math.sin(angle) * speed - 5.5,
+        w: 8 + Math.random() * 7,
+        h: 5 + Math.random() * 5,
         rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.25,
+        vRot: (Math.random() - 0.5) * 0.22,
         color:
           CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
-        life: 1,
       }
     })
 
+    const durationMs = 2600
+    const startTime = performance.now()
     let rafId = 0
-    const render = () => {
+
+    const render = (now: number) => {
+      const elapsed = now - startTime
+      const t = Math.min(1, elapsed / durationMs)
       ctx.clearRect(0, 0, width, height)
-      let alive = false
+
+      const alpha = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28)
 
       for (const p of particles) {
-        if (p.life <= 0) continue
-        alive = true
         p.x += p.vx
         p.y += p.vy
-        p.vy += 0.22
-        p.vx *= 0.99
+        p.vy += 0.18
+        p.vx *= 0.992
         p.rotation += p.vRot
-        p.life -= 0.014
 
         ctx.save()
-        ctx.globalAlpha = Math.max(0, p.life)
+        ctx.globalAlpha = alpha
         ctx.translate(p.x, p.y)
         ctx.rotate(p.rotation)
         ctx.fillStyle = p.color
-        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65)
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
         ctx.restore()
       }
 
-      if (alive) {
+      if (t < 1) {
         rafId = requestAnimationFrame(render)
+      } else {
+        ctx.clearRect(0, 0, width, height)
+        setVisible(false)
       }
     }
 
     rafId = requestAnimationFrame(render)
-    return () => cancelAnimationFrame(rafId)
-  }, [active, reducedMotion])
+    return () => {
+      cancelAnimationFrame(rafId)
+      ctx.clearRect(0, 0, width, height)
+    }
+  }, [visible, burstKey, reducedMotion])
 
-  if (!active || reducedMotion) return null
+  if (!visible || reducedMotion) return null
 
   return (
     <canvas
@@ -199,7 +225,7 @@ export default function CardDeck({
   const [progress, setProgress] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [revealedChars, setRevealedChars] = useState(0)
-  const [confettiFired, setConfettiFired] = useState(false)
+  const [confettiKey, setConfettiKey] = useState(0)
   const [showPauseHint, setShowPauseHint] = useState(true)
 
   // Lock background page scroll while deck is open
@@ -242,12 +268,12 @@ export default function CardDeck({
     setIndex((prev) => Math.max(0, prev - 1))
   }, [])
 
-  // Trigger confetti once on first arrival at Share card (index 6)
+  // Trigger confetti every time Share card (index 6) becomes active, including re-entry
   useEffect(() => {
-    if (index === TOTAL_CARDS - 1 && !confettiFired) {
-      setConfettiFired(true)
+    if (index === TOTAL_CARDS - 1) {
+      setConfettiKey((prev) => prev + 1)
     }
-  }, [index, confettiFired])
+  }, [index])
 
   const letterDone =
     index !== 4 || revealedChars >= narrative.letter.length
@@ -459,7 +485,7 @@ export default function CardDeck({
         aria-hidden="true"
       />
       <ConfettiBurst
-        active={confettiFired}
+        burstKey={confettiKey}
         reducedMotion={prefersReducedMotion}
       />
 

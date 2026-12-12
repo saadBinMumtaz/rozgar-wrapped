@@ -90,12 +90,12 @@ export default function LandingHero({
                     initial={
                       prefersReducedMotion
                         ? { y: 0, opacity: 1 }
-                        : { y: '105%', opacity: 0 }
+                        : { y: '35%', opacity: 0.15 }
                     }
                     animate={{ y: 0, opacity: 1 }}
                     transition={{
-                      duration: prefersReducedMotion ? 0 : 0.65,
-                      delay: prefersReducedMotion ? 0 : i * 0.12,
+                      duration: prefersReducedMotion ? 0 : 0.26,
+                      delay: prefersReducedMotion ? 0 : i * 0.04,
                       ease: [0.22, 1, 0.36, 1],
                     }}
                   >
@@ -108,12 +108,12 @@ export default function LandingHero({
             <motion.p
               className="hero-support"
               initial={
-                prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }
+                prefersReducedMotion ? { opacity: 1 } : { opacity: 0.25, y: 8 }
               }
               animate={{ opacity: 1, y: 0 }}
               transition={{
-                duration: prefersReducedMotion ? 0 : 0.5,
-                delay: prefersReducedMotion ? 0 : 0.36,
+                duration: prefersReducedMotion ? 0 : 0.22,
+                delay: prefersReducedMotion ? 0 : 0.06,
               }}
             >
               Sixty seconds. Your applications, rejections, comebacks and the
@@ -123,12 +123,12 @@ export default function LandingHero({
             <motion.div
               className="hero-cta-row"
               initial={
-                prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }
+                prefersReducedMotion ? { opacity: 1 } : { opacity: 0.25, y: 8 }
               }
               animate={{ opacity: 1, y: 0 }}
               transition={{
-                duration: prefersReducedMotion ? 0 : 0.5,
-                delay: prefersReducedMotion ? 0 : 0.48,
+                duration: prefersReducedMotion ? 0 : 0.22,
+                delay: prefersReducedMotion ? 0 : 0.08,
               }}
             >
               <button
@@ -159,63 +159,68 @@ export default function LandingHero({
           </div>
 
           {/* Tilted 3-card artefact stack (real demo data) */}
-          <div
-            className="hero-artefact"
-            onClick={onOpenSample}
-            role="button"
-            tabIndex={0}
-            aria-label="Preview Ayesha's sample 2026 Wrapped deck"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                onOpenSample()
-              }
-            }}
-          >
+          <div className="hero-artefact-col">
             <div
-              className="mini-card mini-card-violet"
-              style={{
-                transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.45}px, 0) rotate(8deg)`,
+              className="hero-artefact"
+              onClick={onOpenSample}
+              role="button"
+              tabIndex={0}
+              aria-label="Preview Ayesha's sample 2026 Wrapped deck"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onOpenSample()
+                }
               }}
             >
-              <span className="mono-label mini-kicker">07 / SHARE</span>
-              <span className="mini-title">ROZGAR WRAPPED</span>
-              <span className="mono-label mini-sub">AYESHA · 2026</span>
-            </div>
+              <div
+                className="mini-card mini-card-violet"
+                style={{
+                  transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.45}px, 0) rotate(8deg)`,
+                }}
+              >
+                <span className="mono-label mini-kicker">07 / SHARE</span>
+                <span className="mini-title">ROZGAR WRAPPED</span>
+                <span className="mono-label mini-sub">AYESHA · 2026</span>
+              </div>
 
-            <div
-              className="mini-card mini-card-coral"
-              style={{
-                transform: `translate3d(${parallax.x * 0.75}px, ${parallax.y * 0.75}px, 0) rotate(-6deg)`,
-              }}
-            >
-              <span className="mono-label mini-kicker">02 / NUMBERS</span>
-              <div className="mini-numbers">
-                <div>
-                  <strong>214</strong>
-                  <span className="mono-label">APPS</span>
-                </div>
-                <div>
-                  <strong>19</strong>
-                  <span className="mono-label">INTERVIEWS</span>
-                </div>
-                <div>
-                  <strong>1</strong>
-                  <span className="mono-label">OFFER</span>
+              <div
+                className="mini-card mini-card-coral"
+                style={{
+                  transform: `translate3d(${parallax.x * 0.75}px, ${parallax.y * 0.75}px, 0) rotate(-6deg)`,
+                }}
+              >
+                <span className="mono-label mini-kicker">02 / NUMBERS</span>
+                <div className="mini-numbers">
+                  <div>
+                    <strong>214</strong>
+                    <span className="mono-label">APPS</span>
+                  </div>
+                  <div>
+                    <strong>19</strong>
+                    <span className="mono-label">INTERVIEWS</span>
+                  </div>
+                  <div>
+                    <strong>1</strong>
+                    <span className="mono-label">OFFER</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div
-              className="mini-card mini-card-lime"
-              style={{
-                transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0) rotate(-2deg)`,
-              }}
-            >
-              <span className="mono-label mini-kicker">01 / PERSONA</span>
-              <span className="mini-title">THE QUIET POWERHOUSE</span>
-              <span className="mono-label mini-sub">JUNIOR DEVELOPER</span>
+              <div
+                className="mini-card mini-card-lime"
+                style={{
+                  transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0) rotate(-2deg)`,
+                }}
+              >
+                <span className="mono-label mini-kicker">01 / PERSONA</span>
+                <span className="mini-title">THE QUIET POWERHOUSE</span>
+                <span className="mono-label mini-sub">JUNIOR DEVELOPER</span>
+              </div>
             </div>
+            <span className="mono-label hero-artefact-hint">
+              TAP THE CARDS
+            </span>
           </div>
         </div>
       </section>
