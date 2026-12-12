@@ -5614,3 +5614,113 @@ body {
     font-size: 0.875rem;
   }
 }
+
+/* Step 3: Headline orphan prevention and balanced printed box details */
+.times-box-kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  font-size: 0.6875rem;
+  color: rgba(21, 21, 21, 0.72);
+  border-bottom: 1px solid rgba(21, 21, 21, 0.25);
+  padding-bottom: 6px;
+}
+
+.times-typeset-frame {
+  border-top: 2px solid #151515;
+  border-bottom: 2px solid #151515;
+  padding: var(--space-3) 0;
+  margin: auto 0;
+}
+
+.times-typeset-output {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: clamp(1.25rem, 3.2vw, 1.85rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.times-typeset-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+  row-gap: 2px;
+}
+
+.times-typeset-word {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.times-tally-slate {
+  border: 1px solid rgba(21, 21, 21, 0.32);
+  background: rgba(21, 21, 21, 0.03);
+  padding: var(--space-3);
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: auto 0;
+}
+
+.times-tally-empty {
+  font-style: italic;
+  font-size: 0.875rem;
+  color: rgba(21, 21, 21, 0.68);
+}
+
+.times-edition-ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  border-top: 1px solid rgba(21, 21, 21, 0.28);
+  padding-top: var(--space-3);
+  margin-top: auto;
+}
+
+.times-edition-ledger div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.times-edition-ledger div + div {
+  border-left: 1px solid rgba(21, 21, 21, 0.25);
+  padding-left: var(--space-3);
+}
+
+.times-edition-ledger strong {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.times-edition-ledger span {
+  font-size: 0.625rem;
+}
+
+.times-edition-item:hover .times-edition-ledger,
+.times-edition-item:hover .times-edition-ledger div + div {
+  border-color: rgba(230, 228, 223, 0.35);
+}
+
+.times-wanted-kicker {
+  max-width: 34rem;
+}
+
+.times-wanted-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  border-top: 1px solid rgba(21, 21, 21, 0.25);
+  padding-top: var(--space-3);
+  width: 100%;
+  max-width: 34rem;
+}

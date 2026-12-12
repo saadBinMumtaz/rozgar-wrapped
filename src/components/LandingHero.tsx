@@ -200,7 +200,8 @@ export default function LandingHero({
   }
 
   const milestone = getTallyMilestone(tally)
-  const typesetText = `${(pressName.trim() || 'YOUR NAME').toUpperCase()}, STILL STANDING.`
+  const headlineName = (pressName.trim() || 'YOUR NAME').toUpperCase()
+  const headlineLines = [`${headlineName},`, 'STILL STANDING.']
 
   return (
     <div className="times-frontdoor">
@@ -371,9 +372,13 @@ export default function LandingHero({
           {/* Two interactive press boxes: Headline Typesetter + Daily Tally */}
           <section className="times-two-boxes">
             <div className="times-press-box">
+              <div className="times-box-kicker mono-label">
+                <span>COMPOSING ROOM</span>
+                <span>LEAD TYPE</span>
+              </div>
               <h2 className="times-col-heading">Set your own headline</h2>
               <label className="times-box-label" htmlFor="press-name-input">
-                Type a name to see it in lead type:
+                Type a name to set it in front-page display type:
               </label>
               <input
                 id="press-name-input"
@@ -384,16 +389,34 @@ export default function LandingHero({
                 onChange={(e) => setPressName(e.target.value)}
                 className="times-box-input"
               />
-              <div className="times-typeset-output" aria-live="polite">
-                {typesetText.split('').map((ch, idx) => (
-                  <span
-                    key={`${pressName}-${idx}`}
-                    className="times-typeset-char"
-                    style={{ animationDelay: `${Math.min(idx * 18, 280)}ms` }}
-                  >
-                    {ch === ' ' ? '\u00A0' : ch}
-                  </span>
-                ))}
+              <div className="times-typeset-frame">
+                <div className="times-typeset-output" aria-live="polite">
+                  {headlineLines.map((line, lineIdx) => (
+                    <span className="times-typeset-line" key={lineIdx}>
+                      {line.split(' ').map((word, wIdx) => (
+                        <span
+                          className="times-typeset-word"
+                          key={`${pressName}-${lineIdx}-${wIdx}`}
+                        >
+                          {word.split('').map((ch, cIdx) => (
+                            <span
+                              key={`${pressName}-${lineIdx}-${wIdx}-${cIdx}`}
+                              className="times-typeset-char"
+                              style={{
+                                animationDelay: `${Math.min(
+                                  (lineIdx * 8 + wIdx * 5 + cIdx) * 18,
+                                  260,
+                                )}ms`,
+                              }}
+                            >
+                              {ch}
+                            </span>
+                          ))}
+                        </span>
+                      ))}
+                    </span>
+                  ))}
+                </div>
               </div>
               <button
                 type="button"
@@ -405,6 +428,10 @@ export default function LandingHero({
             </div>
 
             <div className="times-press-box times-tally-box">
+              <div className="times-box-kicker mono-label">
+                <span>DAILY PRESS LEDGER</span>
+                <span>SAVED ON DEVICE</span>
+              </div>
               <h2 className="times-col-heading">
                 Sent an application today? Mark it.
               </h2>
@@ -422,7 +449,14 @@ export default function LandingHero({
                   </span>
                 )}
               </div>
-              <TallyMarksSvg count={tally} />
+              <div className="times-tally-slate">
+                <TallyMarksSvg count={tally} />
+                {tally === 0 && (
+                  <span className="times-tally-empty">
+                    Blank ledger — first mark awaits.
+                  </span>
+                )}
+              </div>
               <p className="times-tally-note">{milestone.note}</p>
             </div>
           </section>
@@ -458,20 +492,28 @@ export default function LandingHero({
                         {item.role ? ` — ${item.role}` : ''}
                       </span>
                       <h3 className="times-edition-persona">{item.persona}</h3>
-                      <span className="times-edition-stats">
-                        {item.applications.toLocaleString()}{' '}
-                        {pluralLabel(
-                          item.applications,
-                          'application',
-                          'applications',
-                        )}{' '}
-                        &middot; {item.interviews.toLocaleString()}{' '}
-                        {pluralLabel(
-                          item.interviews,
-                          'interview',
-                          'interviews',
-                        )}
-                      </span>
+                      <div className="times-edition-ledger">
+                        <div>
+                          <strong>{item.applications.toLocaleString()}</strong>
+                          <span className="mono-label">
+                            {pluralLabel(
+                              item.applications,
+                              'APPLICATION',
+                              'APPLICATIONS',
+                            )}
+                          </span>
+                        </div>
+                        <div>
+                          <strong>{item.interviews.toLocaleString()}</strong>
+                          <span className="mono-label">
+                            {pluralLabel(
+                              item.interviews,
+                              'INTERVIEW',
+                              'INTERVIEWS',
+                            )}
+                          </span>
+                        </div>
+                      </div>
                       <span className="times-edition-read">Read edition →</span>
                     </a>
                   ))}
@@ -489,9 +531,10 @@ export default function LandingHero({
                       <h3 className="times-edition-persona">
                         Your year belongs in print.
                       </h3>
-                      <span className="times-edition-stats">
-                        Speak or type your 2026 numbers in sixty seconds.
-                      </span>
+                      <p className="times-edition-stats">
+                        Speak or type your 2026 numbers in sixty seconds and
+                        join the archive.
+                      </p>
                       <span className="times-edition-read">Print my year →</span>
                     </a>
                   )}
@@ -508,6 +551,10 @@ export default function LandingHero({
             }`}
             aria-label="Place your classified ad"
           >
+            <div className="times-box-kicker times-wanted-kicker mono-label">
+              <span>CLASSIFIED NOTICE</span>
+              <span>BOX 2026</span>
+            </div>
             <div className="times-wanted-hand">
               <span className="times-wanted-line times-wanted-line-1">
                 Wanted: one fair chance.
@@ -516,13 +563,18 @@ export default function LandingHero({
                 This space is yours.
               </span>
             </div>
-            <button
-              type="button"
-              className="times-sheet-btn"
-              onClick={onStartCreate}
-            >
-              Place your ad
-            </button>
+            <div className="times-wanted-foot">
+              <p className="times-tally-note">
+                Set in handwriting on newsprint — ready to share or print.
+              </p>
+              <button
+                type="button"
+                className="times-sheet-btn"
+                onClick={onStartCreate}
+              >
+                Place your ad
+              </button>
+            </div>
           </section>
         </article>
       </div>
