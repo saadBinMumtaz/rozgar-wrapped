@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
@@ -17,7 +18,7 @@ const HERO_LINES = [
   { text: 'WRAPPED.', accent: true },
 ] as const
 
-const MARQUEE_TEXT =
+const MARQUEE_PHRASE =
   'APPLICATIONS ✦ INTERVIEWS ✦ REJECTIONS ✦ COMEBACKS ✦'
 
 function getFirstName(fullName: string): string {
@@ -42,105 +43,200 @@ export default function LandingHero({
   onOpenWrapped,
 }: LandingHeroProps) {
   const prefersReducedMotion = Boolean(useReducedMotion())
+  const [parallax, setParallax] = useState({ x: 0, y: 0 })
+
+  const handleHeroMouseMove = (event: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion || window.innerWidth < 960) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const nx = (event.clientX - rect.left) / rect.width - 0.5
+    const ny = (event.clientY - rect.top) / rect.height - 0.5
+    setParallax({ x: nx * 18, y: ny * 14 })
+  }
+
+  const handleHeroMouseLeave = () => {
+    setParallax({ x: 0, y: 0 })
+  }
 
   return (
     <div className="cinema-landing">
       {/* Full-viewport dark cinematic hero */}
-      <section className="hero-viewport">
+      <section
+        className="hero-viewport"
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
+      >
+        <div className="hero-aurora hero-aurora-violet" aria-hidden="true" />
+        <div className="hero-aurora hero-aurora-lime" aria-hidden="true" />
         <span className="watermark-2026 watermark-hero" aria-hidden="true">
           2026
         </span>
         <div className="halftone-motif halftone-dark" aria-hidden="true" />
+
         <header className="hero-topbar">
           <span className="mono-label">ROZGAR WRAPPED</span>
           <span className="mono-label">2026</span>
         </header>
 
-        <div className="hero-center">
-          <h1 className="hero-headline" aria-label="Your year in job hunt wrapped.">
-            {HERO_LINES.map((line, i) => (
-              <span className="hero-line-mask" key={line.text}>
-                <motion.span
-                  className={`hero-line ${line.accent ? 'hero-line-violet' : ''}`}
-                  initial={
-                    prefersReducedMotion ? { y: 0, opacity: 1 } : { y: '105%', opacity: 0 }
-                  }
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{
-                    duration: prefersReducedMotion ? 0 : 0.65,
-                    delay: prefersReducedMotion ? 0 : i * 0.12,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                >
-                  {line.text}
-                </motion.span>
-              </span>
-            ))}
-          </h1>
+        <div className="hero-split">
+          <div className="hero-center">
+            <h1
+              className="hero-headline"
+              aria-label="Your year in job hunt wrapped."
+            >
+              {HERO_LINES.map((line, i) => (
+                <span className="hero-line-mask" key={line.text}>
+                  <motion.span
+                    className={`hero-line ${line.accent ? 'hero-line-violet' : ''}`}
+                    initial={
+                      prefersReducedMotion
+                        ? { y: 0, opacity: 1 }
+                        : { y: '105%', opacity: 0 }
+                    }
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0 : 0.65,
+                      delay: prefersReducedMotion ? 0 : i * 0.12,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    {line.text}
+                  </motion.span>
+                </span>
+              ))}
+            </h1>
 
-          <motion.p
-            className="hero-support"
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.5,
-              delay: prefersReducedMotion ? 0 : 0.36,
+            <motion.p
+              className="hero-support"
+              initial={
+                prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.5,
+                delay: prefersReducedMotion ? 0 : 0.36,
+              }}
+            >
+              Sixty seconds. Your applications, rejections, comebacks and the
+              letter your future self owes you.
+            </motion.p>
+
+            <motion.div
+              className="hero-cta-row"
+              initial={
+                prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.5,
+                delay: prefersReducedMotion ? 0 : 0.48,
+              }}
+            >
+              <button
+                type="button"
+                className="btn-pill btn-pill-lime"
+                onClick={onStartCreate}
+              >
+                Wrap my year
+              </button>
+              <button
+                type="button"
+                className="btn-pill btn-pill-outline"
+                onClick={onOpenSample}
+              >
+                See a sample Wrapped
+              </button>
+            </motion.div>
+
+            {stats && stats.total >= 10 ? (
+              <p className="hero-stats-natural">
+                {stats.total.toLocaleString()} years wrapped so far
+              </p>
+            ) : (
+              <p className="hero-stats-mono mono-label">
+                BE ONE OF THE FIRST TO WRAP 2026
+              </p>
+            )}
+          </div>
+
+          {/* Tilted 3-card artefact stack (real demo data) */}
+          <div
+            className="hero-artefact"
+            onClick={onOpenSample}
+            role="button"
+            tabIndex={0}
+            aria-label="Preview Ayesha's sample 2026 Wrapped deck"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onOpenSample()
+              }
             }}
           >
-            Sixty seconds. Your applications, rejections, comebacks and the
-            letter your future self owes you.
-          </motion.p>
-
-          <motion.div
-            className="hero-cta-row"
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.5,
-              delay: prefersReducedMotion ? 0 : 0.48,
-            }}
-          >
-            <button
-              type="button"
-              className="btn-pill btn-pill-lime"
-              onClick={onStartCreate}
+            <div
+              className="mini-card mini-card-violet"
+              style={{
+                transform: `translate3d(${parallax.x * 0.45}px, ${parallax.y * 0.45}px, 0) rotate(8deg)`,
+              }}
             >
-              Wrap my year
-            </button>
-            <button
-              type="button"
-              className="btn-pill btn-pill-outline"
-              onClick={onOpenSample}
-            >
-              See a sample Wrapped
-            </button>
-          </motion.div>
+              <span className="mono-label mini-kicker">07 / SHARE</span>
+              <span className="mini-title">ROZGAR WRAPPED</span>
+              <span className="mono-label mini-sub">AYESHA · 2026</span>
+            </div>
 
-          {stats && stats.total > 0 && (
-            <p className="hero-stats-mono mono-label">
-              {String(stats.total).padStart(3, '0')} YEARS WRAPPED SO FAR
-            </p>
-          )}
+            <div
+              className="mini-card mini-card-coral"
+              style={{
+                transform: `translate3d(${parallax.x * 0.75}px, ${parallax.y * 0.75}px, 0) rotate(-6deg)`,
+              }}
+            >
+              <span className="mono-label mini-kicker">02 / NUMBERS</span>
+              <div className="mini-numbers">
+                <div>
+                  <strong>214</strong>
+                  <span className="mono-label">APPS</span>
+                </div>
+                <div>
+                  <strong>19</strong>
+                  <span className="mono-label">INTERVIEWS</span>
+                </div>
+                <div>
+                  <strong>1</strong>
+                  <span className="mono-label">OFFER</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="mini-card mini-card-lime"
+              style={{
+                transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0) rotate(-2deg)`,
+              }}
+            >
+              <span className="mono-label mini-kicker">01 / PERSONA</span>
+              <span className="mini-title">THE QUIET POWERHOUSE</span>
+              <span className="mono-label mini-sub">JUNIOR DEVELOPER</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Violet marquee strip */}
+      {/* Seamless violet marquee strip (-50% exact loop) */}
       <div className="hero-marquee-strip" aria-hidden="true">
         <div className="marquee">
           <div className="marquee-track">
-            <span className="marquee-item">{MARQUEE_TEXT}</span>
-            <span className="marquee-item">{MARQUEE_TEXT}</span>
-            <span className="marquee-item">{MARQUEE_TEXT}</span>
-          </div>
-          <div className="marquee-track">
-            <span className="marquee-item">{MARQUEE_TEXT}</span>
-            <span className="marquee-item">{MARQUEE_TEXT}</span>
-            <span className="marquee-item">{MARQUEE_TEXT}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
+            <span className="marquee-item">{MARQUEE_PHRASE}</span>
           </div>
         </div>
       </div>
 
-      {/* Live colour-block gallery */}
+      {/* Live colour-block gallery (max 2 columns on desktop) */}
       {gallery.length > 0 && (
         <section
           className="cinema-gallery"
@@ -151,7 +247,7 @@ export default function LandingHero({
               <span className="mono-label cinema-gallery-kicker">
                 COMMUNITY ARCHIVE
               </span>
-              <h2 className="cinema-gallery-title">Fresh off the press</h2>
+              <h2 className="cinema-gallery-title">FRESH OFF THE PRESS</h2>
             </div>
 
             <div className="cinema-gallery-grid">
@@ -169,31 +265,62 @@ export default function LandingHero({
                     onOpenWrapped(item.slug)
                   }}
                 >
+                  <div className="halftone-motif halftone-light" aria-hidden="true" />
                   <div className="color-block-meta mono-label">
                     <span>{getFirstName(item.display_name)}</span>
                     {item.role && <span>{item.role}</span>}
                   </div>
                   <h3 className="color-block-persona">{item.persona}</h3>
-                  <div className="color-block-stats">
-                    <div className="color-block-stat">
-                      <span className="color-block-num">
-                        {item.applications.toLocaleString()}
-                      </span>
-                      <span className="mono-label color-block-unit">
-                        {pluralLabel(item.applications, 'APP', 'APPS')}
-                      </span>
+                  <div className="color-block-bottom">
+                    <div className="color-block-stats">
+                      <div className="color-block-stat">
+                        <span className="color-block-num">
+                          {item.applications.toLocaleString()}
+                        </span>
+                        <span className="mono-label color-block-unit">
+                          {pluralLabel(item.applications, 'APP', 'APPS')}
+                        </span>
+                      </div>
+                      <div className="color-block-stat">
+                        <span className="color-block-num">
+                          {item.interviews.toLocaleString()}
+                        </span>
+                        <span className="mono-label color-block-unit">
+                          {pluralLabel(
+                            item.interviews,
+                            'INTERVIEW',
+                            'INTERVIEWS',
+                          )}
+                        </span>
+                      </div>
                     </div>
-                    <div className="color-block-stat">
-                      <span className="color-block-num">
-                        {item.interviews.toLocaleString()}
-                      </span>
-                      <span className="mono-label color-block-unit">
-                        {pluralLabel(item.interviews, 'INTERVIEW', 'INTERVIEWS')}
-                      </span>
-                    </div>
+                    <span className="mono-label color-block-cta">
+                      VIEW WRAPPED →
+                    </span>
                   </div>
                 </a>
               ))}
+
+              {gallery.length < 6 && (
+                <a
+                  href="/create"
+                  className="gallery-invite-card"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    onStartCreate()
+                  }}
+                >
+                  <span className="mono-label gallery-invite-kicker">
+                    NEXT IN THE ARCHIVE
+                  </span>
+                  <h3 className="gallery-invite-title">
+                    YOUR YEAR BELONGS HERE. WRAP IT.
+                  </h3>
+                  <span className="mono-label gallery-invite-cta">
+                    START YOUR 2026 WRAPPED →
+                  </span>
+                </a>
+              )}
             </div>
           </div>
         </section>
