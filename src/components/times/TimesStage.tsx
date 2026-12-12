@@ -24,6 +24,7 @@ export interface TimesStageProps {
   onMakeMine?: () => void
   onCopyLink?: () => void
   onToast?: (message: string) => void
+  initialScene?: number
 }
 
 function createSvgEl<K extends keyof SVGElementTagNameMap>(
@@ -51,6 +52,7 @@ export default function TimesStage({
   onMakeMine,
   onCopyLink,
   onToast,
+  initialScene = 0,
 }: TimesStageProps) {
   const model = useMemo(
     () => buildModel(entry, narrative, slug),
@@ -82,6 +84,7 @@ export default function TimesStage({
     typeof window !== 'undefined'
       ? `${window.location.origin}/w/${slug}`
       : `/w/${slug}`
+  const scanUrl = `${shareUrl}?scan=1`
 
   const handleDownloadFrontPage = useCallback(async () => {
     unlockAudio()
@@ -778,7 +781,7 @@ export default function TimesStage({
   useEffect(() => {
     let cancelled = false
     const start = () => {
-      if (!cancelled) void runScene(0)
+      if (!cancelled) void runScene(initialScene)
     }
     if (document.fonts) {
       void Promise.all([
@@ -796,7 +799,7 @@ export default function TimesStage({
       runRef.current++
       playingRef.current = false
     }
-  }, [runScene])
+  }, [initialScene, runScene])
 
   // Render QR code when Scene 8 contact screen is visible (with text fallback)
   useEffect(() => {
@@ -814,12 +817,12 @@ export default function TimesStage({
     if (!QRCode) return
 
     try {
-      new QRCode(container, { text: shareUrl, width: 128, height: 128 })
+      new QRCode(container, { text: scanUrl, width: 128, height: 128 })
       setQrRendered(true)
     } catch {
       setQrRendered(false)
     }
-  }, [showContact, shareUrl])
+  }, [showContact, scanUrl])
 
   // Keep viewBox crisp on resize
   useEffect(() => {
@@ -975,7 +978,7 @@ export default function TimesStage({
                 aria-label="QR code to this edition"
               />
               {!qrRendered && (
-                <p className="times-qr-fallback">{shareUrl}</p>
+                <p className="times-qr-fallback">{scanUrl}</p>
               )}
               <span className="times-qr-caption">
                 Scan to print your own edition

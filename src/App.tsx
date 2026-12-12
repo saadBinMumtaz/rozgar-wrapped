@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
 import LandingHero from './components/LandingHero'
+import ScanChoice from './components/times/ScanChoice'
 import TimesStage from './components/times/TimesStage'
 import { getStoredPhoto, setPhotoOwner } from './utils/halftone'
 import {
@@ -23,21 +24,26 @@ type RouteState =
   | { kind: 'home' }
   | { kind: 'demo' }
   | { kind: 'create' }
-  | { kind: 'wrapped'; slug: string }
+  | { kind: 'wrapped'; slug: string; scan?: boolean; initialScene?: number }
 
-function parseLocation(pathname: string): RouteState {
+function parseLocation(pathname: string, search = ''): RouteState {
   if (pathname === '/demo') return { kind: 'demo' }
   if (pathname === '/create') return { kind: 'create' }
   const match = pathname.match(/^\/w\/([^/]+)\/?$/)
   if (match) {
-    return { kind: 'wrapped', slug: decodeURIComponent(match[1]) }
+    const params = new URLSearchParams(search)
+    return {
+      kind: 'wrapped',
+      slug: decodeURIComponent(match[1]),
+      scan: params.get('scan') === '1',
+    }
   }
   return { kind: 'home' }
 }
 
 export default function App() {
   const [route, setRoute] = useState<RouteState>(() =>
-    parseLocation(window.location.pathname),
+    parseLocation(window.location.pathname, window.location.search),
   )
   const [lastFormData, setLastFormData] = useState<WrappedFormInput | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -126,10 +132,12 @@ export default function App() {
     if (nextRoute.kind === 'demo') targetPath = '/demo'
     else if (nextRoute.kind === 'create') targetPath = '/create'
     else if (nextRoute.kind === 'wrapped') {
-      targetPath = `/w/${encodeURIComponent(nextRoute.slug)}`
+      targetPath = `/w/${encodeURIComponent(nextRoute.slug)}${
+        nextRoute.scan ? '?scan=1' : ''
+      }`
     }
 
-    if (window.location.pathname !== targetPath) {
+    if (window.location.pathname + window.location.search !== targetPath) {
       window.history.pushState({}, '', targetPath)
     }
     setRoute(nextRoute)
@@ -195,7 +203,7 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      setRoute(parseLocation(window.location.pathname))
+      setRoute(parseLocation(window.location.pathname, window.location.search))
       setIsGenerating(false)
       setLoadError(null)
       setNotFoundSlug(null)
@@ -280,12 +288,44 @@ export default function App() {
     (route.kind === 'demo' && activeWrapped?.slug === 'demo')
 
   if (isViewingDeck && activeWrapped) {
+    if (route.kind === 'wrapped' && route.scan) {
+      return (
+        <>
+          <ScanChoice
+            entry={activeWrapped.entry}
+            narrative={activeWrapped.narrative}
+            slug={activeWrapped.slug}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            onReadEdition={() =>
+              navigate({
+                kind: 'wrapped',
+                slug: activeWrapped.slug,
+                scan: false,
+                initialScene: 1,
+              })
+            }
+            onPrintOwn={() => navigate({ kind: 'create' })}
+            onToast={showToast}
+          />
+          {toast && (
+            <div className="toast" role="status" aria-live="polite">
+              {toast}
+            </div>
+          )}
+        </>
+      )
+    }
+
     return (
       <>
         <TimesStage
           entry={activeWrapped.entry}
           narrative={activeWrapped.narrative}
           slug={activeWrapped.slug}
+          initialScene={
+            route.kind === 'wrapped' ? (route.initialScene ?? 0) : 0
+          }
           muted={muted}
           onToggleMute={handleToggleMute}
           onClose={() => navigate({ kind: 'home' })}
