@@ -1702,18 +1702,21 @@ a {
 
 .deck-card-body {
   width: 100%;
+  height: 100%;
   max-height: 100%;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .story-card {
   width: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  gap: clamp(0.65rem, 2vmin, 1.5rem);
+  gap: clamp(0.5rem, 1.8vh, 1.35rem);
   position: relative;
 }
 
@@ -1830,8 +1833,8 @@ a {
 }
 
 .stat-huge {
-  font-family: var(--font-bebas);
-  font-size: clamp(2.5rem, 10.5vmin, 7rem);
+  font-family: var(--font-numbers);
+  font-size: clamp(2.35rem, 9.2vmin, 6.25rem);
   font-weight: 400;
   line-height: 0.92;
   letter-spacing: 0.01em;
@@ -1848,14 +1851,14 @@ a {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-2) 0;
+  gap: clamp(0.75rem, 2.2vh, 1.5rem);
+  padding: var(--space-1) 0;
 }
 
 .ratio-row {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   width: 100%;
 }
 
@@ -1872,7 +1875,7 @@ a {
 }
 
 .ratio-bar-thick {
-  height: 36px;
+  height: clamp(24px, 4vh, 38px);
   border-radius: var(--radius-sm);
   min-width: 16px;
   flex-shrink: 1;
@@ -1901,25 +1904,25 @@ a {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
+  gap: clamp(0.5rem, 1.6vh, 1.15rem);
+  padding: var(--space-1) 0;
 }
 
 .month-stack-item {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .month-stack-label {
-  opacity: 0.75;
+  opacity: 1;
 }
 
 .month-stack-word {
-  font-family: var(--font-bebas);
-  font-size: var(--type-card);
+  font-family: var(--font-numbers);
+  font-size: clamp(2.25rem, 8.8vmin, 5.5rem);
   font-weight: 400;
-  line-height: 0.95;
+  line-height: 0.94;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   overflow-wrap: break-word;
@@ -1946,8 +1949,8 @@ a {
 
 .letter-editorial {
   font-family: var(--font-sans);
-  font-size: clamp(1.125rem, 3.8vw, 1.4375rem);
-  line-height: 1.72;
+  font-size: clamp(0.95rem, 2.35vh, 1.375rem);
+  line-height: 1.58;
   color: var(--paper);
   user-select: text;
 }
@@ -1969,24 +1972,30 @@ a {
   hyphens: none;
 }
 
-/* 07 Share poster (violet) */
+/* 07 Share poster (violet) — flex column strictly inside 100dvh */
 .story-card-share {
   align-items: center;
+  justify-content: center;
   text-align: center;
+  height: 100%;
+  max-height: 100%;
+  gap: clamp(0.5rem, 1.5vh, 1rem);
 }
 
 .share-poster {
   width: 100%;
   max-width: 30rem;
+  flex: 0 1 auto;
+  max-height: min(46dvh, 410px);
   background-color: var(--card-share);
   color: var(--ink);
   border: 1px solid var(--ink);
   border-radius: var(--radius-lg);
-  padding: clamp(0.95rem, 2.6vmin, 1.5rem);
+  padding: clamp(0.75rem, 2.1vh, 1.35rem) clamp(1rem, 2.5vw, 1.5rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(0.75rem, 2vmin, 1.35rem);
+  gap: clamp(0.45rem, 1.4vh, 1.1rem);
   text-align: left;
   position: relative;
   overflow: hidden;
@@ -1997,22 +2006,22 @@ a {
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid rgba(10, 10, 15, 0.25);
-  padding-bottom: var(--space-3);
+  padding-bottom: clamp(0.35rem, 1vh, 0.65rem);
 }
 
 .share-poster-center {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: clamp(0.2rem, 0.7vh, 0.5rem);
 }
 
 .share-poster-name {
-  opacity: 0.78;
+  opacity: 1;
 }
 
 .share-poster-persona {
   font-family: var(--font-display);
-  font-size: clamp(1.65rem, 5.5vmin, 2.75rem);
+  font-size: clamp(1.4rem, 4.2vh, 2.5rem);
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -2025,7 +2034,7 @@ a {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: clamp(0.4rem, 1.2vh, 0.75rem) 0;
   border-top: 1px solid rgba(10, 10, 15, 0.25);
   border-bottom: 1px solid rgba(10, 10, 15, 0.25);
 }
@@ -2037,16 +2046,16 @@ a {
 }
 
 .share-poster-metric strong {
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 6vw, 2.25rem);
-  font-weight: 700;
-  line-height: 1;
+  font-family: var(--font-numbers);
+  font-size: clamp(1.5rem, 4.4vh, 2.5rem);
+  font-weight: 400;
+  line-height: 0.95;
   font-variant-numeric: tabular-nums;
 }
 
 .share-poster-metric span {
   font-size: 0.6875rem;
-  opacity: 0.75;
+  opacity: 1;
 }
 
 .share-poster-foot {
@@ -2054,7 +2063,7 @@ a {
   flex-direction: column;
   gap: 2px;
   font-size: 0.6875rem;
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .share-poster-url {
@@ -2064,9 +2073,19 @@ a {
 .share-poster-actions {
   width: 100%;
   max-width: 30rem;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+
+.share-make-mine-prominent {
+  width: 100%;
+  max-width: 30rem;
+  flex-shrink: 0;
+  min-height: 48px;
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 10px 22px rgba(10, 10, 15, 0.22);
 }
 
 .btn-ink {
@@ -2251,9 +2270,8 @@ a {
 }
 
 .story-card-persona {
-  min-height: 54vh;
   justify-content: center;
-  padding-top: var(--space-4);
+  padding-top: var(--space-2);
 }
 
 .rotating-badge-lg {
