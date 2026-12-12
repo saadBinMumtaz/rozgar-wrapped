@@ -441,11 +441,11 @@ export default function App() {
       )}
 
       <footer className="cinema-footer">
-        <span className="mono-label cinema-footer-text">
-          Built with Netlify AI Gateway + Database
-        </span>
         <span className="mono-label cinema-footer-brand">
           Rozgar Wrapped 2026
+        </span>
+        <span className="mono-label cinema-footer-credit">
+          Built with Netlify AI Gateway + Database
         </span>
       </footer>
 

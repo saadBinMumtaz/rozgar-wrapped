@@ -309,7 +309,9 @@ export default function LandingHero({
               {gallery.length < 6 && (
                 <a
                   href="/create"
-                  className="gallery-invite-card"
+                  className={`gallery-invite-card ${
+                    gallery.length % 2 === 0 ? 'gallery-invite-wide' : ''
+                  }`}
                   onClick={(event) => {
                     event.preventDefault()
                     onStartCreate()
@@ -318,9 +320,15 @@ export default function LandingHero({
                   <span className="mono-label gallery-invite-kicker">
                     NEXT IN THE ARCHIVE
                   </span>
-                  <h3 className="gallery-invite-title">
-                    YOUR YEAR BELONGS HERE. WRAP IT.
-                  </h3>
+                  <div className="gallery-invite-body">
+                    <h3 className="gallery-invite-title">
+                      YOUR YEAR BELONGS HERE. WRAP IT.
+                    </h3>
+                    <p className="gallery-invite-sub">
+                      Speak or type your 2026 numbers and get your own 7-card
+                      deck in sixty seconds.
+                    </p>
+                  </div>
                   <span className="mono-label gallery-invite-cta">
                     START YOUR 2026 WRAPPED →
                   </span>

@@ -695,16 +695,21 @@ export default function CreateForm({
               </button>
             </div>
 
-            <div className="voice-orb-wrap">
-              <button
-                type="button"
+            <button
+              type="button"
+              className={`voice-orb-wrap voice-row-btn ${
+                isListening ? 'voice-row-listening' : ''
+              }`}
+              onClick={handleToggleVoice}
+              disabled={!isSupported}
+              aria-pressed={isListening}
+              aria-label={
+                isListening ? 'Stop voice recording' : 'Start voice recording'
+              }
+            >
+              <span
                 className={`voice-orb ${isListening ? 'voice-orb-listening' : ''}`}
-                onClick={handleToggleVoice}
-                disabled={!isSupported}
-                aria-pressed={isListening}
-                aria-label={
-                  isListening ? 'Stop voice recording' : 'Start voice recording'
-                }
+                aria-hidden="true"
               >
                 <svg
                   width="28"
@@ -715,21 +720,20 @@ export default function CreateForm({
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  aria-hidden="true"
                 >
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" y1="19" x2="12" y2="22" />
                 </svg>
-              </button>
+              </span>
 
-              <div className="voice-orb-meta">
+              <span className="voice-orb-meta">
                 {isListening ? (
                   <>
                     <span className="mono-label voice-status-live">
                       LISTENING &bull; {formatElapsed(elapsedSec)}
                     </span>
-                    <div className="waveform-bars" aria-hidden="true">
+                    <span className="waveform-bars" aria-hidden="true">
                       {Array.from({ length: WAVEFORM_BAR_COUNT }).map((_, i) => (
                         <span
                           key={i}
@@ -745,12 +749,12 @@ export default function CreateForm({
                           }
                         />
                       ))}
-                    </div>
+                    </span>
                   </>
                 ) : (
                   <>
                     <span className="mono-label voice-status-idle">
-                      TAP TO SPEAK
+                      TAP ANYWHERE TO SPEAK
                     </span>
                     <span className="voice-orb-hint">
                       {language === 'ur-PK'
@@ -759,8 +763,8 @@ export default function CreateForm({
                     </span>
                   </>
                 )}
-              </div>
-            </div>
+              </span>
+            </button>
           </div>
 
           {!isSupported && (
