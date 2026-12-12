@@ -4,6 +4,7 @@ import {
   playButtonClick,
   playPaperWhoosh,
   playPenScratch,
+  playStampThud,
   unlockAudio,
 } from '../../utils/sound'
 import NewspaperPage from './NewspaperPage'
@@ -65,6 +66,8 @@ export default function TimesStage({
   const penBodyRef = useRef<SVGGElement | null>(null)
   const penShadeRef = useRef<SVGPathElement | null>(null)
   const posterRef = useRef<HTMLDivElement | null>(null)
+  const qrRef = useRef<HTMLDivElement | null>(null)
+  const planeAnimRef = useRef<Animation | null>(null)
 
   const runRef = useRef(0)
   const sceneRef = useRef(0)
@@ -74,6 +77,13 @@ export default function TimesStage({
 
   const [sceneIndex, setSceneIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [showContact, setShowContact] = useState(false)
+  const [qrRendered, setQrRendered] = useState(false)
+
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/w/${slug}`
+      : `/w/${slug}`
 
   const isReducedMotion = () =>
     typeof window !== 'undefined' &&
@@ -380,12 +390,113 @@ export default function TimesStage({
     setIsPlaying(false)
   }, [])
 
+  const slamStamp = useCallback(
+    async (runId: number): Promise<boolean> => {
+      const ink = inkRef.current
+      if (!ink) return false
+
+      const g = createSvgEl('g', {})
+      g.innerHTML =
+        '<g fill="none" stroke="#c4161c"><rect x="-430" y="-95" width="860" height="190" stroke-width="16"/><rect x="-405" y="-70" width="810" height="140" stroke-width="4"/></g><text y="27" text-anchor="middle" font-size="76" font-weight="700" fill="#c4161c">AVAILABLE FOR HIRE</text>'
+
+      if (!isReducedMotion()) {
+        if (!(await tween(500, () => {}, runId))) return false
+      }
+      ink.appendChild(g)
+
+      if (isReducedMotion()) {
+        g.setAttribute('transform', 'translate(600 1000) rotate(-14) scale(1)')
+        g.setAttribute('opacity', '1')
+        playStampThud()
+        return runId === runRef.current
+      }
+
+      const ok = await tween(
+        260,
+        (k) => {
+          g.setAttribute(
+            'transform',
+            `translate(600 1000) rotate(-14) scale(${4 - 3 * k * k})`,
+          )
+          g.setAttribute('opacity', String(k))
+        },
+        runId,
+      )
+      if (!ok) return false
+
+      playStampThud()
+      const stageMain = mainRef.current
+      if (stageMain) {
+        stageMain.classList.remove('times-shake')
+        void stageMain.offsetWidth
+        stageMain.classList.add('times-shake')
+      }
+      return tween(1400, () => {}, runId)
+    },
+    [tween],
+  )
+
+  const foldPlane = useCallback(
+    async (runId: number): Promise<boolean> => {
+      const svg = svgRef.current
+      if (!svg) return false
+
+      if (!isReducedMotion() && typeof svg.animate === 'function') {
+        playPaperWhoosh()
+        const anim = svg.animate(
+          [
+            {
+              clipPath:
+                'polygon(0% 0%,50% 0%,100% 0%,100% 100%,50% 100%,0% 100%)',
+              transform: 'perspective(1200px)',
+            },
+            {
+              clipPath:
+                'polygon(30% 25%,50% 0%,70% 25%,100% 100%,50% 75%,0% 100%)',
+              transform: 'perspective(1200px) rotateX(35deg) scale(.7)',
+              offset: 0.4,
+            },
+            {
+              clipPath:
+                'polygon(46% 25%,50% 0%,54% 25%,85% 100%,50% 80%,15% 100%)',
+              transform:
+                'perspective(1200px) rotateX(58deg) rotateZ(25deg) scale(.45)',
+              offset: 0.65,
+            },
+            {
+              clipPath:
+                'polygon(46% 25%,50% 0%,54% 25%,85% 100%,50% 80%,15% 100%)',
+              transform:
+                'perspective(1200px) translate(80vw,-90vh) rotateX(60deg) rotateZ(55deg) scale(.1)',
+            },
+          ],
+          { duration: 2400, easing: 'ease-in', fill: 'forwards' },
+        )
+        planeAnimRef.current = anim
+        const ok = await tween(2400, () => {}, runId)
+        if (!ok) {
+          anim.cancel()
+          return false
+        }
+      }
+
+      if (runId !== runRef.current) return false
+      setShowContact(true)
+      return true
+    },
+    [tween],
+  )
+
   const runScene = useCallback(
     async (targetIndex: number): Promise<boolean> => {
       const id = ++runRef.current
       const normalized = ((targetIndex % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES
       sceneRef.current = normalized
       setSceneIndex(normalized)
+
+      planeAnimRef.current?.cancel()
+      planeAnimRef.current = null
+      setShowContact(false)
 
       const tilt = SCENE_TILTS[normalized] ?? 0
       setPen(1500, camRef.current[1] - 300, 0)
@@ -525,21 +636,11 @@ export default function TimesStage({
           return false
       } else if (normalized === 7) {
         setPen(0, 0, 0)
-        if (!(await fly(600, 1020, 1180, 1180, id, 1850, 0))) return false
+        if (!(await fly(600, 1000, 1180, 1180, id, 1850, 0))) return false
+        return slamStamp(id)
       } else if (normalized === 8) {
         setPen(0, 0, 0)
-        if (
-          !(await fly(
-            600,
-            model.pageTop + model.pageHeight / 2,
-            PAGE_W + 60,
-            model.pageHeight + 60,
-            id,
-            1500,
-            0,
-          ))
-        )
-          return false
+        return foldPlane(id)
       }
 
       if (!isReducedMotion()) {
@@ -548,7 +649,18 @@ export default function TimesStage({
       }
       return id === runRef.current
     },
-    [annotateMonth, applyView, drawStroke, fly, model, setPen, tween, writeHand],
+    [
+      annotateMonth,
+      applyView,
+      drawStroke,
+      fly,
+      foldPlane,
+      model,
+      setPen,
+      slamStamp,
+      tween,
+      writeHand,
+    ],
   )
 
   const handleNext = useCallback(() => {
@@ -659,6 +771,29 @@ export default function TimesStage({
       playingRef.current = false
     }
   }, [runScene])
+
+  // Render QR code when Scene 8 contact screen is visible (with text fallback)
+  useEffect(() => {
+    if (!showContact) return
+    const container = qrRef.current
+    if (!container) return
+    container.innerHTML = ''
+    setQrRendered(false)
+
+    type QRCtor = new (
+      el: HTMLElement,
+      opts: { text: string; width: number; height: number },
+    ) => unknown
+    const QRCode = (window as unknown as { QRCode?: QRCtor }).QRCode
+    if (!QRCode) return
+
+    try {
+      new QRCode(container, { text: shareUrl, width: 128, height: 128 })
+      setQrRendered(true)
+    } catch {
+      setQrRendered(false)
+    }
+  }, [showContact, shareUrl])
 
   // Keep viewBox crisp on resize
   useEffect(() => {
@@ -793,6 +928,74 @@ export default function TimesStage({
             </g>
           </g>
         </svg>
+
+        {showContact && (
+          <div className="times-contact" role="region" aria-label="Contact and share">
+            <h2 className="times-contact-hand">Available for hire.</h2>
+            <p className="times-contact-name">
+              {entry.display_name}
+              {entry.role ? ` — ${entry.role}` : ''}
+            </p>
+            {entry.dream_role && (
+              <p className="times-contact-dream">
+                Seeking: {entry.dream_role}
+              </p>
+            )}
+
+            <div className="times-qr-block">
+              <div
+                ref={qrRef}
+                className={`times-qr-box ${qrRendered ? '' : 'times-qr-empty'}`}
+                aria-label="QR code to this edition"
+              />
+              {!qrRendered && (
+                <p className="times-qr-fallback">{shareUrl}</p>
+              )}
+              <span className="times-qr-caption">
+                Scan to print your own edition
+              </span>
+            </div>
+
+            <div className="times-contact-actions">
+              {onMakeMine && (
+                <button
+                  type="button"
+                  className="times-btn times-btn-paper"
+                  onClick={() => {
+                    unlockAudio()
+                    playButtonClick()
+                    onMakeMine()
+                  }}
+                >
+                  Make your own
+                </button>
+              )}
+              <button
+                type="button"
+                className="times-btn"
+                disabled={isDownloading}
+                onClick={() => {
+                  unlockAudio()
+                  playButtonClick()
+                  onDownloadCard?.(posterRef.current)
+                }}
+              >
+                {isDownloading ? 'Saving…' : 'Download image'}
+              </button>
+              <button
+                type="button"
+                className="times-btn"
+                onClick={() => {
+                  unlockAudio()
+                  playButtonClick()
+                  onCopyLink?.()
+                }}
+              >
+                Copy link
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       <nav className="times-nav" aria-label="Scene and edition controls">
