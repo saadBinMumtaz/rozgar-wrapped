@@ -96,8 +96,17 @@ const GENERIC_POSTER: PosterData = {
 }
 
 export default async function handler(req: Request): Promise<Response> {
-  const url = new URL(req.url)
-  const slug = (url.searchParams.get('slug') ?? '').trim().toLowerCase()
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return new Response('Method not allowed', { status: 405 })
+  }
+
+  let slug = ''
+  try {
+    const url = new URL(req.url)
+    slug = (url.searchParams.get('slug') ?? '').trim().toLowerCase()
+  } catch {
+    slug = ''
+  }
 
   let posterData: PosterData = GENERIC_POSTER
 
@@ -143,11 +152,14 @@ export default async function handler(req: Request): Promise<Response> {
     }
   }
 
-  return new Response(renderSvgPoster(posterData), {
+  const svg = renderSvgPoster(posterData)
+
+  return new Response(req.method === 'HEAD' ? null : svg, {
     status: 200,
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
       'Cache-Control': 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
     },
   })
 }
