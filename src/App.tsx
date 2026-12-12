@@ -3,6 +3,7 @@ import { toPng } from 'html-to-image'
 import CardDeck from './components/CardDeck'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
+import LandingHero from './components/LandingHero'
 import type {
   GalleryItem,
   WrappedFormInput,
@@ -24,12 +25,6 @@ function parseLocation(pathname: string): RouteState {
     return { kind: 'wrapped', slug: decodeURIComponent(match[1]) }
   }
   return { kind: 'home' }
-}
-
-function getFirstName(fullName: string): string {
-  const trimmed = fullName.trim()
-  if (!trimmed) return 'Job Seeker'
-  return trimmed.split(/\s+/)[0]
 }
 
 function buildComparisonLine(
@@ -332,158 +327,110 @@ export default function App() {
 
   return (
     <div className="page-shell">
-      <main className="landing">
-        {route.kind === 'home' && (
-          <div className="landing-stack">
-            <section className="landing-card">
-              <h1 className="landing-title">Rozgar Wrapped 2026</h1>
-              <p className="landing-pitch">
-                Your job hunt year, wrapped: speak your year in Urdu or English
-                and get a shareable card deck
-              </p>
-              {stats && stats.total > 0 && (
-                <p className="stats-counter">
-                  {stats.total.toLocaleString()} job hunt{' '}
-                  {stats.total === 1 ? 'year' : 'years'} wrapped so far
-                </p>
-              )}
-              <div className="landing-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => navigate({ kind: 'wrapped', slug: 'demo' })}
-                >
-                  See a sample Wrapped
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => navigate({ kind: 'create' })}
-                >
-                  Make mine
-                </button>
-              </div>
-            </section>
-
-            {gallery.length > 0 && (
-              <section
-                className="gallery-section"
-                aria-label="Community Wrapped gallery"
-              >
-                <div className="gallery-header">
-                  <span className="route-eyebrow">Community 2026</span>
-                  <h2 className="gallery-title">Recent Wrapped Decks</h2>
-                </div>
-                <div className="gallery-grid">
-                  {gallery.map((item) => (
-                    <a
-                      key={item.slug}
-                      href={`/w/${item.slug}`}
-                      className="gallery-card"
-                      onClick={(event) => {
-                        event.preventDefault()
-                        navigate({ kind: 'wrapped', slug: item.slug })
-                      }}
-                    >
-                      <span className="gallery-persona">{item.persona}</span>
-                      <span className="gallery-person">
-                        {getFirstName(item.display_name)}
-                        {item.role ? ` · ${item.role}` : ''}
-                      </span>
-                      <span className="gallery-numbers">
-                        {item.applications.toLocaleString()} apps ·{' '}
-                        {item.interviews.toLocaleString()} interviews
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-
-        {(route.kind === 'wrapped' || route.kind === 'demo') && (
-          <section className="landing-card">
-            {isLoadingWrapped ? (
-              <>
-                <div className="generating-spinner" aria-hidden="true" />
-                <span className="route-eyebrow">Rozgar Wrapped 2026</span>
-                <h1 className="landing-title">Opening Wrapped…</h1>
-                <p className="landing-pitch">Fetching your card deck.</p>
-              </>
-            ) : notFoundSlug ? (
-              <>
-                <span className="route-eyebrow">Not Found</span>
-                <h1 className="landing-title">We couldn&rsquo;t find that Wrapped</h1>
-                <p className="landing-pitch">
-                  This share link doesn&rsquo;t match a saved 2026 deck. You can
-                  head home or make your own in under a minute.
-                </p>
-                <div className="landing-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => navigate({ kind: 'home' })}
-                  >
-                    Back to home
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => navigate({ kind: 'create' })}
-                  >
-                    Make mine
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <span className="route-eyebrow">Rozgar Wrapped 2026</span>
-                <h1 className="landing-title">Couldn&rsquo;t load this deck</h1>
-                <p className="landing-pitch">
-                  {loadError || 'Please try again in a moment.'}
-                </p>
-                <div className="landing-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() =>
-                      void fetchWrappedBySlug(
-                        route.kind === 'wrapped' ? route.slug : 'demo',
-                      )
-                    }
-                  >
-                    Try again
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => navigate({ kind: 'home' })}
-                  >
-                    Back to home
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
-        )}
-
-        {route.kind === 'create' && isGenerating && <GeneratingScreen />}
-
-        {route.kind === 'create' && !isGenerating && (
-          <CreateForm
-            onBack={() => navigate({ kind: 'home' })}
-            onSubmit={submitWrapped}
-            initialValues={lastFormData ?? undefined}
-            submitError={submitError}
-            onRetry={lastFormData ? () => submitWrapped(lastFormData) : undefined}
+      {route.kind === 'home' ? (
+        <main className="landing-full">
+          <LandingHero
+            stats={stats}
+            gallery={gallery}
+            onStartCreate={() => navigate({ kind: 'create' })}
+            onOpenSample={() => navigate({ kind: 'wrapped', slug: 'demo' })}
+            onOpenWrapped={(slug) => navigate({ kind: 'wrapped', slug })}
           />
-        )}
-      </main>
+        </main>
+      ) : (
+        <main className="landing">
+          {(route.kind === 'wrapped' || route.kind === 'demo') && (
+            <section className="landing-card">
+              {isLoadingWrapped ? (
+                <>
+                  <div className="generating-spinner" aria-hidden="true" />
+                  <span className="route-eyebrow">Rozgar Wrapped 2026</span>
+                  <h1 className="landing-title">Opening Wrapped…</h1>
+                  <p className="landing-pitch">Fetching your card deck.</p>
+                </>
+              ) : notFoundSlug ? (
+                <>
+                  <span className="route-eyebrow">Not Found</span>
+                  <h1 className="landing-title">
+                    We couldn&rsquo;t find that Wrapped
+                  </h1>
+                  <p className="landing-pitch">
+                    This share link doesn&rsquo;t match a saved 2026 deck. You
+                    can head home or make your own in under a minute.
+                  </p>
+                  <div className="landing-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => navigate({ kind: 'home' })}
+                    >
+                      Back to home
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => navigate({ kind: 'create' })}
+                    >
+                      Make mine
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="route-eyebrow">Rozgar Wrapped 2026</span>
+                  <h1 className="landing-title">
+                    Couldn&rsquo;t load this deck
+                  </h1>
+                  <p className="landing-pitch">
+                    {loadError || 'Please try again in a moment.'}
+                  </p>
+                  <div className="landing-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() =>
+                        void fetchWrappedBySlug(
+                          route.kind === 'wrapped' ? route.slug : 'demo',
+                        )
+                      }
+                    >
+                      Try again
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => navigate({ kind: 'home' })}
+                    >
+                      Back to home
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
 
-      <footer className="landing-footer">
-        <span className="footer-badge">
+          {route.kind === 'create' && isGenerating && <GeneratingScreen />}
+
+          {route.kind === 'create' && !isGenerating && (
+            <CreateForm
+              onBack={() => navigate({ kind: 'home' })}
+              onSubmit={submitWrapped}
+              initialValues={lastFormData ?? undefined}
+              submitError={submitError}
+              onRetry={
+                lastFormData ? () => submitWrapped(lastFormData) : undefined
+              }
+            />
+          )}
+        </main>
+      )}
+
+      <footer className="cinema-footer">
+        <span className="mono-label cinema-footer-text">
           Built with Netlify AI Gateway + Database
+        </span>
+        <span className="mono-label cinema-footer-brand">
+          Rozgar Wrapped 2026
         </span>
       </footer>
 
