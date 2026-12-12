@@ -5579,3 +5579,33 @@ body {
     animation: none;
   }
 }
+
+/* Step 6: Final QA — focus visibility and 360x640 compact stage nav */
+.times-paper-sheet a:focus-visible,
+.times-paper-sheet button:focus-visible,
+.letter-paper-sheet a:focus-visible,
+.letter-paper-sheet button:focus-visible,
+.scan-choice-sheet button:focus-visible {
+  outline: 2px solid #151515;
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .times-header {
+    padding: 4px 8px;
+  }
+
+  .times-brand {
+    font-size: 1.15rem;
+  }
+
+  .times-nav {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .times-btn {
+    padding: 6px 11px;
+    font-size: 0.875rem;
+  }
+}
