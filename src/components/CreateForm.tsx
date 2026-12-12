@@ -17,6 +17,8 @@ const MONTHS = [
   'December',
 ] as const
 
+const WAVEFORM_BAR_COUNT = 12
+
 interface FormState {
   displayName: string
   role: string
@@ -85,6 +87,13 @@ function parseRequiredCount(
   return { value: num }
 }
 
+function isValidCount(raw: string): boolean {
+  const trimmed = raw.trim()
+  if (trimmed === '') return false
+  const num = Number(trimmed)
+  return Number.isFinite(num) && Number.isInteger(num) && num >= 0 && num <= 100000
+}
+
 function formatElapsed(seconds: number): string {
   const mins = Math.floor(seconds / 60)
   const secs = seconds % 60
@@ -126,6 +135,7 @@ export default function CreateForm({
   const [errors, setErrors] = useState<FormErrors>({})
   const [isPlaceholderGenerating, setIsPlaceholderGenerating] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
+  const [audioLevels, setAudioLevels] = useState<number[] | null>(null)
 
   const {
     transcript,
@@ -150,6 +160,77 @@ export default function CreateForm({
       setElapsedSec((prev) => prev + 1)
     }, 1000)
     return () => window.clearInterval(timer)
+  }, [isListening])
+
+  // Web Audio analyser for live mic waveform; falls back cleanly to CSS pulse if unavailable
+  useEffect(() => {
+    if (!isListening) {
+      setAudioLevels(null)
+      return
+    }
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia ||
+      typeof AudioContext === 'undefined'
+    ) {
+      setAudioLevels(null)
+      return
+    }
+
+    let cancelled = false
+    let rafId = 0
+    let stream: MediaStream | null = null
+    let audioCtx: AudioContext | null = null
+
+    async function startAnalyser() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop())
+          return
+        }
+        audioCtx = new AudioContext()
+        const source = audioCtx.createMediaStreamSource(stream)
+        const analyser = audioCtx.createAnalyser()
+        analyser.fftSize = 64
+        source.connect(analyser)
+
+        const data = new Uint8Array(analyser.frequencyBinCount)
+
+        const sample = () => {
+          if (cancelled) return
+          analyser.getByteFrequencyData(data)
+          const bars: number[] = []
+          for (let i = 0; i < WAVEFORM_BAR_COUNT; i++) {
+            const bin = data[i % data.length] ?? 0
+            bars.push(Math.max(0.18, Math.min(1, bin / 180)))
+          }
+          setAudioLevels(bars)
+          rafId = requestAnimationFrame(sample)
+        }
+        rafId = requestAnimationFrame(sample)
+      } catch {
+        // Fallback to CSS pulse bars when mic stream permission is unavailable
+        if (!cancelled) {
+          setAudioLevels(null)
+        }
+      }
+    }
+
+    void startAnalyser()
+
+    return () => {
+      cancelled = true
+      if (rafId) cancelAnimationFrame(rafId)
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop())
+      }
+      if (audioCtx) {
+        void audioCtx.close()
+      }
+      setAudioLevels(null)
+    }
   }, [isListening])
 
   useEffect(() => {
@@ -188,6 +269,16 @@ export default function CreateForm({
       start()
     }
   }
+
+  const isReadyToWrap =
+    form.displayName.trim().length > 0 &&
+    isValidCount(form.applications) &&
+    isValidCount(form.interviews) &&
+    isValidCount(form.rejections) &&
+    isValidCount(form.offers)
+
+  const previewFirstName = form.displayName.trim().split(/\s+/)[0] || 'YOUR NAME'
+  const previewRole = form.role.trim() || 'JOB SEEKER'
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -270,10 +361,13 @@ export default function CreateForm({
         </button>
         <div className="create-heading">
           <span className="mono-label cinema-kicker">ROZGAR WRAPPED 2026</span>
-          <h1 className="create-title">Tell us about your year.</h1>
+          <h1 className="create-title">TELL US ABOUT YOUR YEAR.</h1>
           <p className="create-subtitle">
             Share your numbers and your story in Urdu or English. Sixty seconds
             to a 7-card deck.
+          </p>
+          <p className="mono-label required-legend">
+            <span className="required-mark">*</span> REQUIRED FIELDS
           </p>
         </div>
       </div>
@@ -301,7 +395,7 @@ export default function CreateForm({
         <fieldset className="form-section">
           <div className="section-head">
             <span className="mono-label section-kicker">01 / ABOUT YOU</span>
-            <legend className="section-title">Who ran this year?</legend>
+            <legend className="section-title">WHO RAN THIS YEAR?</legend>
           </div>
 
           <div className="field">
@@ -360,6 +454,21 @@ export default function CreateForm({
               />
             </div>
           </div>
+
+          {/* Live gallery preview chip */}
+          <div className="gallery-preview-wrap">
+            <div className="gallery-preview-chip">
+              <span className="mono-label gallery-preview-name">
+                {previewFirstName}
+              </span>
+              <span className="mono-label gallery-preview-role">
+                {previewRole}
+              </span>
+            </div>
+            <span className="gallery-preview-caption">
+              This is how you will appear in the gallery.
+            </span>
+          </div>
         </fieldset>
 
         {/* 02 / Your year in numbers */}
@@ -368,7 +477,7 @@ export default function CreateForm({
             <span className="mono-label section-kicker">
               02 / YOUR YEAR IN NUMBERS
             </span>
-            <legend className="section-title">Count the reps.</legend>
+            <legend className="section-title">COUNT THE REPS.</legend>
           </div>
 
           <div className="field-grid-2">
@@ -490,7 +599,7 @@ export default function CreateForm({
             <span className="mono-label section-kicker">
               03 / YOUR YEAR IN MOMENTS
             </span>
-            <legend className="section-title">The highs and lows.</legend>
+            <legend className="section-title">THE HIGHS AND LOWS.</legend>
           </div>
 
           <div className="field-grid-2">
@@ -501,6 +610,7 @@ export default function CreateForm({
               <select
                 id="hardestMonth"
                 name="hardestMonth"
+                className="custom-select"
                 value={form.hardestMonth}
                 onChange={(e) => updateField('hardestMonth', e.target.value)}
               >
@@ -520,6 +630,7 @@ export default function CreateForm({
               <select
                 id="peakMonth"
                 name="peakMonth"
+                className="custom-select"
                 value={form.peakMonth}
                 onChange={(e) => updateField('peakMonth', e.target.value)}
               >
@@ -553,7 +664,7 @@ export default function CreateForm({
         <fieldset className="form-section">
           <div className="section-head">
             <span className="mono-label section-kicker">04 / YOUR STORY</span>
-            <legend className="section-title">Speak or write it out.</legend>
+            <legend className="section-title">SPEAK OR WRITE IT OUT.</legend>
           </div>
           <p className="section-hint">
             Tell us how 2026 felt in Urdu or English. Your voice appends
@@ -618,7 +729,23 @@ export default function CreateForm({
                     <span className="mono-label voice-status-live">
                       LISTENING &bull; {formatElapsed(elapsedSec)}
                     </span>
-                    <span className="voice-orb-hint">Tap mic to stop</span>
+                    <div className="waveform-bars" aria-hidden="true">
+                      {Array.from({ length: WAVEFORM_BAR_COUNT }).map((_, i) => (
+                        <span
+                          key={i}
+                          className={`waveform-bar ${
+                            audioLevels ? 'waveform-bar-live' : 'waveform-bar-css'
+                          }`}
+                          style={
+                            audioLevels
+                              ? {
+                                  transform: `scaleY(${audioLevels[i] ?? 0.25})`,
+                                }
+                              : { animationDelay: `${i * 75}ms` }
+                          }
+                        />
+                      ))}
+                    </div>
                   </>
                 ) : (
                   <>
@@ -626,7 +753,9 @@ export default function CreateForm({
                       TAP TO SPEAK
                     </span>
                     <span className="voice-orb-hint">
-                      {language === 'ur-PK' ? 'Urdu (ur-PK)' : 'English (en-US)'}
+                      {language === 'ur-PK'
+                        ? 'Urdu (ur-PK)'
+                        : 'English (en-US)'}
                     </span>
                   </>
                 )}
@@ -666,9 +795,19 @@ export default function CreateForm({
               </p>
             )}
           </div>
+
+          <p className="story-privacy-note">
+            Your voice is transcribed in your browser. Only the text you keep is
+            saved with your Wrapped.
+          </p>
         </fieldset>
 
         <div className="form-submit-sticky">
+          {isReadyToWrap && (
+            <p className="ready-summary-line mono-label" role="status">
+              Ready. Sixty seconds from now, this is a story.
+            </p>
+          )}
           <button
             type="submit"
             className="btn-pill btn-pill-lime btn-submit-lime"
