@@ -331,13 +331,6 @@ function MarketReport({ model }: { model: TimesModel }) {
 
   if (monthly) {
     const mp = Math.max(1, ...monthly.map((d) => d[0]))
-    const mq = Math.max(1, ...monthly.map((d) => d[1]))
-    const line = monthly
-      .map(
-        (d, n) =>
-          `${n ? 'L' : 'M'}${100 + n * 91} ${base - (d[1] / mq) * H}`,
-      )
-      .join('')
     return (
       <g>
         <T x={600} y={L.chartTitle} size={40} weight={700}>
@@ -358,7 +351,6 @@ function MarketReport({ model }: { model: TimesModel }) {
             </T>
           </g>
         ))}
-        <path d={line} fill="none" stroke={INK} strokeWidth={2.5} />
         <T x={600} y={base + 62} size={19}>
           Fig. 1. Grey bars are applications. The inked line is interview calls.
         </T>

@@ -291,3 +291,65 @@ export function playCopyBlip(): void {
     // Non-blocking
   }
 }
+
+/** Fountain pen nib scratching across newsprint paper */
+export function playPenScratch(sec = 1.1): void {
+  try {
+    const nodes = readyNodes()
+    if (!nodes) return
+    const { ctx, out } = nodes
+    const len = Math.max(1, Math.floor(ctx.sampleRate * Math.min(2.2, sec)))
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate)
+    const ch = buf.getChannelData(0)
+    for (let n = 0; n < len; n++) {
+      ch[n] =
+        (Math.random() - 0.5) *
+        0.16 *
+        Math.abs(Math.sin(n / 900) * Math.sin(n / 2300))
+    }
+    const src = ctx.createBufferSource()
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'highpass'
+    filter.frequency.value = 2500
+    src.buffer = buf
+    src.connect(filter)
+    filter.connect(out)
+    src.start()
+  } catch {
+    // Non-blocking
+  }
+}
+
+/** Soft paper whoosh on camera flights */
+export function playPaperWhoosh(): void {
+  try {
+    const nodes = readyNodes()
+    if (!nodes) return
+    playFilteredNoise(
+      nodes.ctx,
+      nodes.out,
+      0,
+      0.24,
+      'bandpass',
+      480,
+      1150,
+      1.0,
+      0.18,
+    )
+  } catch {
+    // Non-blocking
+  }
+}
+
+/** Heavy red rubber stamp thud */
+export function playStampThud(): void {
+  try {
+    const nodes = readyNodes()
+    if (!nodes) return
+    const { ctx, out } = nodes
+    playPitchDrop(ctx, out, 0, 0.36, 130, 35, 0.95, 'sine')
+    playFilteredNoise(ctx, out, 0, 0.14, 'lowpass', 260, 100, 0.9, 0.65)
+  } catch {
+    // Non-blocking
+  }
+}

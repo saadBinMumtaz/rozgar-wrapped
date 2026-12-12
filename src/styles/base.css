@@ -4020,6 +4020,23 @@ a {
   display: block;
   fill: #151515;
   font-family: 'Old Standard TT', Georgia, serif;
+  cursor: pointer;
+  transition: transform 1.5s ease-in-out;
+}
+
+.times-scene-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #ccc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .times-svg {
+    transition: none;
+  }
 }
 
 .times-nav {

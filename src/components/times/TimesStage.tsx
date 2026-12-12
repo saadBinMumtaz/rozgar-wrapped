@@ -1,9 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { WrappedEntry, WrappedNarrative } from '../../types/wrapped'
-import { playButtonClick, unlockAudio } from '../../utils/sound'
+import {
+  playButtonClick,
+  playPaperWhoosh,
+  playPenScratch,
+  unlockAudio,
+} from '../../utils/sound'
 import NewspaperPage from './NewspaperPage'
 import SharePoster from './SharePoster'
-import { PAGE_W, buildModel, frameBox } from './layout'
+import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
+
+const TOTAL_SCENES = 9
+const SCENE_TILTS = [0, -1.4, 1.2, -1, 1.4, -0.8, 0.6, 0, 0] as const
 
 export interface TimesStageProps {
   entry: WrappedEntry
@@ -16,6 +24,21 @@ export interface TimesStageProps {
   onCopyLink?: () => void
   onDownloadCard?: (node: HTMLElement | null) => void
   isDownloading?: boolean
+}
+
+function createSvgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v))
+  }
+  return el
+}
+
+function handLoop(x: number, y: number, rx: number, ry: number): string {
+  return `M${x - rx} ${y}C${x - rx} ${y - ry * 1.4} ${x + rx} ${y - ry * 1.3} ${x + rx} ${y}S${x - rx * 0.8} ${y + ry * 1.35} ${x - rx - 8} ${y - 18}`
 }
 
 export default function TimesStage({
@@ -34,9 +57,575 @@ export default function TimesStage({
     () => buildModel(entry, narrative, slug),
     [entry, narrative, slug],
   )
+
   const mainRef = useRef<HTMLElement | null>(null)
+  const svgRef = useRef<SVGSVGElement | null>(null)
+  const inkRef = useRef<SVGGElement | null>(null)
+  const penRef = useRef<SVGGElement | null>(null)
+  const penBodyRef = useRef<SVGGElement | null>(null)
+  const penShadeRef = useRef<SVGPathElement | null>(null)
   const posterRef = useRef<HTMLDivElement | null>(null)
-  const [aspect, setAspect] = useState(0.7)
+
+  const runRef = useRef(0)
+  const sceneRef = useRef(0)
+  const playingRef = useRef(false)
+  const camRef = useRef<[number, number, number]>([600, 800, 1300])
+  const lastPenRef = useRef<[number, number]>([1500, 200])
+
+  const [sceneIndex, setSceneIndex] = useState(0)
+  const [isPlaying, setIsPlaying] = useState(false)
+
+  const isReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const applyView = useCallback(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const cw = Math.max(1, svg.clientWidth)
+    const ch = Math.max(1, svg.clientHeight)
+    const ratio = ch / cw
+    const [cx, cy, w] = camRef.current
+    svg.setAttribute('viewBox', `${cx - w / 2} ${cy - (w * ratio) / 2} ${w} ${w * ratio}`)
+  }, [])
+
+  const tween = useCallback(
+    (ms: number, onFrame: (k: number) => void, runId: number): Promise<boolean> =>
+      new Promise((resolve) => {
+        const reduced = isReducedMotion()
+        if (reduced || ms <= 0) {
+          if (runId !== runRef.current) {
+            resolve(false)
+            return
+          }
+          onFrame(1)
+          resolve(true)
+          return
+        }
+        const t0 = performance.now()
+        const step = (now: number) => {
+          if (runId !== runRef.current) {
+            resolve(false)
+            return
+          }
+          const k = Math.min(1, Math.max(0, (now - t0) / ms))
+          onFrame(k)
+          if (k < 1) {
+            requestAnimationFrame(step)
+          } else {
+            resolve(true)
+          }
+        }
+        requestAnimationFrame(step)
+      }),
+    [],
+  )
+
+  const setPen = useCallback(
+    (x: number, y: number, opacity = 1, lift = 0) => {
+      const penEl = penRef.current
+      const bodyEl = penBodyRef.current
+      const shadeEl = penShadeRef.current
+      if (!penEl || !bodyEl || !shadeEl) return
+      lastPenRef.current = [x, y]
+      const scale = Math.min(1.2, camRef.current[2] / 900)
+      const tilt = 38 + Math.sin(x / 70) * 5 + lift / 12
+      penEl.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`)
+      penEl.setAttribute('opacity', String(opacity))
+      bodyEl.setAttribute('transform', `translate(0 ${-lift}) rotate(${tilt})`)
+      shadeEl.setAttribute(
+        'transform',
+        `translate(${lift * 1.4} ${lift * 0.3})`,
+      )
+    },
+    [],
+  )
+
+  const fly = useCallback(
+    async (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      runId: number,
+      ms = 1700,
+      tiltDeg = 0,
+    ): Promise<boolean> => {
+      const svg = svgRef.current
+      if (!svg) return false
+      const cw = Math.max(1, svg.clientWidth)
+      const ch = Math.max(1, svg.clientHeight)
+      const ratio = ch / cw
+      const targetW = Math.max(w, h / ratio)
+      const start = [...camRef.current] as [number, number, number]
+      const end: [number, number, number] = [x, y, targetW]
+
+      if (!isReducedMotion()) {
+        playPaperWhoosh()
+        svg.style.transform = `rotate(${tiltDeg}deg) scale(1.06)`
+      } else {
+        svg.style.transform = 'none'
+      }
+
+      const ok = await tween(
+        ms,
+        (k) => {
+          const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2
+          camRef.current = [
+            start[0] + (end[0] - start[0]) * e,
+            start[1] + (end[1] - start[1]) * e,
+            start[2] + (end[2] - start[2]) * e,
+          ]
+          applyView()
+        },
+        runId,
+      )
+      if (ok && svgRef.current && !isReducedMotion()) {
+        svgRef.current.style.transform = `rotate(${tiltDeg}deg) scale(1)`
+      }
+      return ok
+    },
+    [applyView, tween],
+  )
+
+  const glidePen = useCallback(
+    async (x: number, y: number, runId: number): Promise<boolean> => {
+      const [ax, ay] = lastPenRef.current
+      if (isReducedMotion()) {
+        setPen(x, y, 1, 0)
+        return runId === runRef.current
+      }
+      return tween(
+        680,
+        (k) => {
+          const e = k * k * (3 - 2 * k)
+          setPen(ax + (x - ax) * e, ay + (y - ay) * e, 1, Math.sin(Math.PI * k) * 110)
+        },
+        runId,
+      )
+    },
+    [setPen, tween],
+  )
+
+  const inkDrop = useCallback((x: number, y: number) => {
+    const ink = inkRef.current
+    if (!ink) return
+    const specs: Array<[number, number, number]> = [
+      [0, 0, 5],
+      [9, 6, 2],
+      [-7, 9, 1.5],
+    ]
+    for (const [dx, dy, r] of specs) {
+      ink.appendChild(
+        createSvgEl('circle', { cx: x + dx, cy: y + dy, r, fill: '#0a0a0a' }),
+      )
+    }
+  }, [])
+
+  const drawStroke = useCallback(
+    async (d: string, runId: number): Promise<boolean> => {
+      const ink = inkRef.current
+      if (!ink) return false
+      const p = createSvgEl('path', {
+        d,
+        fill: 'none',
+        stroke: '#0a0a0a',
+        'stroke-width': 5,
+        'stroke-linecap': 'round',
+      })
+      ink.appendChild(p)
+      const len = p.getTotalLength()
+      const startPt = p.getPointAtLength(0)
+
+      if (isReducedMotion()) {
+        inkDrop(startPt.x, startPt.y)
+        const endPt = p.getPointAtLength(len)
+        setPen(endPt.x, endPt.y, 1, 0)
+        return runId === runRef.current
+      }
+
+      p.style.strokeDasharray = String(len)
+      p.style.strokeDashoffset = String(len)
+
+      if (!(await glidePen(startPt.x, startPt.y, runId))) return false
+      inkDrop(startPt.x, startPt.y)
+      playPenScratch(1.1)
+
+      return tween(
+        1100,
+        (k) => {
+          p.style.strokeDashoffset = String(len * (1 - k))
+          const q = p.getPointAtLength(len * k)
+          setPen(q.x, q.y, 1, 0)
+        },
+        runId,
+      )
+    },
+    [glidePen, inkDrop, setPen, tween],
+  )
+
+  const writeHand = useCallback(
+    async (
+      x: number,
+      y: number,
+      text: string,
+      runId: number,
+      fontSize = 58,
+    ): Promise<boolean> => {
+      const ink = inkRef.current
+      if (!ink) return false
+      const t = createSvgEl('text', {
+        x,
+        y,
+        'font-size': fontSize,
+        'font-family': "'Reenie Beanie', cursive",
+        'font-weight': 700,
+        fill: '#0a0a0a',
+      })
+      t.textContent = text
+      ink.appendChild(t)
+
+      const width = Math.max(40, t.getComputedTextLength())
+      if (isReducedMotion()) {
+        setPen(x + width, y - 10, 1, 0)
+        return runId === runRef.current
+      }
+
+      const cid = `clip-${Math.random().toString(36).slice(2)}`
+      const clip = createSvgEl('clipPath', { id: cid })
+      const rect = createSvgEl('rect', {
+        x: x - 4,
+        y: y - fontSize,
+        width: 0,
+        height: fontSize * 1.5,
+      })
+      clip.appendChild(rect)
+      ink.appendChild(clip)
+      t.setAttribute('clip-path', `url(#${cid})`)
+
+      if (!(await glidePen(x, y - 10, runId))) return false
+      playPenScratch(1.5)
+
+      return tween(
+        1500,
+        (k) => {
+          rect.setAttribute('width', String(width * k + 8))
+          setPen(
+            x + width * k,
+            y - 10 + Math.sin(k * text.length * 7) * 10,
+            1,
+            0,
+          )
+        },
+        runId,
+      )
+    },
+    [glidePen, setPen, tween],
+  )
+
+  const annotateMonth = useCallback(
+    async (
+      monthIdx: number | null,
+      fallbackRect: { x: number; y: number; w: number; h: number },
+      note: string,
+      runId: number,
+      tiltDeg: number,
+    ): Promise<boolean> => {
+      if (model.monthly && monthIdx !== null) {
+        const c = gridCell(monthIdx)
+        if (
+          !(await fly(
+            c.x + c.w / 2,
+            c.y + c.h / 2,
+            440,
+            380,
+            runId,
+            1700,
+            tiltDeg,
+          ))
+        )
+          return false
+        if (!(await drawStroke(handLoop(c.x + 135, c.y + 205, 115, 24), runId)))
+          return false
+        return writeHand(c.x + 28, c.y + 178, note, runId, 54)
+      }
+
+      const r = fallbackRect
+      if (
+        !(await fly(
+          r.x + r.w / 2,
+          r.y + r.h / 2,
+          440,
+          380,
+          runId,
+          1700,
+          tiltDeg,
+        ))
+      )
+        return false
+      if (
+        !(await drawStroke(
+          handLoop(r.x + r.w / 2, r.y + 125, r.w * 0.4, 34),
+          runId,
+        ))
+      )
+        return false
+      return writeHand(r.x + 26, r.y + 215, note, runId, 50)
+    },
+    [drawStroke, fly, model.monthly, writeHand],
+  )
+
+  const stopAutoPlay = useCallback(() => {
+    playingRef.current = false
+    setIsPlaying(false)
+  }, [])
+
+  const runScene = useCallback(
+    async (targetIndex: number): Promise<boolean> => {
+      const id = ++runRef.current
+      const normalized = ((targetIndex % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES
+      sceneRef.current = normalized
+      setSceneIndex(normalized)
+
+      const tilt = SCENE_TILTS[normalized] ?? 0
+      setPen(1500, camRef.current[1] - 300, 0)
+
+      if (normalized === 0) {
+        inkRef.current?.replaceChildren()
+        camRef.current = model.photo ? [600, -275, 520] : [600, 140, 460]
+        applyView()
+        if (svgRef.current) svgRef.current.style.transform = 'none'
+        if (!isReducedMotion()) {
+          if (!(await tween(700, () => {}, id))) return false
+        }
+        return fly(
+          600,
+          model.pageTop + model.pageHeight / 2,
+          PAGE_W + 60,
+          model.pageHeight + 60,
+          id,
+          2200,
+          0,
+        )
+      }
+
+      if (normalized === 1) {
+        if (!(await fly(600, L.headline - 20, 1150, 320, id, 1650, tilt)))
+          return false
+        if (!(await drawStroke('M140 345Q600 362 1060 338', id))) return false
+      } else if (normalized === 2) {
+        if (!(await fly(600, L.sub - 5, 880, 300, id, 1650, tilt))) return false
+        if (!(await drawStroke(handLoop(600, L.sub - 8, 360, 42), id)))
+          return false
+      } else if (normalized === 3) {
+        if (
+          !(await annotateMonth(
+            model.best,
+            SECTIONS.peak,
+            'the good one!',
+            id,
+            tilt,
+          ))
+        )
+          return false
+      } else if (normalized === 4) {
+        if (
+          !(await annotateMonth(
+            model.hardest,
+            SECTIONS.hardest,
+            'kept going.',
+            id,
+            tilt,
+          ))
+        )
+          return false
+      } else if (normalized === 5) {
+        if (!(await fly(600, L.chartBase - 110, 1140, 440, id, 1750, tilt)))
+          return false
+        if (model.monthly) {
+          const mq = Math.max(1, ...model.monthly.map((d) => d[1]))
+          const d = model.monthly
+            .map(
+              (pair, n) =>
+                `${n ? 'L' : 'M'}${100 + n * 91} ${L.chartBase - (pair[1] / mq) * L.chartH}`,
+            )
+            .join('')
+          if (!(await drawStroke(d, id))) return false
+        } else {
+          const vals = [
+            model.entry.applications,
+            model.entry.interviews,
+            model.entry.rejections,
+            model.entry.offers,
+          ]
+          const top = Math.max(1, ...vals)
+          const d = vals
+            .map(
+              (v, k) =>
+                `${k ? 'L' : 'M'}${210 + k * 240} ${L.chartBase - (v / top) * L.chartH}`,
+            )
+            .join('')
+          if (!(await drawStroke(d, id))) return false
+        }
+      } else if (normalized === 6) {
+        if (!(await fly(600, L.editorLine1 + 40, 820, 320, id, 1750, tilt)))
+          return false
+        if (
+          !(await writeHand(
+            330,
+            L.editorLine1 + 115,
+            'Still writing. Not done yet.',
+            id,
+            52,
+          ))
+        )
+          return false
+        if (!(await tween(550, () => {}, id))) return false
+        if (
+          !(await fly(
+            600,
+            L.adBox.y + L.adBox.h / 2,
+            780,
+            320,
+            id,
+            1900,
+            -tilt,
+          ))
+        )
+          return false
+        if (
+          !(await writeHand(
+            L.adBox.x + 42,
+            L.adBox.y + 68,
+            'WANTED: an employer',
+            id,
+            56,
+          ))
+        )
+          return false
+        if (
+          !(await writeHand(
+            L.adBox.x + 42,
+            L.adBox.y + 134,
+            'ready to take a chance.',
+            id,
+            56,
+          ))
+        )
+          return false
+        if (
+          !(await writeHand(
+            L.adBox.x + 150,
+            L.adBox.y + 200,
+            `Apply to ${model.firstName}.`,
+            id,
+            56,
+          ))
+        )
+          return false
+      } else if (normalized === 7) {
+        setPen(0, 0, 0)
+        if (!(await fly(600, 1020, 1180, 1180, id, 1850, 0))) return false
+      } else if (normalized === 8) {
+        setPen(0, 0, 0)
+        if (
+          !(await fly(
+            600,
+            model.pageTop + model.pageHeight / 2,
+            PAGE_W + 60,
+            model.pageHeight + 60,
+            id,
+            1500,
+            0,
+          ))
+        )
+          return false
+      }
+
+      if (!isReducedMotion()) {
+        if (!(await tween(350, () => {}, id))) return false
+        setPen(0, 0, 0)
+      }
+      return id === runRef.current
+    },
+    [annotateMonth, applyView, drawStroke, fly, model, setPen, tween, writeHand],
+  )
+
+  const handleNext = useCallback(() => {
+    unlockAudio()
+    stopAutoPlay()
+    void runScene(sceneRef.current + 1)
+  }, [runScene, stopAutoPlay])
+
+  const handleBack = useCallback(() => {
+    unlockAudio()
+    stopAutoPlay()
+    void runScene(sceneRef.current - 1)
+  }, [runScene, stopAutoPlay])
+
+  const handleTogglePlay = useCallback(async () => {
+    unlockAudio()
+    if (playingRef.current) {
+      runRef.current++
+      stopAutoPlay()
+      return
+    }
+    playingRef.current = true
+    setIsPlaying(true)
+    const startFrom = sceneRef.current >= TOTAL_SCENES - 1 ? 0 : sceneRef.current
+    for (let idx = startFrom; playingRef.current && idx < TOTAL_SCENES; idx++) {
+      const completed = await runScene(idx)
+      if (!completed || !playingRef.current) return
+      if (idx < TOTAL_SCENES - 1) {
+        const pauseId = runRef.current
+        const ok = await tween(1100, () => {}, pauseId)
+        if (!ok || !playingRef.current) return
+      }
+    }
+    stopAutoPlay()
+  }, [runScene, stopAutoPlay, tween])
+
+  const handleSvgClick = useCallback(
+    (event: React.MouseEvent<SVGSVGElement>) => {
+      unlockAudio()
+      stopAutoPlay()
+      const svg = svgRef.current
+      if (svg && model.monthly) {
+        const ctm = svg.getScreenCTM()
+        if (ctm) {
+          const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+            ctm.inverse(),
+          )
+          const hit = model.monthly.findIndex((_, n) => {
+            const c = gridCell(n)
+            return (
+              pt.x > c.x &&
+              pt.x < c.x + c.w &&
+              pt.y > c.y &&
+              pt.y < c.y + c.h
+            )
+          })
+          if (hit >= 0) {
+            const id = ++runRef.current
+            const calls = model.monthly[hit][1]
+            inkRef.current?.replaceChildren()
+            void annotateMonth(
+              hit,
+              gridCell(hit),
+              `${calls} call${calls === 1 ? '' : 's'}`,
+              id,
+              -0.8,
+            ).then(() => {
+              if (!isReducedMotion()) setPen(0, 0, 0)
+            })
+            return
+          }
+        }
+      }
+      void runScene(sceneRef.current + 1)
+    },
+    [annotateMonth, model.monthly, runScene, setPen, stopAutoPlay],
+  )
 
   // Lock page scroll while the newspaper is open
   useEffect(() => {
@@ -47,44 +636,55 @@ export default function TimesStage({
     }
   }, [])
 
-  // Make sure the three newspaper fonts are requested early
+  // Initial scene once fonts are ready
   useEffect(() => {
-    if (!document.fonts) return
-    void Promise.all([
-      document.fonts.load('110px UnifrakturMaguntia'),
-      document.fonts.load('700 24px "Old Standard TT"'),
-      document.fonts.load('60px "Reenie Beanie"'),
-    ]).catch(() => undefined)
-  }, [])
+    let cancelled = false
+    const start = () => {
+      if (!cancelled) void runScene(0)
+    }
+    if (document.fonts) {
+      void Promise.all([
+        document.fonts.load('110px UnifrakturMaguntia'),
+        document.fonts.load('700 24px "Old Standard TT"'),
+        document.fonts.load('60px "Reenie Beanie"'),
+      ])
+        .catch(() => undefined)
+        .then(start)
+    } else {
+      start()
+    }
+    return () => {
+      cancelled = true
+      runRef.current++
+      playingRef.current = false
+    }
+  }, [runScene])
 
-  // Track the stage aspect ratio so the page is always fully framed
+  // Keep viewBox crisp on resize
   useEffect(() => {
     const el = mainRef.current
     if (!el) return
-    const measure = () => {
-      const w = el.clientWidth
-      const h = el.clientHeight
-      if (w > 0 && h > 0) setAspect(w / h)
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
+    const ro = new ResizeObserver(() => applyView())
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [applyView])
 
+  // Keyboard navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        handleNext()
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        handleBack()
+      } else if (e.key === 'Escape') {
+        onClose()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  const box = frameBox(
-    { x: 0, y: model.pageTop, w: PAGE_W, h: model.pageHeight },
-    aspect,
-    1.04,
-  )
+  }, [handleBack, handleNext, onClose])
 
   return (
     <div className="times-stage" role="region" aria-label="The Rozgar Times">
@@ -114,16 +714,104 @@ export default function TimesStage({
 
       <main className="times-main" ref={mainRef}>
         <svg
+          ref={svgRef}
           className="times-svg"
-          viewBox={box.join(' ')}
+          onClick={handleSvgClick}
           role="img"
           aria-label={`The Rozgar Times, year-end edition for ${entry.display_name}`}
         >
+          <defs>
+            <linearGradient id="pen-barrel">
+              <stop offset="0%" stopColor="#050505" />
+              <stop offset="30%" stopColor="#999" />
+              <stop offset="45%" stopColor="#333" />
+              <stop offset="100%" stopColor="#000" />
+            </linearGradient>
+            <linearGradient id="pen-metal">
+              <stop offset="0%" stopColor="#666" />
+              <stop offset="35%" stopColor="#fff" />
+              <stop offset="100%" stopColor="#777" />
+            </linearGradient>
+          </defs>
+
           <NewspaperPage model={model} />
+
+          <g ref={inkRef} />
+
+          <g ref={penRef} opacity={0} style={{ pointerEvents: 'none' }}>
+            <path
+              ref={penShadeRef}
+              d="M0 0L90 -40L330 -170L345 -140L100 -15Z"
+              fill="#000"
+              opacity={0.3}
+            />
+            <g ref={penBodyRef} transform="rotate(38)">
+              <path
+                fill="url(#pen-metal)"
+                d="M0 0L-14 -48L-12 -70H12L14 -48Z"
+              />
+              <path d="M0 -4V-42" stroke="#222" />
+              <circle cy={-44} r={3} fill="#151515" />
+              <rect
+                x={-15}
+                y={-125}
+                width={30}
+                height={58}
+                rx={5}
+                fill="url(#pen-barrel)"
+              />
+              <rect
+                x={-21}
+                y={-134}
+                width={42}
+                height={12}
+                fill="url(#pen-metal)"
+              />
+              <rect
+                x={-22}
+                y={-400}
+                width={44}
+                height={268}
+                rx={20}
+                fill="url(#pen-barrel)"
+              />
+              <rect
+                x={-22}
+                y={-300}
+                width={44}
+                height={9}
+                fill="url(#pen-metal)"
+              />
+              <rect
+                x={17}
+                y={-385}
+                width={9}
+                height={130}
+                rx={4}
+                fill="url(#pen-metal)"
+              />
+            </g>
+          </g>
         </svg>
       </main>
 
-      <nav className="times-nav" aria-label="Edition actions">
+      <nav className="times-nav" aria-label="Scene and edition controls">
+        <button type="button" className="times-btn" onClick={handleBack}>
+          Back
+        </button>
+        <button type="button" className="times-btn" onClick={handleNext}>
+          Next
+        </button>
+        <button
+          type="button"
+          className="times-btn"
+          onClick={() => void handleTogglePlay()}
+        >
+          {isPlaying ? 'Pause' : 'Play'}
+        </button>
+        <span className="times-scene-count" aria-live="polite">
+          {sceneIndex + 1} / {TOTAL_SCENES}
+        </span>
         {onMakeMine && (
           <button
             type="button"
@@ -147,7 +835,7 @@ export default function TimesStage({
             onDownloadCard?.(posterRef.current)
           }}
         >
-          {isDownloading ? 'Saving image' : 'Download image'}
+          {isDownloading ? 'Saving' : 'Download image'}
         </button>
         <button
           type="button"
