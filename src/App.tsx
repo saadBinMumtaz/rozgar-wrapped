@@ -307,6 +307,7 @@ export default function App() {
           entry={activeWrapped.entry}
           narrative={activeWrapped.narrative}
           slug={activeWrapped.slug}
+          stats={stats}
           comparisonLine={comparisonLine}
           onClose={() => navigate({ kind: 'home' })}
           onMakeMine={() => navigate({ kind: 'create' })}
@@ -349,10 +350,14 @@ export default function App() {
                   <span className="mono-label cinema-kicker">
                     ROZGAR WRAPPED 2026
                   </span>
-                  <h1 className="status-display-title">Opening deck…</h1>
-                  <p className="status-copy">
-                    Pulling your 2026 cards from the archive.
-                  </p>
+                  <h1 className="status-display-title status-display-bebas">
+                    UNWRAPPING YOUR YEAR
+                    <span className="loading-dots" aria-hidden="true">
+                      <span>.</span>
+                      <span>.</span>
+                      <span>.</span>
+                    </span>
+                  </h1>
                 </>
               ) : notFoundSlug ? (
                 <>

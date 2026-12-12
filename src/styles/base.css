@@ -1956,6 +1956,251 @@ a {
   margin-top: var(--space-2);
 }
 
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.deck-progress-track {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.deck-progress-fill-inner {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.deck-theme-light .deck-progress-track {
+  background-color: rgba(10, 10, 15, 0.22);
+}
+
+.deck-theme-light .deck-progress-fill-inner {
+  background-color: var(--ink);
+}
+
+.deck-theme-dark .deck-progress-track {
+  background-color: rgba(244, 241, 234, 0.22);
+}
+
+.deck-theme-dark .deck-progress-fill-inner {
+  background-color: var(--paper);
+}
+
+.story-card-persona {
+  min-height: 54vh;
+  justify-content: center;
+  padding-top: var(--space-4);
+}
+
+.rotating-badge-lg {
+  width: 108px;
+  height: 108px;
+  top: 0;
+  right: 0;
+}
+
+.stats-grid-expanded {
+  gap: var(--space-5) var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.stat-block-offer {
+  align-items: flex-start;
+}
+
+.offer-yes-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--space-2);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--ink);
+  color: var(--card-persona);
+  font-size: 0.6875rem;
+}
+
+.ratio-headline-bebas {
+  font-family: var(--font-bebas);
+  font-size: clamp(2rem, 7.5vw, 3.5rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.ratio-bar-paper-outlined {
+  background-color: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.ratio-avg-compare {
+  width: 100%;
+  padding-top: var(--space-3);
+  border-top: 1.5px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink);
+}
+
+.ratio-avg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: 0.6875rem;
+}
+
+.month-stack-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.month-item-hardest {
+  opacity: 0.72;
+}
+
+.month-word-hardest {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--ink);
+}
+
+.month-peak-bar-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.month-peak-lime-bar {
+  width: 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--card-persona);
+  border: 1.5px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background-color: var(--violet);
+  animation: cursor-blink 0.8s steps(1) infinite;
+}
+
+@keyframes cursor-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Ink share poster against violet page */
+.share-poster-ink {
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 24px 48px rgba(10, 10, 15, 0.42);
+}
+
+.share-poster-ink .share-poster-top {
+  color: var(--paper);
+  border-bottom-color: rgba(244, 241, 234, 0.24);
+}
+
+.share-poster-ink .share-poster-name {
+  color: var(--paper);
+  opacity: 1;
+}
+
+.share-poster-ink .share-poster-persona {
+  color: var(--card-persona);
+}
+
+.share-poster-ink .share-poster-metrics {
+  border-top-color: rgba(244, 241, 234, 0.24);
+  border-bottom-color: rgba(244, 241, 234, 0.24);
+}
+
+.share-poster-ink .share-poster-metric strong {
+  color: var(--paper);
+  font-family: var(--font-bebas);
+  font-size: clamp(2rem, 7.5vw, 3rem);
+  font-weight: 400;
+}
+
+.share-poster-ink .share-poster-metric span {
+  color: var(--card-persona);
+  opacity: 1;
+}
+
+.share-poster-ink .share-poster-foot {
+  color: var(--paper);
+  opacity: 1;
+}
+
+.share-make-mine-prominent {
+  width: 100%;
+  max-width: 28rem;
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 12px 24px rgba(10, 10, 15, 0.22);
+}
+
+.status-display-bebas {
+  font-family: var(--font-bebas);
+  font-size: clamp(3rem, 12vw, 6.5rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+
+.loading-dots span {
+  animation: dot-bounce 1.2s infinite;
+  display: inline-block;
+}
+
+.loading-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.loading-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes dot-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 480px) {
+  .rotating-badge-lg {
+    width: 136px;
+    height: 136px;
+  }
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -2073,7 +2318,9 @@ a {
   .marquee-track,
   .rotating-badge,
   .hero-aurora,
-  .hero-artefact {
+  .hero-artefact,
+  .typewriter-cursor,
+  .loading-dots span {
     animation: none;
   }
   .deck-overlay,

@@ -1,18 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import type { WrappedEntry, WrappedNarrative } from '../types/wrapped'
+import type {
+  WrappedEntry,
+  WrappedNarrative,
+  WrappedStats,
+} from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
 
 const TOTAL_CARDS = 7
 
 const CARD_THEMES = [
-  { bg: 'var(--card-persona)', isDark: false },
-  { bg: 'var(--card-numbers)', isDark: false },
-  { bg: 'var(--card-ratio)', isDark: false },
-  { bg: 'var(--card-peak)', isDark: false },
-  { bg: 'var(--card-letter)', isDark: true },
-  { bg: 'var(--card-move)', isDark: false },
-  { bg: 'var(--card-share)', isDark: false },
+  { bg: 'var(--card-persona)', isDark: false, durationMs: 6000 },
+  { bg: 'var(--card-numbers)', isDark: false, durationMs: 6000 },
+  { bg: 'var(--card-ratio)', isDark: false, durationMs: 6000 },
+  { bg: 'var(--card-peak)', isDark: false, durationMs: 6000 },
+  { bg: 'var(--card-letter)', isDark: true, durationMs: 12000 },
+  { bg: 'var(--card-move)', isDark: false, durationMs: 6000 },
+  { bg: 'var(--card-share)', isDark: false, durationMs: 0 },
+] as const
+
+const CONFETTI_COLORS = [
+  '#C6F24E',
+  '#FF6B4A',
+  '#4AC8FF',
+  '#FF7AC6',
+  '#FFC24A',
+  '#F4F1EA',
 ] as const
 
 interface CountUpProps {
@@ -50,10 +63,94 @@ function CountUpNumber({ target, reducedMotion }: CountUpProps) {
   return <>{value.toLocaleString()}</>
 }
 
+interface ConfettiBurstProps {
+  active: boolean
+  reducedMotion: boolean
+}
+
+function ConfettiBurst({ active, reducedMotion }: ConfettiBurstProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  useEffect(() => {
+    if (!active || reducedMotion) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const width = window.innerWidth
+    const height = window.innerHeight
+    canvas.width = width * dpr
+    canvas.height = height * dpr
+    ctx.scale(dpr, dpr)
+
+    const particles = Array.from({ length: 72 }, () => {
+      const angle = Math.random() * Math.PI * 2
+      const speed = 3 + Math.random() * 7
+      return {
+        x: width * 0.5 + (Math.random() - 0.5) * 90,
+        y: height * 0.35 + (Math.random() - 0.5) * 60,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4,
+        size: 6 + Math.random() * 6,
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        color:
+          CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        life: 1,
+      }
+    })
+
+    let rafId = 0
+    const render = () => {
+      ctx.clearRect(0, 0, width, height)
+      let alive = false
+
+      for (const p of particles) {
+        if (p.life <= 0) continue
+        alive = true
+        p.x += p.vx
+        p.y += p.vy
+        p.vy += 0.22
+        p.vx *= 0.99
+        p.rotation += p.vRot
+        p.life -= 0.014
+
+        ctx.save()
+        ctx.globalAlpha = Math.max(0, p.life)
+        ctx.translate(p.x, p.y)
+        ctx.rotate(p.rotation)
+        ctx.fillStyle = p.color
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65)
+        ctx.restore()
+      }
+
+      if (alive) {
+        rafId = requestAnimationFrame(render)
+      }
+    }
+
+    rafId = requestAnimationFrame(render)
+    return () => cancelAnimationFrame(rafId)
+  }, [active, reducedMotion])
+
+  if (!active || reducedMotion) return null
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="confetti-canvas"
+      aria-hidden="true"
+    />
+  )
+}
+
 export interface CardDeckProps {
   entry: WrappedEntry
   narrative: WrappedNarrative
   slug: string
+  stats?: WrappedStats | null
   comparisonLine?: string | null
   onClose: () => void
   onMakeMine?: () => void
@@ -66,6 +163,7 @@ export default function CardDeck({
   entry,
   narrative,
   slug,
+  stats,
   comparisonLine,
   onClose,
   onMakeMine,
@@ -75,20 +173,100 @@ export default function CardDeck({
 }: CardDeckProps) {
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
+  const [progress, setProgress] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+  const [revealedChars, setRevealedChars] = useState(0)
+  const [confettiFired, setConfettiFired] = useState(false)
+
   const prefersReducedMotion = Boolean(useReducedMotion())
   const touchStartXRef = useRef<number | null>(null)
   const touchStartYRef = useRef<number | null>(null)
+  const pointerDownTimeRef = useRef<number>(0)
+  const longPressTriggeredRef = useRef(false)
   const shareCardRef = useRef<HTMLDivElement | null>(null)
 
   const goNext = useCallback(() => {
     setDirection(1)
+    setProgress(0)
     setIndex((prev) => Math.min(TOTAL_CARDS - 1, prev + 1))
   }, [])
 
   const goPrev = useCallback(() => {
     setDirection(-1)
+    setProgress(0)
     setIndex((prev) => Math.max(0, prev - 1))
   }, [])
+
+  // Trigger confetti once on first arrival at Share card (index 6)
+  useEffect(() => {
+    if (index === TOTAL_CARDS - 1 && !confettiFired) {
+      setConfettiFired(true)
+    }
+  }, [index, confettiFired])
+
+  // True Stories auto-advance timer with smooth fill + pause/resume
+  useEffect(() => {
+    const duration = CARD_THEMES[index].durationMs
+    if (prefersReducedMotion || duration <= 0 || index === TOTAL_CARDS - 1) {
+      setProgress(1)
+      return
+    }
+
+    let rafId = 0
+    let lastTime = performance.now()
+
+    const step = (now: number) => {
+      const dt = now - lastTime
+      lastTime = now
+
+      if (!isPaused) {
+        setProgress((prev) => {
+          const next = prev + dt / duration
+          if (next >= 1) {
+            return 1
+          }
+          return next
+        })
+      }
+      rafId = requestAnimationFrame(step)
+    }
+
+    rafId = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(rafId)
+  }, [index, isPaused, prefersReducedMotion])
+
+  // Advance when progress reaches 1 on auto-advancing cards
+  useEffect(() => {
+    const duration = CARD_THEMES[index].durationMs
+    if (
+      !prefersReducedMotion &&
+      duration > 0 &&
+      index < TOTAL_CARDS - 1 &&
+      progress >= 1
+    ) {
+      goNext()
+    }
+  }, [progress, index, prefersReducedMotion, goNext])
+
+  // Calm character-by-character typewriter reveal on Letter card (index 4)
+  useEffect(() => {
+    if (index !== 4) return
+    if (prefersReducedMotion) {
+      setRevealedChars(narrative.letter.length)
+      return
+    }
+    setRevealedChars(0)
+    const timer = window.setInterval(() => {
+      setRevealedChars((prev) => {
+        if (prev >= narrative.letter.length) {
+          window.clearInterval(timer)
+          return prev
+        }
+        return prev + 1
+      })
+    }, 24)
+    return () => window.clearInterval(timer)
+  }, [index, narrative.letter, prefersReducedMotion])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -106,9 +284,39 @@ export default function CardDeck({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [goNext, goPrev, onClose])
 
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, select')) {
+      return
+    }
+    pointerDownTimeRef.current = performance.now()
+    longPressTriggeredRef.current = false
+    setIsPaused(true)
+  }
+
+  const handlePointerUp = () => {
+    if (pointerDownTimeRef.current > 0) {
+      const heldMs = performance.now() - pointerDownTimeRef.current
+      if (heldMs > 220) {
+        longPressTriggeredRef.current = true
+      }
+      pointerDownTimeRef.current = 0
+    }
+    setIsPaused(false)
+  }
+
   const handleStageClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement
     if (target.closest('button, a, input, textarea, select')) {
+      return
+    }
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false
+      return
+    }
+    // Tap on Letter card finishes typewriter immediately if still typing
+    if (index === 4 && revealedChars < narrative.letter.length) {
+      setRevealedChars(narrative.letter.length)
       return
     }
     const rect = event.currentTarget.getBoundingClientRect()
@@ -149,17 +357,14 @@ export default function CardDeck({
   const maxBar = Math.max(entry.interviews, entry.rejections, 1)
   const interviewsBarPct =
     entry.interviews > 0
-      ? Math.max(12, Math.round((entry.interviews / maxBar) * 100))
+      ? Math.max(14, Math.round((entry.interviews / maxBar) * 100))
       : 6
   const rejectionsBarPct =
     entry.rejections > 0
-      ? Math.max(12, Math.round((entry.rejections / maxBar) * 100))
+      ? Math.max(14, Math.round((entry.rejections / maxBar) * 100))
       : 6
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/w/${slug}`
-      : `/w/${slug}`
+  const showRatioStatsComparison = Boolean(stats && stats.total >= 5)
 
   const slideVariants = {
     enter: (dir: number) =>
@@ -179,6 +384,7 @@ export default function CardDeck({
       style={{ backgroundColor: theme.bg }}
       role="region"
       aria-label="Rozgar Wrapped 2026 card deck"
+      data-slug={slug}
     >
       <span
         className={`watermark-2026 ${theme.isDark ? 'watermark-dark' : 'watermark-light'}`}
@@ -190,6 +396,11 @@ export default function CardDeck({
         className={`halftone-motif ${theme.isDark ? 'halftone-dark' : 'halftone-light'}`}
         aria-hidden="true"
       />
+      <ConfettiBurst
+        active={confettiFired}
+        reducedMotion={prefersReducedMotion}
+      />
+
       {/* Top stories progress bar + header */}
       <header className="deck-topbar">
         <div
@@ -200,29 +411,39 @@ export default function CardDeck({
           aria-valuenow={index + 1}
           aria-label={`Card ${index + 1} of ${TOTAL_CARDS}`}
         >
-          {Array.from({ length: TOTAL_CARDS }).map((_, segIdx) => (
-            <button
-              key={segIdx}
-              type="button"
-              className="deck-progress-btn"
-              onClick={() => {
-                setDirection(segIdx >= index ? 1 : -1)
-                setIndex(segIdx)
-              }}
-              aria-label={`Go to card ${segIdx + 1}`}
-            >
-              <span
-                className={`deck-progress-fill ${
-                  segIdx <= index ? 'deck-progress-done' : ''
-                }`}
-              />
-            </button>
-          ))}
+          {Array.from({ length: TOTAL_CARDS }).map((_, segIdx) => {
+            const fillPct =
+              segIdx < index
+                ? 100
+                : segIdx === index
+                  ? Math.round(progress * 100)
+                  : 0
+            return (
+              <button
+                key={segIdx}
+                type="button"
+                className="deck-progress-btn"
+                onClick={() => {
+                  setDirection(segIdx >= index ? 1 : -1)
+                  setProgress(0)
+                  setIndex(segIdx)
+                }}
+                aria-label={`Go to card ${segIdx + 1}`}
+              >
+                <span className="deck-progress-track">
+                  <span
+                    className="deck-progress-fill-inner"
+                    style={{ width: `${fillPct}%` }}
+                  />
+                </span>
+              </button>
+            )
+          })}
         </div>
 
         <div className="deck-header-row">
           <span className="deck-brand mono-label">
-            {entry.display_name} &bull; 2026
+            {entry.display_name} &bull; 2026{isPaused ? ' · PAUSED' : ''}
           </span>
           <button
             type="button"
@@ -238,6 +459,10 @@ export default function CardDeck({
       {/* Main interactive stage */}
       <div
         className="deck-stage"
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerUp}
         onClick={handleStageClick}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -265,12 +490,12 @@ export default function CardDeck({
             {/* 01: Persona card (lime) */}
             {index === 0 && (
               <div className="story-card story-card-persona">
-                <div className="rotating-badge" aria-hidden="true">
-                  <svg viewBox="0 0 120 120" width="96" height="96">
+                <div className="rotating-badge rotating-badge-lg" aria-hidden="true">
+                  <svg viewBox="0 0 140 140" width="136" height="136">
                     <defs>
                       <path
                         id="wrappedCirclePath"
-                        d="M 60, 60 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
+                        d="M 70, 70 m -50, 0 a 50,50 0 1,1 100,0 a 50,50 0 1,1 -100,0"
                       />
                     </defs>
                     <text className="rotating-badge-text">
@@ -296,9 +521,9 @@ export default function CardDeck({
 
             {/* 02: Numbers card (coral) */}
             {index === 1 && (
-              <div className="story-card">
+              <div className="story-card story-card-numbers">
                 <span className="story-kicker mono-label">02 / YOUR NUMBERS</span>
-                <div className="stats-grid-bold">
+                <div className="stats-grid-bold stats-grid-expanded">
                   <div className="stat-block">
                     <span className="stat-huge">
                       <CountUpNumber
@@ -307,7 +532,11 @@ export default function CardDeck({
                       />
                     </span>
                     <span className="mono-label stat-caption">
-                      {pluralLabel(entry.applications, 'APPLICATION', 'APPLICATIONS')}
+                      {pluralLabel(
+                        entry.applications,
+                        'APPLICATION',
+                        'APPLICATIONS',
+                      )}
                     </span>
                   </div>
                   <div className="stat-block">
@@ -318,7 +547,11 @@ export default function CardDeck({
                       />
                     </span>
                     <span className="mono-label stat-caption">
-                      {pluralLabel(entry.interviews, 'INTERVIEW', 'INTERVIEWS')}
+                      {pluralLabel(
+                        entry.interviews,
+                        'INTERVIEW',
+                        'INTERVIEWS',
+                      )}
                     </span>
                   </div>
                   <div className="stat-block">
@@ -329,10 +562,14 @@ export default function CardDeck({
                       />
                     </span>
                     <span className="mono-label stat-caption">
-                      {pluralLabel(entry.rejections, 'REJECTION', 'REJECTIONS')}
+                      {pluralLabel(
+                        entry.rejections,
+                        'REJECTION',
+                        'REJECTIONS',
+                      )}
                     </span>
                   </div>
-                  <div className="stat-block">
+                  <div className="stat-block stat-block-offer">
                     <span className="stat-huge">
                       <CountUpNumber
                         target={entry.offers}
@@ -342,6 +579,11 @@ export default function CardDeck({
                     <span className="mono-label stat-caption">
                       {pluralLabel(entry.offers, 'OFFER', 'OFFERS')}
                     </span>
+                    {entry.offers >= 1 && (
+                      <span className="offer-yes-pill mono-label">
+                        THE YES THAT MATTERED
+                      </span>
+                    )}
                   </div>
                 </div>
                 <p className="story-lead">{narrative.numbersLine}</p>
@@ -359,9 +601,16 @@ export default function CardDeck({
                 <span className="story-kicker mono-label">
                   03 / INTERVIEWS VS REJECTIONS
                 </span>
+                <h2 className="ratio-headline-bebas">{narrative.ratioLine}</h2>
                 <div className="ratio-bars-stack">
                   <div className="ratio-row">
-                    <span className="mono-label ratio-row-label">INTERVIEWS</span>
+                    <span className="mono-label ratio-row-label">
+                      {pluralLabel(
+                        entry.interviews,
+                        'INTERVIEW',
+                        'INTERVIEWS',
+                      )}
+                    </span>
                     <div className="ratio-track-row">
                       <div
                         className="ratio-bar-thick ratio-bar-ink"
@@ -374,10 +623,16 @@ export default function CardDeck({
                   </div>
 
                   <div className="ratio-row">
-                    <span className="mono-label ratio-row-label">REJECTIONS</span>
+                    <span className="mono-label ratio-row-label">
+                      {pluralLabel(
+                        entry.rejections,
+                        'REJECTION',
+                        'REJECTIONS',
+                      )}
+                    </span>
                     <div className="ratio-track-row">
                       <div
-                        className="ratio-bar-thick ratio-bar-paper"
+                        className="ratio-bar-thick ratio-bar-paper-outlined"
                         style={{ width: `${rejectionsBarPct}%` }}
                       />
                       <span className="ratio-count-end">
@@ -386,7 +641,21 @@ export default function CardDeck({
                     </div>
                   </div>
                 </div>
-                <p className="story-lead">{narrative.ratioLine}</p>
+
+                {showRatioStatsComparison && stats && (
+                  <div className="ratio-avg-compare">
+                    <span className="mono-label">YOU VS AVERAGE HERE</span>
+                    <div className="ratio-avg-row mono-label">
+                      <span>
+                        APPS: {entry.applications} VS {stats.avgApplications} AVG
+                      </span>
+                      <span>
+                        INTERVIEWS: {entry.interviews} VS {stats.avgInterviews}{' '}
+                        AVG
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -397,18 +666,57 @@ export default function CardDeck({
                   04 / THE TURNING POINTS
                 </span>
                 <div className="months-stacked">
-                  <div className="month-stack-item">
-                    <span className="mono-label month-stack-label">HARDEST</span>
-                    <h2 className="month-stack-word">
+                  <div className="month-stack-item month-item-hardest">
+                    <span className="mono-label month-stack-label">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 4L13 14M13 14H6M13 14V7"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      HARDEST
+                    </span>
+                    <h2 className="month-stack-word month-word-hardest">
                       {entry.hardest_month || 'Quiet Grind'}
                     </h2>
                   </div>
+
                   <div className="month-stack-divider" aria-hidden="true" />
-                  <div className="month-stack-item">
-                    <span className="mono-label month-stack-label">PEAK</span>
-                    <h2 className="month-stack-word">
-                      {entry.peak_month || 'Breakthrough'}
-                    </h2>
+
+                  <div className="month-stack-item month-item-peak">
+                    <span className="mono-label month-stack-label">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 13L13 3M13 3H6M13 3V10"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      PEAK
+                    </span>
+                    <div className="month-peak-bar-wrap">
+                      <span className="month-peak-lime-bar" aria-hidden="true" />
+                      <h2 className="month-stack-word">
+                        {entry.peak_month || 'Breakthrough'}
+                      </h2>
+                    </div>
                   </div>
                 </div>
                 <p className="story-lead">{narrative.peakLine}</p>
@@ -422,7 +730,12 @@ export default function CardDeck({
                   05 / FROM YOUR FUTURE SELF
                 </span>
                 <div className="letter-violet-rule" aria-hidden="true" />
-                <p className="letter-editorial">{narrative.letter}</p>
+                <p className="letter-editorial">
+                  {narrative.letter.slice(0, revealedChars)}
+                  {revealedChars < narrative.letter.length && (
+                    <span className="typewriter-cursor" aria-hidden="true" />
+                  )}
+                </p>
                 <p className="letter-signature mono-label">
                   — FUTURE {entry.display_name}
                   {entry.dream_role ? ` · ${entry.dream_role}` : ''}
@@ -445,14 +758,14 @@ export default function CardDeck({
               </div>
             )}
 
-            {/* 07: Share poster card (violet) */}
+            {/* 07: Share poster card (violet page, ink poster) */}
             {index === 6 && (
               <div className="story-card story-card-share">
                 <span className="story-kicker mono-label">
                   07 / SHARE YOUR 2026
                 </span>
 
-                <div className="share-poster" ref={shareCardRef}>
+                <div className="share-poster share-poster-ink" ref={shareCardRef}>
                   <div className="share-poster-top mono-label">
                     <span>ROZGAR WRAPPED</span>
                     <span>2026</span>
@@ -476,7 +789,11 @@ export default function CardDeck({
                     <div className="share-poster-metric">
                       <strong>{entry.interviews.toLocaleString()}</strong>
                       <span className="mono-label">
-                        {pluralLabel(entry.interviews, 'INTERVIEW', 'INTERVIEWS')}
+                        {pluralLabel(
+                          entry.interviews,
+                          'INTERVIEW',
+                          'INTERVIEWS',
+                        )}
                       </span>
                     </div>
                     <div className="share-poster-metric">
@@ -489,9 +806,18 @@ export default function CardDeck({
 
                   <div className="share-poster-foot mono-label">
                     <span>ROZGAR WRAPPED 2026</span>
-                    <span className="share-poster-url">{shareUrl}</span>
                   </div>
                 </div>
+
+                {onMakeMine && (
+                  <button
+                    type="button"
+                    className="btn-pill btn-pill-lime share-make-mine-prominent"
+                    onClick={onMakeMine}
+                  >
+                    Make your own
+                  </button>
+                )}
 
                 <div className="share-poster-actions">
                   <button
@@ -510,16 +836,6 @@ export default function CardDeck({
                     Copy link
                   </button>
                 </div>
-
-                {onMakeMine && (
-                  <button
-                    type="button"
-                    className="share-make-mine-ink mono-label"
-                    onClick={onMakeMine}
-                  >
-                    MAKE YOUR OWN WRAPPED →
-                  </button>
-                )}
               </div>
             )}
           </motion.article>
