@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'rozgar_times_photo'
+const OWNER_KEY = 'rozgar_times_photo_slug'
 
 export const HALFTONE_WIDTH = 1000
 export const HALFTONE_HEIGHT = 430
@@ -9,6 +10,25 @@ export function getStoredPhoto(): string {
   } catch {
     return ''
   }
+}
+
+/** Remember which entry the stored photo belongs to (this device's own edition). */
+export function setPhotoOwner(slug: string): void {
+  try {
+    window.localStorage.setItem(OWNER_KEY, slug)
+  } catch {
+    // Ignore
+  }
+}
+
+/** The halftone photo, but only for the entry that was created with it. */
+export function getPhotoFor(slug: string): string {
+  try {
+    if (window.localStorage.getItem(OWNER_KEY) !== slug) return ''
+  } catch {
+    return ''
+  }
+  return getStoredPhoto()
 }
 
 export function storePhoto(dataUrl: string): void {

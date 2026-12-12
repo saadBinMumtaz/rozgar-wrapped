@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
-import CardDeck from './components/CardDeck'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
 import LandingHero from './components/LandingHero'
+import TimesStage from './components/times/TimesStage'
+import { getStoredPhoto, setPhotoOwner } from './utils/halftone'
 import {
   isSoundMuted,
   playButtonClick,
@@ -33,23 +34,6 @@ function parseLocation(pathname: string): RouteState {
     return { kind: 'wrapped', slug: decodeURIComponent(match[1]) }
   }
   return { kind: 'home' }
-}
-
-function buildComparisonLine(
-  applications: number,
-  stats: WrappedStats | null,
-): string | null {
-  if (!stats || stats.total < 5 || stats.avgApplications <= 0) {
-    return null
-  }
-  const pct = Math.min(
-    99,
-    Math.max(
-      1,
-      Math.round((applications / (applications + stats.avgApplications)) * 100),
-    ),
-  )
-  return `You sent more applications than ${pct}% of job seekers here`
 }
 
 export default function App() {
@@ -254,6 +238,7 @@ export default function App() {
         narrative: json.narrative,
       })
       setIsGenerating(false)
+      if (getStoredPhoto()) setPhotoOwner(json.slug)
       playDeckOpenChime()
       navigate({ kind: 'wrapped', slug: json.slug })
     } catch (err) {
@@ -320,18 +305,12 @@ export default function App() {
     (route.kind === 'demo' && activeWrapped?.slug === 'demo')
 
   if (isViewingDeck && activeWrapped) {
-    const comparisonLine = buildComparisonLine(
-      activeWrapped.entry.applications,
-      stats,
-    )
     return (
       <>
-        <CardDeck
+        <TimesStage
           entry={activeWrapped.entry}
           narrative={activeWrapped.narrative}
           slug={activeWrapped.slug}
-          stats={stats}
-          comparisonLine={comparisonLine}
           muted={muted}
           onToggleMute={handleToggleMute}
           onClose={() => navigate({ kind: 'home' })}
