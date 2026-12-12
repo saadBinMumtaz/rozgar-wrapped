@@ -5211,3 +5211,371 @@ body {
   height: 2340px;
   pointer-events: none;
 }
+
+/* Step 5: Write to The Rozgar Times — Letter to the Editor */
+.letter-create-wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.letter-paper-sheet {
+  background: #e6e4df;
+  color: #151515;
+  border: 3px solid #151515;
+  padding: clamp(1.25rem, 3.5vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  text-align: left;
+}
+
+.letter-sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.letter-masthead-link {
+  font-family: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2.25rem, 8vw, 4.75rem);
+  line-height: 1.04;
+  color: #151515;
+  text-decoration: none;
+  padding: var(--space-1) 0;
+}
+
+.letter-notice {
+  border: 2px solid #151515;
+  background: #dcd9d2;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: #151515;
+}
+
+.letter-notice-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+}
+
+.letter-two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.letter-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.letter-salutation {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.35rem, 3.2vw, 1.75rem);
+  font-style: italic;
+  color: #151515;
+}
+
+.letter-para {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.18rem, 2.7vw, 1.5rem);
+  line-height: 2.25;
+  color: #151515;
+}
+
+.letter-blank {
+  display: inline-block;
+  width: auto;
+  min-height: 44px;
+  padding: 2px 6px;
+  border: 0;
+  border-bottom: 1.5px solid #151515;
+  border-radius: 0;
+  background: transparent;
+  color: #151515;
+  font-family: 'Reenie Beanie', cursive;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.1;
+  vertical-align: baseline;
+}
+
+.letter-blank:focus {
+  border-bottom: 2.5px solid #151515;
+  outline: none;
+  background: rgba(21, 21, 21, 0.05);
+}
+
+.letter-blank::placeholder {
+  color: rgba(21, 21, 21, 0.45);
+}
+
+.letter-blank-md {
+  width: clamp(9rem, 28vw, 13.5rem);
+}
+
+.letter-blank-num {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.letter-blank-select {
+  width: clamp(7.5rem, 22vw, 10rem);
+  cursor: pointer;
+}
+
+.letter-blank-select option {
+  background: #e6e4df;
+  color: #151515;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 1rem;
+}
+
+.letter-required-note {
+  font-size: 0.875rem;
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.72);
+}
+
+.letter-errors {
+  border-left: 3px solid #151515;
+  padding-left: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #151515;
+}
+
+.letter-story-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.letter-voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.letter-urdu-btn {
+  font-family: var(--font-urdu);
+  font-size: 1.05rem;
+}
+
+.letter-voice-note,
+.letter-interim,
+.letter-privacy {
+  font-size: 0.875rem;
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.78);
+}
+
+.letter-ruled-textarea {
+  width: 100%;
+  min-height: 11rem;
+  padding: 6px 8px;
+  border: 0;
+  border-top: 1px solid rgba(21, 21, 21, 0.3);
+  border-bottom: 1.5px solid #151515;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 35px,
+    rgba(21, 21, 21, 0.28) 35px,
+    rgba(21, 21, 21, 0.28) 36px
+  );
+  color: #151515;
+  font-family: 'Reenie Beanie', cursive;
+  font-size: 1.9rem;
+  line-height: 36px;
+  resize: none;
+}
+
+.letter-ruled-textarea:focus {
+  outline: none;
+  background-color: rgba(21, 21, 21, 0.03);
+}
+
+.letter-ruled-textarea::placeholder {
+  color: rgba(21, 21, 21, 0.45);
+}
+
+.letter-enclosures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-top: 1.5px solid #151515;
+  padding-top: var(--space-4);
+}
+
+.letter-enclosure-heading {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #151515;
+}
+
+.letter-enclosure-note {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.75);
+  margin-top: var(--space-2);
+}
+
+.letter-table-input {
+  background: transparent;
+  color: #151515;
+  border: 0;
+  border-bottom: 1px solid #151515;
+  border-radius: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+}
+
+.sr-only-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.letter-photo-enclosure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.letter-photo-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.letter-photo-filename {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.78);
+}
+
+.letter-submit-btn {
+  width: 100%;
+  min-height: 54px;
+  font-size: 1.15rem;
+  margin-top: var(--space-2);
+}
+
+/* Sticky Ad Proof aside */
+.ad-proof-aside {
+  width: 100%;
+}
+
+.ad-proof-box {
+  position: relative;
+  background: #e6e4df;
+  color: #151515;
+  border: 4px double #151515;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: center;
+  overflow: hidden;
+}
+
+.ad-proof-heading {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: rgba(21, 21, 21, 0.8);
+}
+
+.ad-proof-name {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.5rem, 3.8vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #151515;
+  overflow-wrap: break-word;
+}
+
+.ad-proof-role {
+  font-size: 0.95rem;
+  font-style: italic;
+  color: rgba(21, 21, 21, 0.8);
+}
+
+.ad-proof-hand {
+  font-family: 'Reenie Beanie', cursive;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.15;
+  color: #151515;
+  padding: var(--space-2) 0;
+}
+
+.ad-proof-numbers {
+  font-size: 0.875rem;
+  color: #151515;
+}
+
+.sent-to-press-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  border: 5px double #c4161c;
+  background: rgba(230, 228, 223, 0.92);
+  color: #c4161c;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.35rem, 3.5vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 8px 18px;
+  white-space: nowrap;
+  animation: stamp-slam 0.26s ease-out both;
+}
+
+@keyframes stamp-slam {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(2.6);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-12deg) scale(1);
+  }
+}
+
+@media (min-width: 860px) {
+  .letter-two-col {
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.85fr);
+    gap: var(--space-7);
+  }
+
+  .ad-proof-aside {
+    position: sticky;
+    top: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sent-to-press-stamp {
+    animation: none;
+  }
+}

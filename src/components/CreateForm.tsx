@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVoiceInput } from '../hooks/useVoiceInput'
 import type { WrappedFormInput } from '../types/wrapped'
+import { pluralLabel } from '../utils/format'
 import {
   clearStoredPhoto,
   getStoredPhoto,
   halftoneFromFile,
   storePhoto,
 } from '../utils/halftone'
+import { playStampThud, unlockAudio } from '../utils/sound'
 
 const MONTHS = [
   'January',
@@ -22,8 +24,6 @@ const MONTHS = [
   'November',
   'December',
 ] as const
-
-const WAVEFORM_BAR_COUNT = 12
 
 interface FormState {
   displayName: string
@@ -65,6 +65,7 @@ interface CreateFormProps {
   onBack: () => void
   onSubmit?: (data: WrappedFormInput) => void
   initialValues?: Partial<WrappedFormInput>
+  isGenerating?: boolean
   submitError?: string | null
   onRetry?: () => void
 }
@@ -93,13 +94,6 @@ function parseRequiredCount(
   return { value: num }
 }
 
-function isValidCount(raw: string): boolean {
-  const trimmed = raw.trim()
-  if (trimmed === '') return false
-  const num = Number(trimmed)
-  return Number.isFinite(num) && Number.isInteger(num) && num >= 0 && num <= 100000
-}
-
 function formatElapsed(seconds: number): string {
   const mins = Math.floor(seconds / 60)
   const secs = seconds % 60
@@ -110,6 +104,7 @@ export default function CreateForm({
   onBack,
   onSubmit,
   initialValues,
+  isGenerating = false,
   submitError,
   onRetry,
 }: CreateFormProps) {
@@ -146,11 +141,12 @@ export default function CreateForm({
     }),
   )
   const [photo, setPhoto] = useState<string>(() => getStoredPhoto())
+  const [photoFilename, setPhotoFilename] = useState<string>('')
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
-  const [isPlaceholderGenerating, setIsPlaceholderGenerating] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
-  const [audioLevels, setAudioLevels] = useState<number[] | null>(null)
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const {
     transcript,
@@ -177,76 +173,11 @@ export default function CreateForm({
     return () => window.clearInterval(timer)
   }, [isListening])
 
-  // Web Audio analyser for live mic waveform; falls back cleanly to CSS pulse if unavailable
   useEffect(() => {
-    if (!isListening) {
-      setAudioLevels(null)
-      return
+    if (isGenerating) {
+      playStampThud()
     }
-    if (
-      typeof navigator === 'undefined' ||
-      !navigator.mediaDevices ||
-      !navigator.mediaDevices.getUserMedia ||
-      typeof AudioContext === 'undefined'
-    ) {
-      setAudioLevels(null)
-      return
-    }
-
-    let cancelled = false
-    let rafId = 0
-    let stream: MediaStream | null = null
-    let audioCtx: AudioContext | null = null
-
-    async function startAnalyser() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop())
-          return
-        }
-        audioCtx = new AudioContext()
-        const source = audioCtx.createMediaStreamSource(stream)
-        const analyser = audioCtx.createAnalyser()
-        analyser.fftSize = 64
-        source.connect(analyser)
-
-        const data = new Uint8Array(analyser.frequencyBinCount)
-
-        const sample = () => {
-          if (cancelled) return
-          analyser.getByteFrequencyData(data)
-          const bars: number[] = []
-          for (let i = 0; i < WAVEFORM_BAR_COUNT; i++) {
-            const bin = data[i % data.length] ?? 0
-            bars.push(Math.max(0.18, Math.min(1, bin / 180)))
-          }
-          setAudioLevels(bars)
-          rafId = requestAnimationFrame(sample)
-        }
-        rafId = requestAnimationFrame(sample)
-      } catch {
-        // Fallback to CSS pulse bars when mic stream permission is unavailable
-        if (!cancelled) {
-          setAudioLevels(null)
-        }
-      }
-    }
-
-    void startAnalyser()
-
-    return () => {
-      cancelled = true
-      if (rafId) cancelAnimationFrame(rafId)
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop())
-      }
-      if (audioCtx) {
-        void audioCtx.close()
-      }
-      setAudioLevels(null)
-    }
-  }, [isListening])
+  }, [isGenerating])
 
   useEffect(() => {
     if (transcript.length > appliedTranscriptLenRef.current) {
@@ -277,23 +208,19 @@ export default function CreateForm({
     }
   }
 
-  const handleToggleVoice = () => {
-    if (isListening) {
+  const handleVoiceButton = (targetLang: 'en-US' | 'ur-PK') => {
+    if (!isSupported) return
+    if (isListening && language === targetLang) {
       stop()
+      return
+    }
+    if (language !== targetLang) {
+      setLanguage(targetLang)
+      window.setTimeout(() => start(), 60)
     } else {
       start()
     }
   }
-
-  const isReadyToWrap =
-    form.displayName.trim().length > 0 &&
-    isValidCount(form.applications) &&
-    isValidCount(form.interviews) &&
-    isValidCount(form.rejections) &&
-    isValidCount(form.offers)
-
-  const previewFirstName = form.displayName.trim().split(/\s+/)[0] || 'YOUR NAME'
-  const previewRole = form.role.trim() || 'JOB SEEKER'
 
   const updateMonthly = (month: number, col: 0 | 1, value: string) => {
     setMonthlyRows((prev) =>
@@ -313,6 +240,7 @@ export default function CreateForm({
       const dataUrl = await halftoneFromFile(file)
       storePhoto(dataUrl)
       setPhoto(dataUrl)
+      setPhotoFilename(file.name)
     } catch (err) {
       setPhotoError(
         err instanceof Error ? err.message : 'Could not process that photo.',
@@ -325,6 +253,7 @@ export default function CreateForm({
   const handleRemovePhoto = () => {
     clearStoredPhoto()
     setPhoto('')
+    setPhotoFilename('')
     setPhotoError(null)
   }
 
@@ -347,7 +276,7 @@ export default function CreateForm({
 
     const nextErrors: FormErrors = {}
     if (!form.displayName.trim()) {
-      nextErrors.displayName = 'Please enter your name.'
+      nextErrors.displayName = 'Please write your name.'
     }
 
     const apps = parseRequiredCount(form.applications, 'Applications')
@@ -371,6 +300,8 @@ export default function CreateForm({
       stop()
     }
 
+    unlockAudio()
+
     const payload: WrappedFormInput = {
       displayName: form.displayName.trim(),
       role: form.role.trim(),
@@ -386,603 +317,475 @@ export default function CreateForm({
       monthly: buildMonthly(),
     }
 
-    if (onSubmit) {
-      onSubmit(payload)
-    } else {
-      setIsPlaceholderGenerating(true)
-    }
+    onSubmit?.(payload)
   }
 
-  if (isPlaceholderGenerating) {
-    return (
-      <section className="create-shell">
-        <div className="landing-card">
-          <span className="mono-label cinema-kicker">WRAPPING YOUR YEAR</span>
-          <h1 className="landing-title">Preparing your 2026 deck…</h1>
-          <p className="landing-pitch">
-            Your details are validated and ready.
-          </p>
-          <div className="landing-actions">
-            <button
-              type="button"
-              className="btn-pill btn-pill-outline"
-              onClick={() => setIsPlaceholderGenerating(false)}
-            >
-              Back to form
-            </button>
-          </div>
-        </div>
-      </section>
-    )
-  }
+  const proofApps = Number(form.applications) || 0
+  const proofInts = Number(form.interviews) || 0
+  const proofRejs = Number(form.rejections) || 0
+  const proofOffers = Number(form.offers) || 0
+  const proofName = form.displayName.trim() || 'Your Name'
+  const proofDream = form.dreamRole.trim() || 'your next role'
+  const proofSkill = form.topSkill.trim() || 'steady persistence'
+
+  const errorList = Object.values(errors).filter(Boolean)
 
   return (
-    <section className="create-shell create-newsprint">
-      <div className="create-masthead">
-        <div className="create-masthead-top">
-          <button
-            type="button"
-            className="btn-link mono-label"
-            onClick={onBack}
-          >
-            ← FRONT PAGE
-          </button>
-          <span className="mono-label create-masthead-vol">
-            CLASSIFIED SUBMISSION FORM
-          </span>
-        </div>
-        <div className="create-heading">
-          <span className="mono-label cinema-kicker">
-            ROZGAR WRAPPED &bull; VOL. 1, NO. 2026
-          </span>
-          <h1 className="create-title">Tell us about your year.</h1>
-          <p className="create-subtitle serif-italic">
-            Share your numbers and your story in Urdu or English. Sixty seconds
-            to a 7-poster edition.
-          </p>
-          <p className="mono-label required-legend">
-            <span className="required-mark">*</span> REQUIRED FIELDS
-          </p>
-        </div>
-      </div>
-
-      {submitError && (
-        <div className="form-banner-error" role="alert">
-          <span className="mono-label form-banner-kicker">
-            PRESS DELAYED
-          </span>
-          <p>{submitError}</p>
-          {onRetry && (
+    <section className="letter-create-wrap">
+      <div className="letter-paper-sheet">
+        {/* Masthead linking home */}
+        <header className="letter-sheet-header">
+          <div className="times-dateline-bar">
+            <span>Write to The Rozgar Times</span>
+            <span className="times-dateline-mid">Lahore, December 2026</span>
             <button
               type="button"
-              className="btn-print btn-print-outline btn-compact"
-              onClick={onRetry}
+              className="times-square-control"
+              onClick={onBack}
             >
-              Try again
+              ← Front page
             </button>
-          )}
-        </div>
-      )}
-
-      <form className="create-form" onSubmit={handleSubmit} noValidate>
-        {/* 01 / About you */}
-        <fieldset className="form-section">
-          <div className="section-head">
-            <span className="mono-label section-kicker">01 / ABOUT YOU</span>
-            <legend className="section-title">Who ran this year?</legend>
           </div>
+          <a
+            href="/"
+            className="letter-masthead-link"
+            onClick={(e) => {
+              e.preventDefault()
+              onBack()
+            }}
+          >
+            The Rozgar Times
+          </a>
+          <div className="times-double-rule" aria-hidden="true" />
+        </header>
 
-          <div className="field">
-            <label className="field-label mono-label" htmlFor="displayName">
-              DISPLAY NAME <span className="required-mark">*</span>
-            </label>
-            <input
-              id="displayName"
-              name="displayName"
-              type="text"
-              autoComplete="given-name"
-              placeholder="e.g. Ayesha"
-              maxLength={60}
-              value={form.displayName}
-              onChange={(e) => updateField('displayName', e.target.value)}
-              aria-invalid={Boolean(errors.displayName)}
-              aria-describedby={
-                errors.displayName ? 'displayName-error' : undefined
-              }
-            />
-            {errors.displayName && (
-              <p id="displayName-error" className="field-error" role="alert">
-                {errors.displayName}
-              </p>
+        {submitError && (
+          <div className="letter-notice" role="alert">
+            <p className="letter-notice-title">Notice from the press</p>
+            <p>{submitError}</p>
+            {onRetry && (
+              <button
+                type="button"
+                className="times-sheet-btn times-sheet-btn-compact"
+                onClick={onRetry}
+              >
+                Try again
+              </button>
             )}
           </div>
+        )}
 
-          <div className="field-grid-2">
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="role">
-                CURRENT ROLE
-              </label>
+        <div className="letter-two-col">
+          {/* Left column: Letter to the Editor */}
+          <form className="letter-form" onSubmit={handleSubmit} noValidate>
+            <p className="letter-salutation">Dear Editor,</p>
+
+            <p className="letter-para">
+              My name is{' '}
+              <input
+                id="displayName"
+                name="displayName"
+                type="text"
+                className="letter-blank letter-blank-md"
+                placeholder="your name*"
+                aria-label="Your name (required)"
+                maxLength={60}
+                value={form.displayName}
+                onChange={(e) => updateField('displayName', e.target.value)}
+                aria-invalid={Boolean(errors.displayName)}
+                disabled={isGenerating}
+              />
+              . I am a{' '}
               <input
                 id="role"
                 name="role"
                 type="text"
-                placeholder="e.g. Junior Developer"
+                className="letter-blank letter-blank-md"
+                placeholder="current role"
+                aria-label="Current role"
                 maxLength={80}
                 value={form.role}
                 onChange={(e) => updateField('role', e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="dreamRole">
-                DREAM ROLE
-              </label>
+                disabled={isGenerating}
+              />{' '}
+              and I want to become a{' '}
               <input
                 id="dreamRole"
                 name="dreamRole"
                 type="text"
-                placeholder="e.g. Product Engineer"
+                className="letter-blank letter-blank-md"
+                placeholder="dream role"
+                aria-label="Dream role"
                 maxLength={80}
                 value={form.dreamRole}
                 onChange={(e) => updateField('dreamRole', e.target.value)}
+                disabled={isGenerating}
               />
-            </div>
-          </div>
+              .
+            </p>
 
-          {/* Live classified ad proof */}
-          <div className="gallery-preview-wrap">
-            <div className="gallery-preview-chip ad-proof-chip">
-              <span className="mono-label ad-proof-tag">AD PROOF</span>
-              <span className="mono-label gallery-preview-name">
-                {previewFirstName}
-              </span>
-              <span className="mono-label gallery-preview-role">
-                {previewRole}
-              </span>
-            </div>
-            <span className="gallery-preview-caption serif-italic">
-              This is how you will appear in the classifieds gallery.
-            </span>
-          </div>
-        </fieldset>
-
-        {/* 02 / Your year in numbers */}
-        <fieldset className="form-section">
-          <div className="section-head">
-            <span className="mono-label section-kicker">
-              02 / YOUR YEAR IN NUMBERS
-            </span>
-            <legend className="section-title">Count the reps.</legend>
-          </div>
-
-          <div className="field-grid-2">
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="applications">
-                APPLICATIONS SENT <span className="required-mark">*</span>
-              </label>
+            <p className="letter-para">
+              This year I sent{' '}
               <input
                 id="applications"
                 name="applications"
                 type="number"
-                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
                 step={1}
-                placeholder="0"
+                className="letter-blank letter-blank-num"
+                placeholder="0*"
+                aria-label="Applications sent (required)"
                 value={form.applications}
                 onChange={(e) => updateField('applications', e.target.value)}
                 aria-invalid={Boolean(errors.applications)}
-                aria-describedby={
-                  errors.applications ? 'applications-error' : undefined
-                }
-              />
-              {errors.applications && (
-                <p id="applications-error" className="field-error" role="alert">
-                  {errors.applications}
-                </p>
-              )}
-            </div>
-
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="interviews">
-                INTERVIEWS <span className="required-mark">*</span>
-              </label>
+                disabled={isGenerating}
+              />{' '}
+              applications. They brought{' '}
               <input
                 id="interviews"
                 name="interviews"
                 type="number"
-                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
                 step={1}
-                placeholder="0"
+                className="letter-blank letter-blank-num"
+                placeholder="0*"
+                aria-label="Interviews (required)"
                 value={form.interviews}
                 onChange={(e) => updateField('interviews', e.target.value)}
                 aria-invalid={Boolean(errors.interviews)}
-                aria-describedby={
-                  errors.interviews ? 'interviews-error' : undefined
-                }
-              />
-              {errors.interviews && (
-                <p id="interviews-error" className="field-error" role="alert">
-                  {errors.interviews}
-                </p>
-              )}
-            </div>
-
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="rejections">
-                REJECTIONS <span className="required-mark">*</span>
-              </label>
+                disabled={isGenerating}
+              />{' '}
+              interviews,{' '}
               <input
                 id="rejections"
                 name="rejections"
                 type="number"
-                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
                 step={1}
-                placeholder="0"
+                className="letter-blank letter-blank-num"
+                placeholder="0*"
+                aria-label="Rejections (required)"
                 value={form.rejections}
                 onChange={(e) => updateField('rejections', e.target.value)}
                 aria-invalid={Boolean(errors.rejections)}
-                aria-describedby={
-                  errors.rejections ? 'rejections-error' : undefined
-                }
-              />
-              {errors.rejections && (
-                <p id="rejections-error" className="field-error" role="alert">
-                  {errors.rejections}
-                </p>
-              )}
-            </div>
-
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="offers">
-                OFFERS <span className="required-mark">*</span>
-              </label>
+                disabled={isGenerating}
+              />{' '}
+              rejections and{' '}
               <input
                 id="offers"
                 name="offers"
                 type="number"
-                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
                 step={1}
-                placeholder="0"
+                className="letter-blank letter-blank-num"
+                placeholder="0*"
+                aria-label="Offers (required)"
                 value={form.offers}
                 onChange={(e) => updateField('offers', e.target.value)}
                 aria-invalid={Boolean(errors.offers)}
-                aria-describedby={errors.offers ? 'offers-error' : undefined}
-              />
-              {errors.offers && (
-                <p id="offers-error" className="field-error" role="alert">
-                  {errors.offers}
-                </p>
-              )}
-            </div>
-          </div>
-        </fieldset>
+                disabled={isGenerating}
+              />{' '}
+              offers.
+            </p>
 
-        {/* 03 / Your year in moments */}
-        <fieldset className="form-section">
-          <div className="section-head">
-            <span className="mono-label section-kicker">
-              03 / YOUR YEAR IN MOMENTS
-            </span>
-            <legend className="section-title">The highs and lows.</legend>
-          </div>
-
-          <div className="field-grid-2">
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="hardestMonth">
-                HARDEST MONTH
-              </label>
+            <p className="letter-para">
+              The hardest month was{' '}
               <select
                 id="hardestMonth"
                 name="hardestMonth"
-                className="custom-select"
+                className="letter-blank letter-blank-select"
+                aria-label="Hardest month"
                 value={form.hardestMonth}
                 onChange={(e) => updateField('hardestMonth', e.target.value)}
+                disabled={isGenerating}
               >
-                <option value="">Select a month</option>
-                {MONTHS.map((month) => (
-                  <option key={month} value={month}>
-                    {month}
+                <option value="">choose</option>
+                {MONTHS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
                   </option>
                 ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label className="field-label mono-label" htmlFor="peakMonth">
-                PEAK MONTH
-              </label>
+              </select>{' '}
+              and the best was{' '}
               <select
                 id="peakMonth"
                 name="peakMonth"
-                className="custom-select"
+                className="letter-blank letter-blank-select"
+                aria-label="Best month"
                 value={form.peakMonth}
                 onChange={(e) => updateField('peakMonth', e.target.value)}
+                disabled={isGenerating}
               >
-                <option value="">Select a month</option>
-                {MONTHS.map((month) => (
-                  <option key={month} value={month}>
-                    {month}
+                <option value="">choose</option>
+                {MONTHS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
                   </option>
                 ))}
               </select>
+              . The skill I lean on is{' '}
+              <input
+                id="topSkill"
+                name="topSkill"
+                type="text"
+                className="letter-blank letter-blank-md"
+                placeholder="top skill"
+                aria-label="Top skill"
+                maxLength={80}
+                value={form.topSkill}
+                onChange={(e) => updateField('topSkill', e.target.value)}
+                disabled={isGenerating}
+              />
+              .
+            </p>
+
+            <p className="letter-required-note">
+              Blanks marked with * are required before going to press.
+            </p>
+
+            {errorList.length > 0 && (
+              <div className="letter-errors" role="alert">
+                {errorList.map((msg) => (
+                  <p key={msg}>{msg}</p>
+                ))}
+              </div>
+            )}
+
+            {/* Story on ruled lines + two voice buttons */}
+            <div className="letter-story-block">
+              <div className="letter-voice-row">
+                <button
+                  type="button"
+                  className={`times-sheet-btn times-sheet-btn-compact ${
+                    isListening && language === 'en-US'
+                      ? 'times-sheet-btn-primary'
+                      : ''
+                  }`}
+                  onClick={() => handleVoiceButton('en-US')}
+                  disabled={!isSupported || isGenerating}
+                  aria-pressed={isListening && language === 'en-US'}
+                >
+                  {isListening && language === 'en-US'
+                    ? `Stop (${formatElapsed(elapsedSec)})`
+                    : 'Speak in English'}
+                </button>
+                <button
+                  type="button"
+                  className={`times-sheet-btn times-sheet-btn-compact letter-urdu-btn ${
+                    isListening && language === 'ur-PK'
+                      ? 'times-sheet-btn-primary'
+                      : ''
+                  }`}
+                  onClick={() => handleVoiceButton('ur-PK')}
+                  disabled={!isSupported || isGenerating}
+                  aria-pressed={isListening && language === 'ur-PK'}
+                  lang="ur"
+                >
+                  {isListening && language === 'ur-PK'
+                    ? `Stop (${formatElapsed(elapsedSec)})`
+                    : 'اردو میں بولیں'}
+                </button>
+              </div>
+
+              {!isSupported && (
+                <p className="letter-voice-note" role="status">
+                  Voice dictation is not supported in this browser. You can type
+                  your story below in English or Urdu.
+                </p>
+              )}
+
+              {isSupported && voiceError && (
+                <p className="letter-voice-note" role="status">
+                  Microphone could not start ({voiceError}). You can type your
+                  story below instead.
+                </p>
+              )}
+
+              <textarea
+                id="storyText"
+                name="storyText"
+                dir="auto"
+                rows={4}
+                maxLength={2000}
+                className="letter-ruled-textarea"
+                placeholder="The rest of my story..."
+                aria-label="The rest of your story"
+                value={form.storyText}
+                onChange={(e) => updateField('storyText', e.target.value)}
+                disabled={isGenerating}
+              />
+
+              {isListening && interimTranscript && (
+                <p className="letter-interim" aria-live="polite">
+                  Hearing: {interimTranscript}
+                </p>
+              )}
+
+              <p className="letter-privacy">
+                Your voice is transcribed in your browser. Only the text you
+                keep is saved with your edition.
+              </p>
             </div>
-          </div>
 
-          <div className="field">
-            <label className="field-label mono-label" htmlFor="topSkill">
-              TOP SKILL YOU LEANED ON
-            </label>
-            <input
-              id="topSkill"
-              name="topSkill"
-              type="text"
-              placeholder="e.g. TypeScript, System Design, Sales"
-              maxLength={80}
-              value={form.topSkill}
-              onChange={(e) => updateField('topSkill', e.target.value)}
-            />
-          </div>
-        </fieldset>
+            {/* Printed enclosures: Monthly numbers & Halftone photo */}
+            <div className="letter-enclosures">
+              <h2 className="letter-enclosure-heading">
+                Enclosures (optional)
+              </h2>
 
-        {/* 04 / Your story */}
-        <fieldset className="form-section">
-          <div className="section-head">
-            <span className="mono-label section-kicker">04 / YOUR STORY</span>
-            <legend className="section-title">Speak or write it out.</legend>
-          </div>
-          <p className="section-hint">
-            Tell us how 2026 felt in Urdu or English. Your voice appends
-            directly into the box below.
-          </p>
+              <details className="monthly-details">
+                <summary className="monthly-summary mono-label">
+                  MONTHLY NUMBERS TABLE (12 MONTHS)
+                </summary>
+                <p className="letter-enclosure-note">
+                  Enter the months you remember. Blank months count as zero.
+                </p>
+                <div
+                  className="monthly-grid"
+                  role="group"
+                  aria-label="Monthly numbers"
+                >
+                  <span className="mono-label monthly-head">MONTH</span>
+                  <span className="mono-label monthly-head">APPLICATIONS</span>
+                  <span className="mono-label monthly-head">INTERVIEWS</span>
+                  {MONTHS.map((month, n) => (
+                    <div className="monthly-row" key={month}>
+                      <span className="monthly-month mono-label">
+                        {month.slice(0, 3)}
+                      </span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={100000}
+                        step={1}
+                        placeholder="0"
+                        className="letter-table-input"
+                        aria-label={`${month} applications`}
+                        value={monthlyRows[n][0]}
+                        onChange={(e) => updateMonthly(n, 0, e.target.value)}
+                        disabled={isGenerating}
+                      />
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={100000}
+                        step={1}
+                        placeholder="0"
+                        className="letter-table-input"
+                        aria-label={`${month} interviews`}
+                        value={monthlyRows[n][1]}
+                        onChange={(e) => updateMonthly(n, 1, e.target.value)}
+                        disabled={isGenerating}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </details>
 
-          <div className="voice-studio">
-            <div className="lang-toggle" role="group" aria-label="Voice language">
-              <button
-                type="button"
-                className={`lang-pill mono-label ${
-                  language === 'en-US' ? 'lang-pill-active' : ''
-                }`}
-                onClick={() => setLanguage('en-US')}
-                aria-pressed={language === 'en-US'}
-              >
-                ENGLISH
-              </button>
-              <button
-                type="button"
-                className={`lang-pill mono-label ${
-                  language === 'ur-PK' ? 'lang-pill-active' : ''
-                }`}
-                onClick={() => setLanguage('ur-PK')}
-                aria-pressed={language === 'ur-PK'}
-              >
-                URDU / اردو
-              </button>
+              <div className="letter-photo-enclosure">
+                <input
+                  ref={fileInputRef}
+                  id="frontPhoto"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only-file"
+                  onChange={handlePhoto}
+                  disabled={photoBusy || isGenerating}
+                />
+                <div className="letter-photo-bar">
+                  <button
+                    type="button"
+                    className="times-sheet-btn times-sheet-btn-compact"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={photoBusy || isGenerating}
+                  >
+                    {photoBusy
+                      ? 'Converting to halftone…'
+                      : photo
+                        ? 'Change front-page photo'
+                        : 'Attach front-page photo'}
+                  </button>
+                  <span className="letter-photo-filename">
+                    {photoFilename || (photo ? 'Halftone photo ready' : 'Kept on this device only')}
+                  </span>
+                </div>
+                {photoError && (
+                  <p className="letter-voice-note" role="alert">
+                    {photoError}
+                  </p>
+                )}
+                {photo && (
+                  <div className="halftone-preview">
+                    <img
+                      src={photo}
+                      alt="Halftone preview of your front-page photo"
+                    />
+                    <button
+                      type="button"
+                      className="times-sheet-btn times-sheet-btn-compact"
+                      onClick={handleRemovePhoto}
+                      disabled={isGenerating}
+                    >
+                      Remove photo
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <button
-              type="button"
-              className={`voice-orb-wrap voice-row-btn ${
-                isListening ? 'voice-row-listening' : ''
-              }`}
-              onClick={handleToggleVoice}
-              disabled={!isSupported}
-              aria-pressed={isListening}
-              aria-label={
-                isListening ? 'Stop voice recording' : 'Start voice recording'
-              }
+              type="submit"
+              className="times-sheet-btn times-sheet-btn-primary letter-submit-btn"
+              disabled={isGenerating}
             >
-              <span
-                className={`voice-orb ${isListening ? 'voice-orb-listening' : ''}`}
-                aria-hidden="true"
-              >
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" y1="19" x2="12" y2="22" />
-                </svg>
-              </span>
-
-              <span className="voice-orb-meta">
-                {isListening ? (
-                  <>
-                    <span className="mono-label voice-status-live">
-                      LISTENING &bull; {formatElapsed(elapsedSec)}
-                    </span>
-                    <span className="waveform-bars" aria-hidden="true">
-                      {Array.from({ length: WAVEFORM_BAR_COUNT }).map((_, i) => (
-                        <span
-                          key={i}
-                          className={`waveform-bar ${
-                            audioLevels ? 'waveform-bar-live' : 'waveform-bar-css'
-                          }`}
-                          style={
-                            audioLevels
-                              ? {
-                                  transform: `scaleY(${audioLevels[i] ?? 0.25})`,
-                                }
-                              : { animationDelay: `${i * 75}ms` }
-                          }
-                        />
-                      ))}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="mono-label voice-status-idle">
-                      TAP ANYWHERE TO SPEAK
-                    </span>
-                    <span className="voice-orb-hint">
-                      {language === 'ur-PK'
-                        ? 'Urdu (ur-PK)'
-                        : 'English (en-US)'}
-                    </span>
-                  </>
-                )}
-              </span>
+              {isGenerating ? 'Printing your edition...' : 'Send to press'}
             </button>
-          </div>
+          </form>
 
-          {!isSupported && (
-            <p className="voice-note" role="status">
-              Voice input is not supported in this browser. You can still type
-              your story below in Urdu or English.
-            </p>
-          )}
-
-          {isSupported && voiceError && (
-            <p className="voice-note" role="status">
-              Microphone note: {voiceError}. You can keep typing below anytime.
-            </p>
-          )}
-
-          <div className="field">
-            <label className="field-label mono-label" htmlFor="storyText">
-              YOUR 2026 STORY (OPTIONAL)
-            </label>
-            <textarea
-              id="storyText"
-              name="storyText"
-              rows={5}
-              maxLength={2000}
-              placeholder="What kept you going? Any plot twists, late-night applications, or breakthroughs?"
-              value={form.storyText}
-              onChange={(e) => updateField('storyText', e.target.value)}
-            />
-            {isListening && interimTranscript && (
-              <p className="interim-transcript" aria-live="polite">
-                Hearing: {interimTranscript}
+          {/* Right column: Sticky Ad Proof aside */}
+          <aside className="ad-proof-aside" aria-label="Live classified ad proof">
+            <div className="ad-proof-box">
+              <p className="ad-proof-heading">Your ad, as it will read</p>
+              <div className="times-hairline" aria-hidden="true" />
+              <h2 className="ad-proof-name">{proofName}</h2>
+              {form.role.trim() && (
+                <p className="ad-proof-role">{form.role.trim()}</p>
+              )}
+              <p className="ad-proof-hand">
+                Wanted: a chance as a {proofDream}. Brings {proofSkill}. Still
+                knocking.
               </p>
-            )}
-          </div>
+              <div className="times-hairline" aria-hidden="true" />
+              <p className="ad-proof-numbers">
+                {proofApps.toLocaleString()}{' '}
+                {pluralLabel(proofApps, 'application', 'applications')} &middot;{' '}
+                {proofInts.toLocaleString()}{' '}
+                {pluralLabel(proofInts, 'interview', 'interviews')} &middot;{' '}
+                {proofRejs.toLocaleString()}{' '}
+                {pluralLabel(proofRejs, 'rejection', 'rejections')} &middot;{' '}
+                {proofOffers.toLocaleString()}{' '}
+                {pluralLabel(proofOffers, 'offer', 'offers')}
+              </p>
 
-          <p className="story-privacy-note">
-            Your voice is transcribed in your browser. Only the text you keep is
-            saved with your Wrapped.
-          </p>
-        </fieldset>
-
-        {/* 05 / Optional extras: monthly numbers and front-page photo */}
-        <fieldset className="form-section">
-          <div className="section-head">
-            <span className="mono-label section-kicker">
-              05 / OPTIONAL EXTRAS
-            </span>
-            <legend className="section-title">Monthly numbers and photo.</legend>
-          </div>
-
-          <details className="monthly-details">
-            <summary className="monthly-summary mono-label">
-              MONTHLY NUMBERS (OPTIONAL)
-            </summary>
-            <p className="section-hint">
-              Fill in the months you remember. Blank months count as zero. Your
-              newspaper uses only what you enter here.
-            </p>
-            <div className="monthly-grid" role="group" aria-label="Monthly numbers">
-              <span className="mono-label monthly-head">MONTH</span>
-              <span className="mono-label monthly-head">APPLICATIONS</span>
-              <span className="mono-label monthly-head">INTERVIEWS</span>
-              {MONTHS.map((month, n) => (
-                <div className="monthly-row" key={month}>
-                  <span className="monthly-month mono-label">
-                    {month.slice(0, 3)}
-                  </span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={100000}
-                    step={1}
-                    placeholder="0"
-                    aria-label={`${month} applications`}
-                    value={monthlyRows[n][0]}
-                    onChange={(e) => updateMonthly(n, 0, e.target.value)}
-                  />
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={100000}
-                    step={1}
-                    placeholder="0"
-                    aria-label={`${month} interviews`}
-                    value={monthlyRows[n][1]}
-                    onChange={(e) => updateMonthly(n, 1, e.target.value)}
-                  />
+              {isGenerating && (
+                <div className="sent-to-press-stamp" role="status">
+                  SENT TO PRESS
                 </div>
-              ))}
+              )}
             </div>
-          </details>
-
-          <div className="field photo-field">
-            <label className="field-label mono-label" htmlFor="frontPhoto">
-              FRONT-PAGE PHOTO (OPTIONAL)
-            </label>
-            <input
-              id="frontPhoto"
-              type="file"
-              accept="image/*"
-              onChange={handlePhoto}
-              disabled={photoBusy}
-            />
-            <p className="story-privacy-note">
-              Your photo is turned into halftone dots in your browser and kept on
-              this device only. It is never uploaded.
-            </p>
-            {photoError && (
-              <p className="field-error" role="alert">
-                {photoError}
-              </p>
-            )}
-            {photo && (
-              <div className="halftone-preview">
-                <img src={photo} alt="Halftone preview of your front-page photo" />
-                <button
-                  type="button"
-                  className="btn-print btn-print-outline btn-compact"
-                  onClick={handleRemovePhoto}
-                >
-                  Remove photo
-                </button>
-              </div>
-            )}
-          </div>
-        </fieldset>
-
-        <div className="form-submit-sticky">
-          {isReadyToWrap && (
-            <p className="ready-summary-line mono-label" role="status">
-              Ready. Sixty seconds from now, this is a story.
-            </p>
-          )}
-          <button
-            type="submit"
-            className="btn-print btn-print-vermilion btn-submit-print"
-          >
-            Wrap my year
-          </button>
+          </aside>
         </div>
-      </form>
+      </div>
     </section>
   )
 }

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import CreateForm from './components/CreateForm'
-import GeneratingScreen from './components/GeneratingScreen'
 import LandingHero from './components/LandingHero'
 import ScanChoice from './components/times/ScanChoice'
 import TimesStage from './components/times/TimesStage'
@@ -454,13 +453,12 @@ export default function App() {
             </section>
           )}
 
-          {route.kind === 'create' && isGenerating && <GeneratingScreen />}
-
-          {route.kind === 'create' && !isGenerating && (
+          {route.kind === 'create' && (
             <CreateForm
               onBack={() => navigate({ kind: 'home' })}
               onSubmit={submitWrapped}
               initialValues={lastFormData ?? undefined}
+              isGenerating={isGenerating}
               submitError={submitError}
               onRetry={
                 lastFormData ? () => submitWrapped(lastFormData) : undefined
