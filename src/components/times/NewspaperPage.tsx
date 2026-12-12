@@ -65,14 +65,42 @@ function Rule({ y, h = 3 }: { y: number; h?: number }) {
   return <rect x={45} y={y} width={1110} height={h} fill={INK} />
 }
 
-/** Vertical tally marks, two rows of up to 20, capped at 40. */
+/** Tally marks grouped in fives with a diagonal cross-stroke, capped at 40. */
 function tallyPath(count: number, x: number, y: number): string {
-  let d = ''
   const n = Math.min(Math.max(0, count), 40)
-  for (let k = 0; k < n; k++) {
-    d += `M${x + (k % 20) * 10} ${y + Math.floor(k / 20) * 30}v20`
+  const groups = Math.ceil(n / 5)
+  const parts: string[] = []
+
+  for (let g = 0; g < groups; g++) {
+    const row = Math.floor(g / 4)
+    const col = g % 4
+    const gx = x + col * 52
+    const gy = y + row * 30
+    const inGroup = Math.min(5, n - g * 5)
+
+    for (let k = 0; k < Math.min(4, inGroup); k++) {
+      parts.push(`M${gx + k * 9} ${gy}v20`)
+    }
+    if (inGroup === 5) {
+      parts.push(`M${gx - 4} ${gy + 19}L${gx + 31} ${gy + 1}`)
+    }
   }
-  return d
+  return parts.join(' ')
+}
+
+function monthSubtitle(
+  p: number,
+  q: number,
+  n: number,
+  model: TimesModel,
+): string {
+  if (model.best === n) return 'Best return of the year.'
+  if (model.hardest === n) return 'Held the line through silence.'
+  if (q >= 3) return 'Momentum built fast.'
+  if (q >= 1) return 'The door cracked open.'
+  if (p >= 15) return 'Heavy outreach, steady nerve.'
+  if (p >= 1) return 'Letters dispatched.'
+  return 'Quiet month at the desk.'
 }
 
 function MonthlyAds({ model }: { model: TimesModel }) {
@@ -95,19 +123,20 @@ function MonthlyAds({ model }: { model: TimesModel }) {
             <T x={c.x + 135} y={c.y + 42} size={30} weight={700}>
               {MONTHS_FULL[n]}
             </T>
-            <T x={c.x + 135} y={c.y + 74} size={17}>
-              WANTED: one fair chance.
+            <T x={c.x + 135} y={c.y + 72} size={16} italic>
+              {monthSubtitle(p, q, n, model)}
             </T>
-            <T x={c.x + 135} y={c.y + 102} size={17}>
+            <T x={c.x + 135} y={c.y + 100} size={17}>
               {fmt(p)} {plural(p, 'application', 'applications')} sent
             </T>
             <path
-              d={tallyPath(p, c.x + 40, c.y + 128)}
+              d={tallyPath(p, c.x + 34, c.y + 124)}
               stroke="#222"
               strokeWidth={2}
+              strokeLinecap="round"
               fill="none"
             />
-            <T x={c.x + 135} y={c.y + 212} size={20} weight={700}>
+            <T x={c.x + 135} y={c.y + 214} size={20} weight={700}>
               {plural(q, 'Interview call', 'Interview calls')}: {fmt(q)}
             </T>
           </g>
@@ -333,26 +362,53 @@ function MarketReport({ model }: { model: TimesModel }) {
     const mp = Math.max(1, ...monthly.map((d) => d[0]))
     return (
       <g>
+        <defs>
+          <pattern
+            id="newsprint-hatch"
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width="8" height="8" fill="#e6e4df" />
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="8"
+              stroke="#151515"
+              strokeWidth="1.6"
+              strokeOpacity="0.45"
+            />
+          </pattern>
+        </defs>
         <T x={600} y={L.chartTitle} size={40} weight={700}>
           Market Report
         </T>
         {grid}
-        {monthly.map((d, n) => (
-          <g key={n}>
-            <rect
-              x={80 + n * 91}
-              y={base - (d[0] / mp) * H}
-              width={40}
-              height={(d[0] / mp) * H}
-              fill="#b4b2ad"
-            />
-            <T x={100 + n * 91} y={base + 25} size={18}>
-              {MONTHS_SHORT[n]}
-            </T>
-          </g>
-        ))}
+        <path d={`M80 ${base}H1140`} stroke={INK} strokeWidth={2} fill="none" />
+        {monthly.map((d, n) => {
+          const barH = (d[0] / mp) * H
+          return (
+            <g key={n}>
+              <rect
+                x={80 + n * 91}
+                y={base - barH}
+                width={40}
+                height={barH}
+                fill="url(#newsprint-hatch)"
+                stroke={INK}
+                strokeWidth={1.5}
+              />
+              <T x={100 + n * 91} y={base + 25} size={18}>
+                {MONTHS_SHORT[n]}
+              </T>
+            </g>
+          )
+        })}
         <T x={600} y={base + 62} size={19}>
-          Fig. 1. Grey bars are applications. The inked line is interview calls.
+          Fig. 1. Hatched bars are applications. The inked line is interview
+          calls.
         </T>
       </g>
     )
@@ -367,16 +423,45 @@ function MarketReport({ model }: { model: TimesModel }) {
   const top = Math.max(1, ...bars.map((b) => b.n))
   return (
     <g>
+      <defs>
+        <pattern
+          id="newsprint-hatch-totals"
+          width="8"
+          height="8"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="8" height="8" fill="#e6e4df" />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="8"
+            stroke="#151515"
+            strokeWidth="1.6"
+            strokeOpacity="0.45"
+          />
+        </pattern>
+      </defs>
       <T x={600} y={L.chartTitle} size={40} weight={700}>
         Market Report
       </T>
       {grid}
+      <path d={`M80 ${base}H1140`} stroke={INK} strokeWidth={2} fill="none" />
       {bars.map((b, k) => {
-        const h = Math.max(b.n > 0 ? 3 : 0, (b.n / top) * H)
+        const h = Math.max(b.n > 0 ? 4 : 0, (b.n / top) * H)
         const x = 150 + k * 240
         return (
           <g key={b.label}>
-            <rect x={x} y={base - h} width={120} height={h} fill="#b4b2ad" />
+            <rect
+              x={x}
+              y={base - h}
+              width={120}
+              height={h}
+              fill="url(#newsprint-hatch-totals)"
+              stroke={INK}
+              strokeWidth={1.5}
+            />
             <T x={x + 60} y={base - h - 10} size={22} weight={700}>
               {fmt(b.n)}
             </T>
@@ -405,9 +490,7 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
   const persona = narrative.persona.toUpperCase()
   const urdu = narrative.urduLine?.trim() || ''
   const slotText = narrative.personaLine.trim()
-  const slotShort =
-    slotText.length > 96 ? `${slotText.slice(0, 93).trimEnd()}…` : slotText
-  const editorLines = wrapText(narrative.letter, 88, 3)
+  const editorLines = wrapText(narrative.letter, 78)
 
   const bottom = L.pageBottom - 25
   const marks = [
@@ -473,7 +556,7 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
       <T x={600} y={L.sub} size={fitSize(sub, 46, 1110, 0.52)}>
         {sub}
       </T>
-      <Rule y={430} />
+      <Rule y={L.rulePersonaTop} />
 
       <T x={600} y={L.personaLabel} size={17} spacing={5}>
         PERSONA OF THE YEAR
@@ -494,8 +577,8 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
           {urdu}
         </text>
       ) : (
-        <T x={600} y={L.slot} size={fitSize(slotShort, 21, 1100, 0.5)} italic>
-          {slotShort}
+        <T x={600} y={L.slot} size={fitSize(slotText, 21, 1100, 0.5)} italic>
+          {slotText}
         </T>
       )}
       <Rule y={L.rule3} />

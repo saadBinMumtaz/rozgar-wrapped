@@ -37,27 +37,28 @@ export const L = {
   dateline: 200,
   rule2: 218,
   headline: 320,
-  sub: 395,
-  rule3: 562,
-  personaLabel: 438,
-  persona: 490,
-  slot: 534,
-  sectionTitle: 612,
-  gridTop: 640,
+  sub: 394,
+  rulePersonaTop: 426,
+  personaLabel: 458,
+  persona: 512,
+  slot: 552,
+  rule3: 578,
+  sectionTitle: 628,
+  gridTop: 656,
   cellW: 270,
   cellH: 235,
   colStep: 280,
   rowStep: 250,
-  rule4: 1395,
-  chartTitle: 1450,
-  chartBase: 1730,
+  rule4: 1412,
+  chartTitle: 1466,
+  chartBase: 1746,
   chartH: 220,
-  rule5: 1815,
-  editorTitle: 1870,
-  editorLine1: 1915,
-  editorStep: 35,
-  adBox: { x: 290, y: 2040, w: 620, h: 225 } as Rect,
-  pageBottom: 2340,
+  rule5: 1830,
+  editorTitle: 1882,
+  editorLine1: 1924,
+  editorStep: 32,
+  adBox: { x: 290, y: 2165, w: 620, h: 225 } as Rect,
+  pageBottom: 2450,
   photo: { x: 100, y: -490, w: 1000, h: 430 } as Rect,
   photoExtra: 520,
 }
@@ -206,7 +207,7 @@ export function fitSize(
 export function wrapText(
   text: string,
   maxChars: number,
-  maxLines: number,
+  maxLines?: number,
 ): string[] {
   const words = text.replace(/\s+/g, ' ').trim().split(' ')
   const lines: string[] = []
@@ -217,20 +218,15 @@ export function wrapText(
     if (next.length > maxChars && line) {
       lines.push(line)
       line = w
-      if (lines.length === maxLines) {
-        lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,;:\s]+$/, '')}…`
+      if (maxLines && lines.length >= maxLines) {
         return lines
       }
     } else {
       line = next
     }
   }
-  if (line) {
-    if (lines.length === maxLines) {
-      lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,;:\s]+$/, '')}…`
-    } else {
-      lines.push(line)
-    }
+  if (line && (!maxLines || lines.length < maxLines)) {
+    lines.push(line)
   }
   return lines
 }

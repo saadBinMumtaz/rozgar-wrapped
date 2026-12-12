@@ -477,32 +477,39 @@ export default function TimesStage({
             {
               clipPath:
                 'polygon(0% 0%,50% 0%,100% 0%,100% 100%,50% 100%,0% 100%)',
-              transform: 'perspective(1200px)',
+              transform: 'perspective(1200px) rotateX(0deg) rotateZ(0deg) scale(1)',
+              offset: 0,
             },
             {
               clipPath:
-                'polygon(30% 25%,50% 0%,70% 25%,100% 100%,50% 75%,0% 100%)',
-              transform: 'perspective(1200px) rotateX(35deg) scale(.7)',
-              offset: 0.4,
+                'polygon(24% 22%,50% 0%,76% 22%,100% 100%,50% 76%,0% 100%)',
+              transform: 'perspective(1200px) rotateX(34deg) rotateZ(-4deg) scale(0.76)',
+              offset: 0.34,
             },
             {
               clipPath:
-                'polygon(46% 25%,50% 0%,54% 25%,85% 100%,50% 80%,15% 100%)',
+                'polygon(45% 24%,50% 0%,55% 24%,86% 100%,50% 78%,14% 100%)',
+              transform: 'perspective(1200px) rotateX(56deg) rotateZ(18deg) scale(0.5)',
+              offset: 0.62,
+            },
+            {
+              clipPath:
+                'polygon(45% 24%,50% 0%,55% 24%,86% 100%,50% 78%,14% 100%)',
+              transform: 'perspective(1200px) translate(4vw,-4vh) rotateX(58deg) rotateZ(24deg) scale(0.48)',
+              offset: 0.74,
+            },
+            {
+              clipPath:
+                'polygon(46% 25%,50% 0%,54% 25%,84% 100%,50% 80%,16% 100%)',
               transform:
-                'perspective(1200px) rotateX(58deg) rotateZ(25deg) scale(.45)',
-              offset: 0.65,
-            },
-            {
-              clipPath:
-                'polygon(46% 25%,50% 0%,54% 25%,85% 100%,50% 80%,15% 100%)',
-              transform:
-                'perspective(1200px) translate(80vw,-90vh) rotateX(60deg) rotateZ(55deg) scale(.1)',
+                'perspective(1200px) translate(88vw,-92vh) rotateX(62deg) rotateZ(54deg) scale(0.1)',
+              offset: 1,
             },
           ],
-          { duration: 2400, easing: 'ease-in', fill: 'forwards' },
+          { duration: 2600, easing: 'ease-in-out', fill: 'forwards' },
         )
         planeAnimRef.current = anim
-        const ok = await tween(2400, () => {}, runId)
+        const ok = await tween(2600, () => {}, runId)
         if (!ok) {
           anim.cancel()
           return false
@@ -519,6 +526,7 @@ export default function TimesStage({
   const runScene = useCallback(
     async (targetIndex: number): Promise<boolean> => {
       const id = ++runRef.current
+      const prevScene = sceneRef.current
       const normalized = ((targetIndex % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES
       sceneRef.current = normalized
       setSceneIndex(normalized)
@@ -527,12 +535,16 @@ export default function TimesStage({
       planeAnimRef.current = null
       setShowContact(false)
 
+      // Stepping backwards or restarting rewinds stamp and previous ink cleanly
+      if (normalized <= prevScene || normalized === 0) {
+        inkRef.current?.replaceChildren()
+      }
+
       const tilt = SCENE_TILTS[normalized] ?? 0
       setPen(1500, camRef.current[1] - 300, 0)
 
       if (normalized === 0) {
-        inkRef.current?.replaceChildren()
-        camRef.current = model.photo ? [600, -275, 520] : [600, 140, 460]
+        camRef.current = model.photo ? [600, -275, 520] : [600, 140, 480]
         applyView()
         if (svgRef.current) svgRef.current.style.transform = 'none'
         if (!isReducedMotion()) {
@@ -541,8 +553,8 @@ export default function TimesStage({
         return fly(
           600,
           model.pageTop + model.pageHeight / 2,
-          PAGE_W + 60,
-          model.pageHeight + 60,
+          PAGE_W + 80,
+          model.pageHeight + 80,
           id,
           2200,
           0,
@@ -550,11 +562,11 @@ export default function TimesStage({
       }
 
       if (normalized === 1) {
-        if (!(await fly(600, L.headline - 20, 1150, 320, id, 1650, tilt)))
+        if (!(await fly(600, L.headline - 15, 1220, 340, id, 1650, tilt)))
           return false
         if (!(await drawStroke('M140 345Q600 362 1060 338', id))) return false
       } else if (normalized === 2) {
-        if (!(await fly(600, L.sub - 5, 880, 300, id, 1650, tilt))) return false
+        if (!(await fly(600, L.sub - 5, 960, 320, id, 1650, tilt))) return false
         if (!(await drawStroke(handLoop(600, L.sub - 8, 360, 42), id)))
           return false
       } else if (normalized === 3) {
@@ -580,7 +592,7 @@ export default function TimesStage({
         )
           return false
       } else if (normalized === 5) {
-        if (!(await fly(600, L.chartBase - 110, 1140, 440, id, 1750, tilt)))
+        if (!(await fly(600, L.chartBase - 110, 1180, 460, id, 1750, tilt)))
           return false
         if (model.monthly) {
           const mq = Math.max(1, ...model.monthly.map((d) => d[1]))
@@ -608,15 +620,15 @@ export default function TimesStage({
           if (!(await drawStroke(d, id))) return false
         }
       } else if (normalized === 6) {
-        if (!(await fly(600, L.editorLine1 + 40, 820, 320, id, 1750, tilt)))
+        if (!(await fly(600, L.editorLine1 + 85, 1080, 420, id, 1750, tilt)))
           return false
         if (
           !(await writeHand(
             330,
-            L.editorLine1 + 115,
+            L.adBox.y - 26,
             'Still writing. Not done yet.',
             id,
-            52,
+            50,
           ))
         )
           return false
@@ -625,10 +637,10 @@ export default function TimesStage({
           !(await fly(
             600,
             L.adBox.y + L.adBox.h / 2,
-            780,
-            320,
+            820,
+            340,
             id,
-            1900,
+            1850,
             -tilt,
           ))
         )
@@ -665,7 +677,7 @@ export default function TimesStage({
           return false
       } else if (normalized === 7) {
         setPen(0, 0, 0)
-        if (!(await fly(600, 1000, 1180, 1180, id, 1850, 0))) return false
+        if (!(await fly(600, 1000, 1220, 1220, id, 1800, 0))) return false
         return slamStamp(id)
       } else if (normalized === 8) {
         setPen(0, 0, 0)
