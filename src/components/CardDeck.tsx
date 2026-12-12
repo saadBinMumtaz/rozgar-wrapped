@@ -177,6 +177,28 @@ export default function CardDeck({
   const [isPaused, setIsPaused] = useState(false)
   const [revealedChars, setRevealedChars] = useState(0)
   const [confettiFired, setConfettiFired] = useState(false)
+  const [showPauseHint, setShowPauseHint] = useState(true)
+
+  // Lock background page scroll while deck is open
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [])
+
+  // Fade out first-card-only hint after 3 seconds
+  useEffect(() => {
+    if (index !== 0) {
+      setShowPauseHint(false)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setShowPauseHint(false)
+    }, 3000)
+    return () => window.clearTimeout(timer)
+  }, [index])
 
   const prefersReducedMotion = Boolean(useReducedMotion())
   const touchStartXRef = useRef<number | null>(null)
@@ -857,9 +879,21 @@ export default function CardDeck({
         >
           ← PREV
         </button>
-        <span className="deck-counter mono-label">
-          0{index + 1} / 0{TOTAL_CARDS}
-        </span>
+        <div className="deck-footer-center">
+          {index === 0 && (
+            <span
+              className={`deck-pause-hint mono-label ${
+                showPauseHint ? 'deck-pause-hint-visible' : 'deck-pause-hint-hidden'
+              }`}
+              aria-hidden={!showPauseHint}
+            >
+              TAP OR HOLD TO PAUSE
+            </span>
+          )}
+          <span className="deck-counter mono-label">
+            0{index + 1} / 0{TOTAL_CARDS}
+          </span>
+        </div>
         <button
           type="button"
           className="deck-nav-btn mono-label"
