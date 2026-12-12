@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { WrappedEntry, WrappedNarrative } from '../types/wrapped'
+import { pluralLabel } from '../utils/format'
 
 const TOTAL_CARDS = 7
 
@@ -179,6 +180,16 @@ export default function CardDeck({
       role="region"
       aria-label="Rozgar Wrapped 2026 card deck"
     >
+      <span
+        className={`watermark-2026 ${theme.isDark ? 'watermark-dark' : 'watermark-light'}`}
+        aria-hidden="true"
+      >
+        2026
+      </span>
+      <div
+        className={`halftone-motif ${theme.isDark ? 'halftone-dark' : 'halftone-light'}`}
+        aria-hidden="true"
+      />
       {/* Top stories progress bar + header */}
       <header className="deck-topbar">
         <div
@@ -295,7 +306,9 @@ export default function CardDeck({
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="mono-label stat-caption">APPLICATIONS</span>
+                    <span className="mono-label stat-caption">
+                      {pluralLabel(entry.applications, 'APPLICATION', 'APPLICATIONS')}
+                    </span>
                   </div>
                   <div className="stat-block">
                     <span className="stat-huge">
@@ -304,7 +317,9 @@ export default function CardDeck({
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="mono-label stat-caption">INTERVIEWS</span>
+                    <span className="mono-label stat-caption">
+                      {pluralLabel(entry.interviews, 'INTERVIEW', 'INTERVIEWS')}
+                    </span>
                   </div>
                   <div className="stat-block">
                     <span className="stat-huge">
@@ -313,7 +328,9 @@ export default function CardDeck({
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="mono-label stat-caption">REJECTIONS</span>
+                    <span className="mono-label stat-caption">
+                      {pluralLabel(entry.rejections, 'REJECTION', 'REJECTIONS')}
+                    </span>
                   </div>
                   <div className="stat-block">
                     <span className="stat-huge">
@@ -322,7 +339,9 @@ export default function CardDeck({
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="mono-label stat-caption">OFFERS</span>
+                    <span className="mono-label stat-caption">
+                      {pluralLabel(entry.offers, 'OFFER', 'OFFERS')}
+                    </span>
                   </div>
                 </div>
                 <p className="story-lead">{narrative.numbersLine}</p>
@@ -400,7 +419,7 @@ export default function CardDeck({
             {index === 4 && (
               <div className="story-card story-card-letter">
                 <span className="story-kicker mono-label">
-                  FROM YOUR FUTURE SELF
+                  05 / FROM YOUR FUTURE SELF
                 </span>
                 <div className="letter-violet-rule" aria-hidden="true" />
                 <p className="letter-editorial">{narrative.letter}</p>
@@ -450,15 +469,21 @@ export default function CardDeck({
                   <div className="share-poster-metrics">
                     <div className="share-poster-metric">
                       <strong>{entry.applications.toLocaleString()}</strong>
-                      <span className="mono-label">APPS</span>
+                      <span className="mono-label">
+                        {pluralLabel(entry.applications, 'APP', 'APPS')}
+                      </span>
                     </div>
                     <div className="share-poster-metric">
                       <strong>{entry.interviews.toLocaleString()}</strong>
-                      <span className="mono-label">INTERVIEWS</span>
+                      <span className="mono-label">
+                        {pluralLabel(entry.interviews, 'INTERVIEW', 'INTERVIEWS')}
+                      </span>
                     </div>
                     <div className="share-poster-metric">
                       <strong>{entry.offers.toLocaleString()}</strong>
-                      <span className="mono-label">OFFERS</span>
+                      <span className="mono-label">
+                        {pluralLabel(entry.offers, 'OFFER', 'OFFERS')}
+                      </span>
                     </div>
                   </div>
 

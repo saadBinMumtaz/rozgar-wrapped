@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
+import { pluralLabel } from '../utils/format'
 
 const GALLERY_PALETTE = [
   'var(--card-persona)',
@@ -46,6 +47,10 @@ export default function LandingHero({
     <div className="cinema-landing">
       {/* Full-viewport dark cinematic hero */}
       <section className="hero-viewport">
+        <span className="watermark-2026 watermark-hero" aria-hidden="true">
+          2026
+        </span>
+        <div className="halftone-motif halftone-dark" aria-hidden="true" />
         <header className="hero-topbar">
           <span className="mono-label">ROZGAR WRAPPED</span>
           <span className="mono-label">2026</span>
@@ -174,14 +179,16 @@ export default function LandingHero({
                       <span className="color-block-num">
                         {item.applications.toLocaleString()}
                       </span>
-                      <span className="mono-label color-block-unit">APPS</span>
+                      <span className="mono-label color-block-unit">
+                        {pluralLabel(item.applications, 'APP', 'APPS')}
+                      </span>
                     </div>
                     <div className="color-block-stat">
                       <span className="color-block-num">
                         {item.interviews.toLocaleString()}
                       </span>
                       <span className="mono-label color-block-unit">
-                        INTERVIEWS
+                        {pluralLabel(item.interviews, 'INTERVIEW', 'INTERVIEWS')}
                       </span>
                     </div>
                   </div>
