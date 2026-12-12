@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { toPng } from 'html-to-image'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
 import LandingHero from './components/LandingHero'
@@ -47,7 +46,6 @@ export default function App() {
   const [isLoadingWrapped, setIsLoadingWrapped] = useState(false)
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [isDownloading, setIsDownloading] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [muted, setMuted] = useState<boolean>(() => isSoundMuted())
   const toastTimerRef = useRef<number | null>(null)
@@ -277,29 +275,6 @@ export default function App() {
     [showToast],
   )
 
-  const handleDownloadCard = useCallback(
-    async (cardNode: HTMLElement | null, slug: string) => {
-      if (!cardNode) return
-      setIsDownloading(true)
-      try {
-        const dataUrl = await toPng(cardNode, {
-          pixelRatio: 2,
-          cacheBust: true,
-        })
-        const link = document.createElement('a')
-        link.download = `rozgar-wrapped-2026-${slug}.png`
-        link.href = dataUrl
-        link.click()
-        showToast('Card downloaded!')
-      } catch {
-        showToast('Could not export card right now.')
-      } finally {
-        setIsDownloading(false)
-      }
-    },
-    [showToast],
-  )
-
   const isViewingDeck =
     (route.kind === 'wrapped' && activeWrapped?.slug === route.slug) ||
     (route.kind === 'demo' && activeWrapped?.slug === 'demo')
@@ -316,10 +291,7 @@ export default function App() {
           onClose={() => navigate({ kind: 'home' })}
           onMakeMine={() => navigate({ kind: 'create' })}
           onCopyLink={() => void handleCopyLink(activeWrapped.slug)}
-          onDownloadCard={(node) =>
-            void handleDownloadCard(node, activeWrapped.slug)
-          }
-          isDownloading={isDownloading}
+          onToast={showToast}
         />
         {toast && (
           <div className="toast" role="status" aria-live="polite">

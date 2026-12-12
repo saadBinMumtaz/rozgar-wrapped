@@ -5091,3 +5091,49 @@ body {
     clip-path: none;
   }
 }
+
+/* Print stylesheet: print only the exact newspaper front sheet */
+@media print {
+  @page {
+    size: portrait;
+    margin: 6mm;
+  }
+
+  html,
+  body {
+    background: #e6e4df !important;
+    color: #151515 !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .times-stage {
+    position: static !important;
+    height: auto !important;
+    background: #e6e4df !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .times-header,
+  .times-nav,
+  .times-contact,
+  .times-main::after,
+  .toast,
+  .colophon-footer {
+    display: none !important;
+  }
+
+  .times-main {
+    overflow: visible !important;
+  }
+
+  .times-svg {
+    width: 100% !important;
+    height: auto !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

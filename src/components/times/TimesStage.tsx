@@ -8,8 +8,8 @@ import {
   unlockAudio,
 } from '../../utils/sound'
 import NewspaperPage from './NewspaperPage'
-import SharePoster from './SharePoster'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
+import { exportFrontPagePng } from '../../utils/exportFrontPage'
 
 const TOTAL_SCENES = 9
 const SCENE_TILTS = [0, -1.4, 1.2, -1, 1.4, -0.8, 0.6, 0, 0] as const
@@ -23,8 +23,7 @@ export interface TimesStageProps {
   onClose: () => void
   onMakeMine?: () => void
   onCopyLink?: () => void
-  onDownloadCard?: (node: HTMLElement | null) => void
-  isDownloading?: boolean
+  onToast?: (message: string) => void
 }
 
 function createSvgEl<K extends keyof SVGElementTagNameMap>(
@@ -51,8 +50,7 @@ export default function TimesStage({
   onClose,
   onMakeMine,
   onCopyLink,
-  onDownloadCard,
-  isDownloading = false,
+  onToast,
 }: TimesStageProps) {
   const model = useMemo(
     () => buildModel(entry, narrative, slug),
@@ -65,7 +63,6 @@ export default function TimesStage({
   const penRef = useRef<SVGGElement | null>(null)
   const penBodyRef = useRef<SVGGElement | null>(null)
   const penShadeRef = useRef<SVGPathElement | null>(null)
-  const posterRef = useRef<HTMLDivElement | null>(null)
   const qrRef = useRef<HTMLDivElement | null>(null)
   const planeAnimRef = useRef<Animation | null>(null)
 
@@ -79,11 +76,40 @@ export default function TimesStage({
   const [isPlaying, setIsPlaying] = useState(false)
   const [showContact, setShowContact] = useState(false)
   const [qrRendered, setQrRendered] = useState(false)
+  const [isDownloading, setIsDownloading] = useState(false)
 
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/w/${slug}`
       : `/w/${slug}`
+
+  const handleDownloadFrontPage = useCallback(async () => {
+    unlockAudio()
+    playButtonClick()
+    setIsDownloading(true)
+    try {
+      const { usedFallbackFonts } = await exportFrontPagePng(
+        svgRef.current,
+        model,
+        `${shareUrl}?scan=1`,
+      )
+      onToast?.(
+        usedFallbackFonts
+          ? 'Front page saved (fallback fonts used).'
+          : 'Front page saved as PNG.',
+      )
+    } catch {
+      onToast?.('Could not export the front page right now.')
+    } finally {
+      setIsDownloading(false)
+    }
+  }, [model, onToast, shareUrl])
+
+  const handlePrint = useCallback(() => {
+    unlockAudio()
+    playButtonClick()
+    window.print()
+  }, [])
 
   const isReducedMotion = () =>
     typeof window !== 'undefined' &&
@@ -974,13 +1000,16 @@ export default function TimesStage({
                 type="button"
                 className="times-btn"
                 disabled={isDownloading}
-                onClick={() => {
-                  unlockAudio()
-                  playButtonClick()
-                  onDownloadCard?.(posterRef.current)
-                }}
+                onClick={() => void handleDownloadFrontPage()}
               >
                 {isDownloading ? 'Saving…' : 'Download image'}
+              </button>
+              <button
+                type="button"
+                className="times-btn"
+                onClick={handlePrint}
+              >
+                Print
               </button>
               <button
                 type="button"
@@ -1032,13 +1061,12 @@ export default function TimesStage({
           type="button"
           className="times-btn"
           disabled={isDownloading}
-          onClick={() => {
-            unlockAudio()
-            playButtonClick()
-            onDownloadCard?.(posterRef.current)
-          }}
+          onClick={() => void handleDownloadFrontPage()}
         >
           {isDownloading ? 'Saving' : 'Download image'}
+        </button>
+        <button type="button" className="times-btn" onClick={handlePrint}>
+          Print
         </button>
         <button
           type="button"
@@ -1052,8 +1080,6 @@ export default function TimesStage({
           Copy link
         </button>
       </nav>
-
-      <SharePoster entry={entry} narrative={narrative} posterRef={posterRef} />
     </div>
   )
 }
