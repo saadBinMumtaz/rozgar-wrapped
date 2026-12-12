@@ -4,14 +4,14 @@ import type { WrappedEntry, WrappedNarrative } from '../types/wrapped'
 
 const TOTAL_CARDS = 7
 
-const CARD_BG_VARS = [
-  'var(--card-bg-1)',
-  'var(--card-bg-2)',
-  'var(--card-bg-3)',
-  'var(--card-bg-4)',
-  'var(--card-bg-5)',
-  'var(--card-bg-6)',
-  'var(--card-bg-7)',
+const CARD_THEMES = [
+  { bg: 'var(--card-persona)', isDark: false },
+  { bg: 'var(--card-numbers)', isDark: false },
+  { bg: 'var(--card-ratio)', isDark: false },
+  { bg: 'var(--card-peak)', isDark: false },
+  { bg: 'var(--card-letter)', isDark: true },
+  { bg: 'var(--card-move)', isDark: false },
+  { bg: 'var(--card-share)', isDark: false },
 ] as const
 
 interface CountUpProps {
@@ -144,10 +144,16 @@ export default function CardDeck({
     }
   }
 
-  const totalRatio = entry.interviews + entry.rejections
-  const interviewsPct =
-    totalRatio > 0 ? Math.round((entry.interviews / totalRatio) * 100) : 50
-  const rejectionsPct = totalRatio > 0 ? 100 - interviewsPct : 50
+  const theme = CARD_THEMES[index]
+  const maxBar = Math.max(entry.interviews, entry.rejections, 1)
+  const interviewsBarPct =
+    entry.interviews > 0
+      ? Math.max(12, Math.round((entry.interviews / maxBar) * 100))
+      : 6
+  const rejectionsBarPct =
+    entry.rejections > 0
+      ? Math.max(12, Math.round((entry.rejections / maxBar) * 100))
+      : 6
 
   const shareUrl =
     typeof window !== 'undefined'
@@ -157,19 +163,19 @@ export default function CardDeck({
   const slideVariants = {
     enter: (dir: number) =>
       prefersReducedMotion
-        ? { opacity: 1, x: 0 }
-        : { opacity: 0, x: dir > 0 ? 36 : -36 },
-    center: { opacity: 1, x: 0 },
+        ? { opacity: 1, x: 0, scale: 1 }
+        : { opacity: 0, x: dir > 0 ? 48 : -48, scale: 0.96 },
+    center: { opacity: 1, x: 0, scale: 1 },
     exit: (dir: number) =>
       prefersReducedMotion
-        ? { opacity: 1, x: 0 }
-        : { opacity: 0, x: dir > 0 ? -36 : 36 },
+        ? { opacity: 1, x: 0, scale: 1 }
+        : { opacity: 0, x: dir > 0 ? -48 : 48, scale: 0.96 },
   }
 
   return (
     <div
-      className="deck-overlay"
-      style={{ backgroundColor: CARD_BG_VARS[index] }}
+      className={`deck-overlay ${theme.isDark ? 'deck-theme-dark' : 'deck-theme-light'}`}
+      style={{ backgroundColor: theme.bg }}
       role="region"
       aria-label="Rozgar Wrapped 2026 card deck"
     >
@@ -196,11 +202,7 @@ export default function CardDeck({
             >
               <span
                 className={`deck-progress-fill ${
-                  segIdx < index
-                    ? 'deck-progress-done'
-                    : segIdx === index
-                      ? 'deck-progress-active'
-                      : ''
+                  segIdx <= index ? 'deck-progress-done' : ''
                 }`}
               />
             </button>
@@ -208,8 +210,8 @@ export default function CardDeck({
         </div>
 
         <div className="deck-header-row">
-          <span className="deck-brand">
-            {entry.display_name}&rsquo;s 2026 Wrapped
+          <span className="deck-brand mono-label">
+            {entry.display_name} &bull; 2026
           </span>
           <button
             type="button"
@@ -237,178 +239,239 @@ export default function CardDeck({
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : {
+                    type: 'spring',
+                    stiffness: 320,
+                    damping: 30,
+                    mass: 0.85,
+                  }
+            }
             className="deck-card-body"
           >
+            {/* 01: Persona card (lime) */}
             {index === 0 && (
-              <div className="story-card story-card-center">
-                <span className="story-kicker">Your 2026 Job Hunt Persona</span>
+              <div className="story-card story-card-persona">
+                <div className="rotating-badge" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" width="96" height="96">
+                    <defs>
+                      <path
+                        id="wrappedCirclePath"
+                        d="M 60, 60 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
+                      />
+                    </defs>
+                    <text className="rotating-badge-text">
+                      <textPath href="#wrappedCirclePath" startOffset="0%">
+                        ROZGAR WRAPPED 2026 • ROZGAR WRAPPED 2026 •
+                      </textPath>
+                    </text>
+                  </svg>
+                </div>
+
+                <span className="story-kicker mono-label">01 / YOUR PERSONA</span>
                 <h1 className="story-persona-title">{narrative.persona}</h1>
-                <p className="story-lead">{narrative.personaLine}</p>
+                <p className="story-lead story-lead-medium">
+                  {narrative.personaLine}
+                </p>
                 {entry.role && (
-                  <span className="story-meta-pill">{entry.role}</span>
+                  <span className="story-meta-pill mono-label">
+                    {entry.role}
+                  </span>
                 )}
               </div>
             )}
 
+            {/* 02: Numbers card (coral) */}
             {index === 1 && (
-              <div className="story-card story-card-center">
-                <span className="story-kicker">Your Year in Numbers</span>
-                <div className="stats-grid">
-                  <div className="stat-tile">
-                    <span className="stat-value">
+              <div className="story-card">
+                <span className="story-kicker mono-label">02 / YOUR NUMBERS</span>
+                <div className="stats-grid-bold">
+                  <div className="stat-block">
+                    <span className="stat-huge">
                       <CountUpNumber
                         target={entry.applications}
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="stat-label">Applications</span>
+                    <span className="mono-label stat-caption">APPLICATIONS</span>
                   </div>
-                  <div className="stat-tile">
-                    <span className="stat-value">
+                  <div className="stat-block">
+                    <span className="stat-huge">
                       <CountUpNumber
                         target={entry.interviews}
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="stat-label">Interviews</span>
+                    <span className="mono-label stat-caption">INTERVIEWS</span>
                   </div>
-                  <div className="stat-tile">
-                    <span className="stat-value">
+                  <div className="stat-block">
+                    <span className="stat-huge">
                       <CountUpNumber
                         target={entry.rejections}
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="stat-label">Rejections</span>
+                    <span className="mono-label stat-caption">REJECTIONS</span>
                   </div>
-                  <div className="stat-tile">
-                    <span className="stat-value stat-value-accent">
+                  <div className="stat-block">
+                    <span className="stat-huge">
                       <CountUpNumber
                         target={entry.offers}
                         reducedMotion={prefersReducedMotion}
                       />
                     </span>
-                    <span className="stat-label">Offers</span>
+                    <span className="mono-label stat-caption">OFFERS</span>
                   </div>
                 </div>
                 <p className="story-lead">{narrative.numbersLine}</p>
                 {comparisonLine && (
-                  <p className="story-comparison">{comparisonLine}</p>
+                  <p className="story-comparison-pill mono-label">
+                    {comparisonLine}
+                  </p>
                 )}
               </div>
             )}
 
+            {/* 03: Ratio card (sky) */}
             {index === 2 && (
-              <div className="story-card story-card-center">
-                <span className="story-kicker">Signal Through the Noise</span>
-                <h2 className="story-heading">Interviews vs. Rejections</h2>
-                <div className="ratio-block">
-                  <div className="ratio-labels">
-                    <span className="ratio-tag ratio-tag-interviews">
-                      Interviews: {entry.interviews}
-                    </span>
-                    <span className="ratio-tag ratio-tag-rejections">
-                      Rejections: {entry.rejections}
-                    </span>
+              <div className="story-card">
+                <span className="story-kicker mono-label">
+                  03 / INTERVIEWS VS REJECTIONS
+                </span>
+                <div className="ratio-bars-stack">
+                  <div className="ratio-row">
+                    <span className="mono-label ratio-row-label">INTERVIEWS</span>
+                    <div className="ratio-track-row">
+                      <div
+                        className="ratio-bar-thick ratio-bar-ink"
+                        style={{ width: `${interviewsBarPct}%` }}
+                      />
+                      <span className="ratio-count-end">
+                        {entry.interviews.toLocaleString()}
+                      </span>
+                    </div>
                   </div>
-                  <div
-                    className="ratio-bar"
-                    role="img"
-                    aria-label={`${entry.interviews} interviews compared to ${entry.rejections} rejections`}
-                  >
-                    <div
-                      className="ratio-fill-interviews"
-                      style={{ width: `${Math.max(interviewsPct, entry.interviews > 0 ? 8 : 0)}%` }}
-                    />
-                    <div
-                      className="ratio-fill-rejections"
-                      style={{ width: `${Math.max(rejectionsPct, entry.rejections > 0 ? 8 : 0)}%` }}
-                    />
+
+                  <div className="ratio-row">
+                    <span className="mono-label ratio-row-label">REJECTIONS</span>
+                    <div className="ratio-track-row">
+                      <div
+                        className="ratio-bar-thick ratio-bar-paper"
+                        style={{ width: `${rejectionsBarPct}%` }}
+                      />
+                      <span className="ratio-count-end">
+                        {entry.rejections.toLocaleString()}
+                      </span>
+                    </div>
                   </div>
                 </div>
                 <p className="story-lead">{narrative.ratioLine}</p>
               </div>
             )}
 
+            {/* 04: Peak card (pink) */}
             {index === 3 && (
-              <div className="story-card story-card-center">
-                <span className="story-kicker">The Turning Points</span>
-                <div className="months-pair">
-                  <div className="month-box month-box-peak">
-                    <span className="month-label">Peak Month</span>
-                    <span className="month-value">
-                      {entry.peak_month || 'Your Brightest Stretch'}
-                    </span>
+              <div className="story-card">
+                <span className="story-kicker mono-label">
+                  04 / THE TURNING POINTS
+                </span>
+                <div className="months-stacked">
+                  <div className="month-stack-item">
+                    <span className="mono-label month-stack-label">HARDEST</span>
+                    <h2 className="month-stack-word">
+                      {entry.hardest_month || 'Quiet Grind'}
+                    </h2>
                   </div>
-                  <div className="month-box month-box-hardest">
-                    <span className="month-label">Hardest Month</span>
-                    <span className="month-value">
-                      {entry.hardest_month || 'The Quiet Grind'}
-                    </span>
+                  <div className="month-stack-divider" aria-hidden="true" />
+                  <div className="month-stack-item">
+                    <span className="mono-label month-stack-label">PEAK</span>
+                    <h2 className="month-stack-word">
+                      {entry.peak_month || 'Breakthrough'}
+                    </h2>
                   </div>
                 </div>
                 <p className="story-lead">{narrative.peakLine}</p>
               </div>
             )}
 
+            {/* 05: Letter card (dark cinematic) */}
             {index === 4 && (
-              <div className="story-card">
-                <span className="story-kicker">A Letter From Future You</span>
-                <div className="letter-paper">
-                  <p className="letter-body">{narrative.letter}</p>
-                  <p className="letter-signoff">
-                    — Future {entry.display_name}
-                    {entry.dream_role ? `, ${entry.dream_role}` : ''}
-                  </p>
-                </div>
+              <div className="story-card story-card-letter">
+                <span className="story-kicker mono-label">
+                  FROM YOUR FUTURE SELF
+                </span>
+                <div className="letter-violet-rule" aria-hidden="true" />
+                <p className="letter-editorial">{narrative.letter}</p>
+                <p className="letter-signature mono-label">
+                  — FUTURE {entry.display_name}
+                  {entry.dream_role ? ` · ${entry.dream_role}` : ''}
+                </p>
               </div>
             )}
 
+            {/* 06: Next move card (amber) */}
             {index === 5 && (
-              <div className="story-card story-card-center">
-                <span className="story-kicker">Your 2027 move</span>
-                <h2 className="story-next-move">{narrative.nextMove}</h2>
+              <div className="story-card">
+                <span className="story-kicker mono-label">
+                  06 / YOUR 2027 MOVE
+                </span>
+                <h2 className="story-next-move-hero">{narrative.nextMove}</h2>
                 {entry.top_skill && (
-                  <span className="story-meta-pill">
-                    Anchor skill: {entry.top_skill}
+                  <span className="story-meta-pill mono-label">
+                    ANCHOR SKILL: {entry.top_skill}
                   </span>
                 )}
               </div>
             )}
 
+            {/* 07: Share poster card (violet) */}
             {index === 6 && (
-              <div className="story-card story-card-center">
-                <div className="share-export-card" ref={shareCardRef}>
-                  <span className="share-export-brand">
-                    Rozgar Wrapped 2026
-                  </span>
-                  <h2 className="share-export-persona">{narrative.persona}</h2>
-                  <p className="share-export-name">
-                    {entry.display_name}
-                    {entry.role ? ` · ${entry.role}` : ''}
-                  </p>
-                  <div className="share-export-stats">
-                    <div>
-                      <strong>{entry.applications}</strong>
-                      <span>Apps</span>
+              <div className="story-card story-card-share">
+                <span className="story-kicker mono-label">
+                  07 / SHARE YOUR 2026
+                </span>
+
+                <div className="share-poster" ref={shareCardRef}>
+                  <div className="share-poster-top mono-label">
+                    <span>ROZGAR WRAPPED</span>
+                    <span>2026</span>
+                  </div>
+
+                  <div className="share-poster-center">
+                    <span className="mono-label share-poster-name">
+                      {entry.display_name}
+                      {entry.role ? ` · ${entry.role}` : ''}
+                    </span>
+                    <h2 className="share-poster-persona">{narrative.persona}</h2>
+                  </div>
+
+                  <div className="share-poster-metrics">
+                    <div className="share-poster-metric">
+                      <strong>{entry.applications.toLocaleString()}</strong>
+                      <span className="mono-label">APPS</span>
                     </div>
-                    <div>
-                      <strong>{entry.interviews}</strong>
-                      <span>Interviews</span>
+                    <div className="share-poster-metric">
+                      <strong>{entry.interviews.toLocaleString()}</strong>
+                      <span className="mono-label">INTERVIEWS</span>
                     </div>
-                    <div>
-                      <strong>{entry.offers}</strong>
-                      <span>Offers</span>
+                    <div className="share-poster-metric">
+                      <strong>{entry.offers.toLocaleString()}</strong>
+                      <span className="mono-label">OFFERS</span>
                     </div>
                   </div>
-                  <p className="share-export-url">{shareUrl}</p>
+
+                  <div className="share-poster-foot mono-label">
+                    <span>ROZGAR WRAPPED 2026</span>
+                    <span className="share-poster-url">{shareUrl}</span>
+                  </div>
                 </div>
 
-                <div className="share-actions">
+                <div className="share-poster-actions">
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn-ink"
                     onClick={() => onDownloadCard?.(shareCardRef.current)}
                     disabled={isDownloading}
                   >
@@ -416,21 +479,22 @@ export default function CardDeck({
                   </button>
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn-ink"
                     onClick={() => onCopyLink?.()}
                   >
                     Copy link
                   </button>
-                  {onMakeMine && (
-                    <button
-                      type="button"
-                      className="btn-link share-make-mine"
-                      onClick={onMakeMine}
-                    >
-                      Make your own Wrapped →
-                    </button>
-                  )}
                 </div>
+
+                {onMakeMine && (
+                  <button
+                    type="button"
+                    className="share-make-mine-ink mono-label"
+                    onClick={onMakeMine}
+                  >
+                    MAKE YOUR OWN WRAPPED →
+                  </button>
+                )}
               </div>
             )}
           </motion.article>
@@ -441,22 +505,22 @@ export default function CardDeck({
       <footer className="deck-footer">
         <button
           type="button"
-          className="deck-nav-btn"
+          className="deck-nav-btn mono-label"
           onClick={goPrev}
           disabled={index === 0}
         >
-          ← Prev
+          ← PREV
         </button>
-        <span className="deck-counter">
-          {index + 1} / {TOTAL_CARDS}
+        <span className="deck-counter mono-label">
+          0{index + 1} / 0{TOTAL_CARDS}
         </span>
         <button
           type="button"
-          className="deck-nav-btn"
+          className="deck-nav-btn mono-label"
           onClick={goNext}
           disabled={index === TOTAL_CARDS - 1}
         >
-          Next →
+          NEXT →
         </button>
       </footer>
     </div>
