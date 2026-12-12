@@ -1691,6 +1691,17 @@ a {
   font-weight: 500;
 }
 
+.story-urdu-line {
+  font-family: var(--font-urdu);
+  font-size: clamp(1.375rem, 5vw, 1.875rem);
+  line-height: 1.75;
+  color: var(--ink);
+  max-width: 100%;
+  width: 100%;
+  text-align: right;
+  padding-top: var(--space-1);
+}
+
 .story-meta-pill {
   display: inline-flex;
   align-items: center;

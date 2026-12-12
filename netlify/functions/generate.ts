@@ -19,6 +19,7 @@ interface GenerateInput {
 interface Narrative {
   persona: string
   personaLine: string
+  urduLine: string
   numbersLine: string
   ratioLine: string
   peakLine: string
@@ -29,6 +30,7 @@ interface Narrative {
 const REQUIRED_NARRATIVE_KEYS: Array<keyof Narrative> = [
   'persona',
   'personaLine',
+  'urduLine',
   'numbersLine',
   'ratioLine',
   'peakLine',
@@ -109,6 +111,10 @@ function buildFallbackNarrative(input: GenerateInput): Narrative {
   }
 
   const personaLine = `${input.displayName}, you kept showing up in 2026 with ${skill} in your corner and your eyes on ${dream}.`
+  const urduLine =
+    input.offers > 0
+      ? '2026 میں آپ کی محنت اور مستقل مزاجی رنگ لے آئی — یہ کامیابی آپ کا حق تھی۔'
+      : '2026 میں آپ نے ہمت نہیں ہاری — ہر کوشش آپ کو آپ کے خواب کی منزل کے قریب لے آئی۔'
   const numbersLine = `${input.applications} applications sent and ${input.interviews} interviews earned — every click was a vote for your own future.`
   const ratioLine =
     input.rejections > 0
@@ -124,6 +130,7 @@ function buildFallbackNarrative(input: GenerateInput): Narrative {
   return {
     persona,
     personaLine,
+    urduLine,
     numbersLine,
     ratioLine,
     peakLine,
@@ -155,6 +162,7 @@ function parseNarrativeResponse(raw: string): Narrative | null {
   return {
     persona: (obj.persona as string).trim(),
     personaLine: (obj.personaLine as string).trim(),
+    urduLine: (obj.urduLine as string).trim(),
     numbersLine: (obj.numbersLine as string).trim(),
     ratioLine: (obj.ratioLine as string).trim(),
     peakLine: (obj.peakLine as string).trim(),
@@ -184,13 +192,14 @@ async function generateNarrativeWithAI(input: GenerateInput): Promise<Narrative>
 
   const systemPrompt = [
     'You are the writer for Rozgar Wrapped 2026, a celebratory year-in-review for job seekers.',
-    'The user story may be written in Urdu (Arabic script or Roman Urdu) or English. Your output MUST be in English.',
+    'The user story may be written in Urdu (Arabic script or Roman Urdu) or English. All fields except urduLine MUST be in English. urduLine MUST be in natural Urdu script.',
     'Tone: celebratory, honest, warm, witty, specific, never pitying, never generic.',
     'Return STRICT JSON ONLY with NO markdown, NO code fences, and NO extra keys.',
     'Exact required JSON shape:',
     '{',
     '  "persona": "short persona title, 2 to 4 words",',
     '  "personaLine": "one warm, witty line explaining the persona",',
+    '  "urduLine": "one warm, encouraging line in Urdu script summarising their 2026 job hunt year, written for a Pakistani job seeker",',
     '  "numbersLine": "one line about their application and interview numbers",',
     '  "ratioLine": "one line about rejections versus interviews, kind, never mocking",',
     '  "peakLine": "one line about their peak month and hardest month",',

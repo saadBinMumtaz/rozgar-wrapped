@@ -511,6 +511,11 @@ export default function CardDeck({
                 <p className="story-lead story-lead-medium">
                   {narrative.personaLine}
                 </p>
+                {narrative.urduLine && narrative.urduLine.trim().length > 0 && (
+                  <p className="story-urdu-line" dir="rtl" lang="ur">
+                    {narrative.urduLine}
+                  </p>
+                )}
                 {entry.role && (
                   <span className="story-meta-pill mono-label">
                     {entry.role}

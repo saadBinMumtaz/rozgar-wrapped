@@ -15,6 +15,7 @@ export interface WrappedFormInput {
 export interface WrappedNarrative {
   persona: string
   personaLine: string
+  urduLine?: string
   numbersLine: string
   ratioLine: string
   peakLine: string
