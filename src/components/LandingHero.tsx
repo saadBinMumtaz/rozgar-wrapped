@@ -252,7 +252,7 @@ export default function LandingHero({
               <span className="mono-label cinema-gallery-kicker">
                 COMMUNITY ARCHIVE
               </span>
-              <h2 className="cinema-gallery-title">FRESH OFF THE PRESS</h2>
+              <h2 className="cinema-gallery-title">Fresh off the press</h2>
             </div>
 
             <div className="cinema-gallery-grid">
@@ -322,7 +322,7 @@ export default function LandingHero({
                   </span>
                   <div className="gallery-invite-body">
                     <h3 className="gallery-invite-title">
-                      YOUR YEAR BELONGS HERE. WRAP IT.
+                      Your year belongs here. Wrap it.
                     </h3>
                     <p className="gallery-invite-sub">
                       Speak or type your 2026 numbers and get your own 7-card

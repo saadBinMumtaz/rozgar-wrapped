@@ -457,10 +457,11 @@ a {
 }
 
 .mini-title {
-  font-family: var(--font-bebas);
-  font-size: 2rem;
-  line-height: 0.94;
-  letter-spacing: 0.01em;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
@@ -493,11 +494,11 @@ a {
 }
 
 .hero-headline {
-  font-family: var(--font-bebas);
-  font-size: clamp(3.75rem, 15.5vw, 10.5rem);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 0.94;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 11vw, 7rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.96;
   text-transform: uppercase;
   color: var(--paper);
   display: flex;
@@ -613,12 +614,11 @@ a {
 }
 
 .cinema-gallery-title {
-  font-family: var(--font-bebas);
+  font-family: var(--font-display);
   font-size: var(--type-section);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 0.95;
-  text-transform: uppercase;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
   color: var(--paper);
 }
 
@@ -692,11 +692,11 @@ a {
 }
 
 .gallery-invite-title {
-  font-family: var(--font-bebas);
-  font-size: clamp(2.25rem, 7.5vw, 3.25rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5.5vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
   color: var(--paper);
 }
 
@@ -740,12 +740,11 @@ a {
 }
 
 .color-block-persona {
-  font-family: var(--font-bebas);
-  font-size: clamp(2.25rem, 7.5vw, 3.25rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 5.2vw, 2.45rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.025em;
   color: var(--ink);
   overflow-wrap: break-word;
   position: relative;
@@ -879,7 +878,7 @@ a {
   }
 
   .mini-title {
-    font-size: 2.9rem;
+    font-size: 1.85rem;
   }
 
   .mini-numbers strong {
@@ -1147,12 +1146,11 @@ a {
 }
 
 .create-title {
-  font-family: var(--font-bebas);
-  font-size: clamp(2.75rem, 10vw, 4.75rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
   color: var(--paper);
 }
 
@@ -1191,12 +1189,11 @@ a {
 }
 
 .section-title {
-  font-family: var(--font-bebas);
-  font-size: clamp(1.85rem, 6.5vw, 2.6rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 4.8vw, 2rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
   color: var(--paper);
   padding: 0;
 }
@@ -1222,12 +1219,12 @@ a {
 }
 
 .input-display-number {
-  font-family: var(--font-display);
-  font-size: clamp(1.625rem, 6.5vw, 2.25rem);
-  font-weight: 700;
+  font-family: var(--font-numbers);
+  font-size: clamp(2rem, 7.5vw, 2.75rem);
+  font-weight: 400;
   min-height: 64px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
 }
 
 .field-error {
@@ -1551,9 +1548,9 @@ a {
 
 .generating-display-title {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 10vw, 5.25rem);
-  font-weight: 700;
-  line-height: 0.98;
+  font-size: clamp(2rem, 8vw, 4.25rem);
+  font-weight: 900;
+  line-height: 1;
   letter-spacing: -0.03em;
   color: var(--paper);
 }
@@ -1761,12 +1758,12 @@ a {
 }
 
 .story-persona-title {
-  font-family: var(--font-bebas);
-  font-size: clamp(2.85rem, 11.5vmin, 8rem);
-  font-weight: 400;
-  line-height: 0.94;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: var(--type-card);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-transform: none;
   overflow-wrap: break-word;
   max-width: 100%;
   padding-right: clamp(3.5rem, 10vmin, 8.5rem);
@@ -1891,10 +1888,10 @@ a {
 }
 
 .ratio-count-end {
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 5vw, 2.25rem);
-  font-weight: 700;
-  line-height: 1;
+  font-family: var(--font-numbers);
+  font-size: clamp(1.75rem, 5.5vw, 2.75rem);
+  font-weight: 400;
+  line-height: 0.95;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -2014,12 +2011,12 @@ a {
 }
 
 .share-poster-persona {
-  font-family: var(--font-bebas);
-  font-size: clamp(2.5rem, 10vw, 4rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 5.5vmin, 2.75rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: none;
   color: var(--ink);
   overflow-wrap: break-word;
 }
@@ -2287,12 +2284,12 @@ a {
 }
 
 .ratio-headline-bebas {
-  font-family: var(--font-bebas);
-  font-size: clamp(1.85rem, 6.2vmin, 3.75rem);
-  font-weight: 400;
-  line-height: 0.98;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4.4vmin, 2.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-transform: none;
   color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -2425,11 +2422,11 @@ a {
 }
 
 .status-display-bebas {
-  font-family: var(--font-bebas);
-  font-size: clamp(3rem, 12vw, 6.5rem);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 0.95;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 8.5vw, 4.75rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .loading-dots span {
@@ -2533,15 +2530,15 @@ a {
   transform: translateY(0);
 }
 
-/* 06 Next Move: capped 5-line Bebas + 3 real mono chips */
+/* 06 Next Move: capped 5-line Quanta Black + 3 real mono chips */
 .story-next-move-hero {
-  font-family: var(--font-bebas);
-  font-size: clamp(1.85rem, 6.2vmin, 4.25rem);
-  font-weight: 400;
-  line-height: 0.98;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  max-width: 28ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 4.4vmin, 2.85rem);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  max-width: 30ch;
   overflow-wrap: break-word;
   hyphens: none;
   display: -webkit-box;

@@ -361,7 +361,7 @@ export default function CreateForm({
         </button>
         <div className="create-heading">
           <span className="mono-label cinema-kicker">ROZGAR WRAPPED 2026</span>
-          <h1 className="create-title">TELL US ABOUT YOUR YEAR.</h1>
+          <h1 className="create-title">Tell us about your year.</h1>
           <p className="create-subtitle">
             Share your numbers and your story in Urdu or English. Sixty seconds
             to a 7-card deck.
@@ -395,7 +395,7 @@ export default function CreateForm({
         <fieldset className="form-section">
           <div className="section-head">
             <span className="mono-label section-kicker">01 / ABOUT YOU</span>
-            <legend className="section-title">WHO RAN THIS YEAR?</legend>
+            <legend className="section-title">Who ran this year?</legend>
           </div>
 
           <div className="field">
@@ -477,7 +477,7 @@ export default function CreateForm({
             <span className="mono-label section-kicker">
               02 / YOUR YEAR IN NUMBERS
             </span>
-            <legend className="section-title">COUNT THE REPS.</legend>
+            <legend className="section-title">Count the reps.</legend>
           </div>
 
           <div className="field-grid-2">
@@ -599,7 +599,7 @@ export default function CreateForm({
             <span className="mono-label section-kicker">
               03 / YOUR YEAR IN MOMENTS
             </span>
-            <legend className="section-title">THE HIGHS AND LOWS.</legend>
+            <legend className="section-title">The highs and lows.</legend>
           </div>
 
           <div className="field-grid-2">
@@ -664,7 +664,7 @@ export default function CreateForm({
         <fieldset className="form-section">
           <div className="section-head">
             <span className="mono-label section-kicker">04 / YOUR STORY</span>
-            <legend className="section-title">SPEAK OR WRITE IT OUT.</legend>
+            <legend className="section-title">Speak or write it out.</legend>
           </div>
           <p className="section-hint">
             Tell us how 2026 felt in Urdu or English. Your voice appends

@@ -351,7 +351,7 @@ export default function App() {
                     ROZGAR WRAPPED 2026
                   </span>
                   <h1 className="status-display-title status-display-bebas">
-                    UNWRAPPING YOUR YEAR
+                    Unwrapping your year
                     <span className="loading-dots" aria-hidden="true">
                       <span>.</span>
                       <span>.</span>
