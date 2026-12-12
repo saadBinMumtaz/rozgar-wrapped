@@ -10,6 +10,7 @@ import {
   playButtonClick,
   playCardBack,
   playCardNext,
+  playCarriageBell,
   playShareCelebration,
   playTypingTick,
   unlockAudio,
@@ -370,7 +371,9 @@ export default function CardDeck({
           return prev
         }
         const next = prev + 1
-        if (next % 4 === 0 && narrative.letter[next - 1] !== ' ') {
+        if (next >= narrative.letter.length) {
+          playCarriageBell()
+        } else if (next % 4 === 0 && narrative.letter[next - 1] !== ' ') {
           playTypingTick()
         }
         return next
