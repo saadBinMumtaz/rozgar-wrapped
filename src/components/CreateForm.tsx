@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVoiceInput } from '../hooks/useVoiceInput'
 import type { WrappedFormInput } from '../types/wrapped'
+import {
+  clearStoredPhoto,
+  getStoredPhoto,
+  halftoneFromFile,
+  storePhoto,
+} from '../utils/halftone'
 
 const MONTHS = [
   'January',
@@ -133,6 +139,15 @@ export default function CreateForm({
   }))
 
   const [errors, setErrors] = useState<FormErrors>({})
+  const [monthlyRows, setMonthlyRows] = useState<string[][]>(() =>
+    MONTHS.map((_, n) => {
+      const pair = initialValues?.monthly?.[n]
+      return pair ? [String(pair[0]), String(pair[1])] : ['', '']
+    }),
+  )
+  const [photo, setPhoto] = useState<string>(() => getStoredPhoto())
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [isPlaceholderGenerating, setIsPlaceholderGenerating] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
   const [audioLevels, setAudioLevels] = useState<number[] | null>(null)
@@ -280,6 +295,53 @@ export default function CreateForm({
   const previewFirstName = form.displayName.trim().split(/\s+/)[0] || 'YOUR NAME'
   const previewRole = form.role.trim() || 'JOB SEEKER'
 
+  const updateMonthly = (month: number, col: 0 | 1, value: string) => {
+    setMonthlyRows((prev) =>
+      prev.map((row, n) =>
+        n === month ? (col === 0 ? [value, row[1]] : [row[0], value]) : row,
+      ),
+    )
+  }
+
+  const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setPhotoBusy(true)
+    setPhotoError(null)
+    try {
+      const dataUrl = await halftoneFromFile(file)
+      storePhoto(dataUrl)
+      setPhoto(dataUrl)
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error ? err.message : 'Could not process that photo.',
+      )
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const handleRemovePhoto = () => {
+    clearStoredPhoto()
+    setPhoto('')
+    setPhotoError(null)
+  }
+
+  const buildMonthly = (): Array<[number, number]> | null => {
+    const anyEntered = monthlyRows.some(
+      (row) => row[0].trim() !== '' || row[1].trim() !== '',
+    )
+    if (!anyEntered) return null
+    return monthlyRows.map((row) => {
+      const toCount = (raw: string) => {
+        const n = Math.trunc(Number(raw))
+        return Number.isFinite(n) ? Math.min(100000, Math.max(0, n)) : 0
+      }
+      return [toCount(row[0]), toCount(row[1])] as [number, number]
+    })
+  }
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -321,6 +383,7 @@ export default function CreateForm({
       peakMonth: form.peakMonth,
       topSkill: form.topSkill.trim(),
       storyText: form.storyText.trim(),
+      monthly: buildMonthly(),
     }
 
     if (onSubmit) {
@@ -816,6 +879,94 @@ export default function CreateForm({
             Your voice is transcribed in your browser. Only the text you keep is
             saved with your Wrapped.
           </p>
+        </fieldset>
+
+        {/* 05 / Optional extras: monthly numbers and front-page photo */}
+        <fieldset className="form-section">
+          <div className="section-head">
+            <span className="mono-label section-kicker">
+              05 / OPTIONAL EXTRAS
+            </span>
+            <legend className="section-title">Monthly numbers and photo.</legend>
+          </div>
+
+          <details className="monthly-details">
+            <summary className="monthly-summary mono-label">
+              MONTHLY NUMBERS (OPTIONAL)
+            </summary>
+            <p className="section-hint">
+              Fill in the months you remember. Blank months count as zero. Your
+              newspaper uses only what you enter here.
+            </p>
+            <div className="monthly-grid" role="group" aria-label="Monthly numbers">
+              <span className="mono-label monthly-head">MONTH</span>
+              <span className="mono-label monthly-head">APPLICATIONS</span>
+              <span className="mono-label monthly-head">INTERVIEWS</span>
+              {MONTHS.map((month, n) => (
+                <div className="monthly-row" key={month}>
+                  <span className="monthly-month mono-label">
+                    {month.slice(0, 3)}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={100000}
+                    step={1}
+                    placeholder="0"
+                    aria-label={`${month} applications`}
+                    value={monthlyRows[n][0]}
+                    onChange={(e) => updateMonthly(n, 0, e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={100000}
+                    step={1}
+                    placeholder="0"
+                    aria-label={`${month} interviews`}
+                    value={monthlyRows[n][1]}
+                    onChange={(e) => updateMonthly(n, 1, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+          </details>
+
+          <div className="field photo-field">
+            <label className="field-label mono-label" htmlFor="frontPhoto">
+              FRONT-PAGE PHOTO (OPTIONAL)
+            </label>
+            <input
+              id="frontPhoto"
+              type="file"
+              accept="image/*"
+              onChange={handlePhoto}
+              disabled={photoBusy}
+            />
+            <p className="story-privacy-note">
+              Your photo is turned into halftone dots in your browser and kept on
+              this device only. It is never uploaded.
+            </p>
+            {photoError && (
+              <p className="field-error" role="alert">
+                {photoError}
+              </p>
+            )}
+            {photo && (
+              <div className="halftone-preview">
+                <img src={photo} alt="Halftone preview of your front-page photo" />
+                <button
+                  type="button"
+                  className="btn-print btn-print-outline btn-compact"
+                  onClick={handleRemovePhoto}
+                >
+                  Remove photo
+                </button>
+              </div>
+            )}
+          </div>
         </fieldset>
 
         <div className="form-submit-sticky">

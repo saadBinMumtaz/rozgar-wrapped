@@ -14,6 +14,7 @@ interface GenerateInput {
   peakMonth: string
   topSkill: string
   storyText: string
+  monthly: Array<[number, number]> | null
 }
 
 interface Narrative {
@@ -54,6 +55,22 @@ function parseNumberField(value: unknown, fieldName: string): number {
   return rounded
 }
 
+function parseMonthly(value: unknown): Array<[number, number]> | null {
+  if (value === undefined || value === null) return null
+  if (!Array.isArray(value) || value.length !== 12) {
+    throw new Error('monthly must be an array of 12 pairs.')
+  }
+  return value.map((pair, i) => {
+    if (!Array.isArray(pair) || pair.length !== 2) {
+      throw new Error(`monthly[${i}] must be [applications, interviews].`)
+    }
+    return [
+      parseNumberField(pair[0], `monthly[${i}] applications`),
+      parseNumberField(pair[1], `monthly[${i}] interviews`),
+    ] as [number, number]
+  })
+}
+
 function validateInput(body: unknown): GenerateInput {
   if (!body || typeof body !== 'object') {
     throw new Error('Request body must be a JSON object.')
@@ -82,6 +99,7 @@ function validateInput(body: unknown): GenerateInput {
     peakMonth: trimCap(data.peakMonth, 20),
     topSkill: trimCap(data.topSkill, 80),
     storyText: trimCap(data.storyText, 2000),
+    monthly: parseMonthly(data.monthly),
   }
 }
 
@@ -249,6 +267,7 @@ export default async function handler(req: Request): Promise<Response> {
     const { sql } = getDatabase()
     const slug = generateSlug()
     const narrativeJson = JSON.stringify(narrative)
+    const monthlyJson = input.monthly ? JSON.stringify(input.monthly) : null
 
     const rows = await sql`
       INSERT INTO wrapped_entries (
@@ -266,6 +285,7 @@ export default async function handler(req: Request): Promise<Response> {
         story_text,
         persona,
         narrative,
+        monthly_data,
         is_public
       )
       VALUES (
@@ -283,6 +303,7 @@ export default async function handler(req: Request): Promise<Response> {
         ${input.storyText || null},
         ${narrative.persona},
         ${narrativeJson}::jsonb,
+        ${monthlyJson}::jsonb,
         true
       )
       RETURNING
@@ -301,6 +322,7 @@ export default async function handler(req: Request): Promise<Response> {
         top_skill,
         persona,
         narrative,
+        monthly_data,
         is_public
     `
 
@@ -318,6 +340,7 @@ export default async function handler(req: Request): Promise<Response> {
       top_skill: input.topSkill || null,
       persona: narrative.persona,
       narrative,
+      monthly_data: input.monthly,
       is_public: true,
     }
 

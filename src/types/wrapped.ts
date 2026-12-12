@@ -10,7 +10,11 @@ export interface WrappedFormInput {
   peakMonth: string
   topSkill: string
   storyText: string
+  /** Optional 12 pairs of [applications, interviews], January to December. */
+  monthly?: MonthlyPair[] | null
 }
+
+export type MonthlyPair = [number, number]
 
 export interface WrappedNarrative {
   persona: string
@@ -39,6 +43,7 @@ export interface WrappedEntry {
   top_skill: string | null
   persona: string
   narrative: WrappedNarrative
+  monthly_data?: MonthlyPair[] | null
   is_public?: boolean
 }
 

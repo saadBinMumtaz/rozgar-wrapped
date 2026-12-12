@@ -31,6 +31,7 @@ export default async function handler(req: Request): Promise<Response> {
         top_skill,
         persona,
         narrative,
+        monthly_data,
         is_public
       FROM wrapped_entries
       WHERE slug = ${slug}
