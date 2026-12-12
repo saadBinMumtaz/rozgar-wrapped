@@ -507,16 +507,6 @@ export default function CardDeck({
       aria-label="Rozgar Wrapped 2026 card deck"
       data-slug={slug}
     >
-      <span
-        className={`watermark-2026 ${theme.isDark ? 'watermark-dark' : 'watermark-light'}`}
-        aria-hidden="true"
-      >
-        2026
-      </span>
-      <div
-        className={`halftone-motif ${theme.isDark ? 'halftone-dark' : 'halftone-light'}`}
-        aria-hidden="true"
-      />
       <ConfettiBurst
         burstKey={confettiKey}
         reducedMotion={prefersReducedMotion}

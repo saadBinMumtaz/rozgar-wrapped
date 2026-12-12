@@ -69,12 +69,6 @@ export default function LandingHero({
         onMouseMove={handleHeroMouseMove}
         onMouseLeave={handleHeroMouseLeave}
       >
-        <div className="hero-aurora hero-aurora-violet" aria-hidden="true" />
-        <div className="hero-aurora hero-aurora-lime" aria-hidden="true" />
-        <span className="watermark-2026 watermark-hero" aria-hidden="true">
-          2026
-        </span>
-        <div className="halftone-motif halftone-dark" aria-hidden="true" />
 
         <header className="hero-topbar">
           <span className="mono-label">ROZGAR WRAPPED</span>
@@ -318,7 +312,6 @@ export default function LandingHero({
                     onOpenWrapped(item.slug)
                   }}
                 >
-                  <div className="halftone-motif halftone-light" aria-hidden="true" />
                   <div className="color-block-meta mono-label">
                     <span>{getFirstName(item.display_name)}</span>
                     {item.role && <span>{item.role}</span>}

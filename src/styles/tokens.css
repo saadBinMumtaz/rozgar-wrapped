@@ -15,33 +15,38 @@
 }
 
 :root {
-  /* Core cinematic palette */
-  --ink: #0A0A0F;
-  --ink-2: #12121A;
-  --paper: #F4F1EA;
-  --paper-muted: rgba(244, 241, 234, 0.84);
-  --paper-line: rgba(244, 241, 234, 0.24);
-  --violet: #AD8AFF;
+  /* Printed newsprint classifieds palette */
+  --paper: #F2EDE3;
+  --paper-2: #EAE3D5;
+  --ink: #141310;
+  --ink-muted: rgba(20, 19, 16, 0.7);
+  --ink-rule: rgba(20, 19, 16, 0.25);
+  --vermilion: #D93A1E;
 
-  /* Saturated flat card colour blocks */
-  --card-persona: #C6F24E;
-  --card-numbers: #FF6B4A;
-  --card-ratio: #4AC8FF;
-  --card-peak: #FF7AC6;
-  --card-letter: #0A0A0F;
-  --card-move: #FFC24A;
-  --card-share: #AD8AFF;
+  /* Card inks (printed on paper, never glowing) */
+  --card-persona: #D93A1E;
+  --card-numbers: #141310;
+  --card-ratio: #0E5A5A;
+  --card-peak: #B97A0F;
+  --card-letter: #141310;
+  --card-move: #1E5B34;
+  --card-share: #141310;
 
-  /* Semantic aliases */
-  --color-bg: var(--ink);
-  --color-surface: var(--ink-2);
-  --color-text: var(--paper);
-  --color-text-muted: var(--paper-muted);
-  --color-accent: var(--card-persona);
-  --color-accent-secondary: var(--violet);
+  /* Legacy semantic aliases mapped to print system */
+  --ink-2: var(--paper-2);
+  --paper-muted: var(--ink-muted);
+  --paper-line: var(--ink-rule);
+  --violet: var(--vermilion);
+  --color-bg: var(--paper);
+  --color-surface: var(--paper-2);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-accent: var(--vermilion);
+  --color-accent-secondary: var(--ink);
 
   /* Fonts */
   --font-display: 'Quanta Grotesk Pro', 'Space Grotesk', sans-serif;
+  --font-serif: Georgia, 'Times New Roman', Times, serif;
   --font-numbers: 'Bebas Neue', 'Space Grotesk', system-ui, sans-serif;
   --font-bebas: var(--font-numbers);
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
@@ -52,10 +57,10 @@
     Tahoma, system-ui, sans-serif;
 
   /* Fluid display scale */
-  --type-hero: clamp(3rem, 11vw, 7.25rem);
-  --type-card: clamp(2.15rem, 8.2vmin, 5.25rem);
-  --type-big-number: clamp(4.5rem, 19vw, 11rem);
-  --type-section: clamp(2rem, 6.5vw, 3.75rem);
+  --type-hero: clamp(2.85rem, 10.5vw, 7rem);
+  --type-card: clamp(2rem, 7.6vmin, 4.75rem);
+  --type-big-number: clamp(4rem, 16vw, 9.5rem);
+  --type-section: clamp(1.9rem, 6vw, 3.5rem);
 
   /* Spacing scale */
   --space-1: 0.25rem;
@@ -67,9 +72,9 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  /* Border radius scale */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1.25rem;
-  --radius-full: 9999px;
+  /* Square print radii (0 to 4px) */
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-full: 2px;
 }
