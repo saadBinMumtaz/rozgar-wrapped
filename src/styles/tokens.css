@@ -15,52 +15,54 @@
 }
 
 :root {
-  /* Printed newsprint classifieds palette */
-  --paper: #F2EDE3;
-  --paper-2: #EAE3D5;
-  --ink: #141310;
-  --ink-muted: rgba(20, 19, 16, 0.7);
-  --ink-rule: rgba(20, 19, 16, 0.25);
-  --vermilion: #D93A1E;
+  /* The Rozgar Times — pure black & white newsprint palette */
+  --paper: #e6e4df;
+  --paper-2: #dcd9d2;
+  --ink: #151515;
+  --stage: #0c0c0c;
+  --ink-muted: rgba(21, 21, 21, 0.72);
+  --ink-rule: rgba(21, 21, 21, 0.28);
 
-  /* Card inks (printed on paper, never glowing) */
-  --card-persona: #D93A1E;
-  --card-numbers: #141310;
-  --card-ratio: #0E5A5A;
-  --card-peak: #B97A0F;
-  --card-letter: #141310;
-  --card-move: #1E5B34;
-  --card-share: #141310;
+  /* Zero accent colour outside the Scene 7 stamp (#c4161c) */
+  --vermilion: #151515;
+  --card-persona: #151515;
+  --card-numbers: #151515;
+  --card-ratio: #151515;
+  --card-peak: #151515;
+  --card-letter: #151515;
+  --card-move: #151515;
+  --card-share: #151515;
 
-  /* Legacy semantic aliases mapped to print system */
+  /* Semantic aliases */
   --ink-2: var(--paper-2);
   --paper-muted: var(--ink-muted);
   --paper-line: var(--ink-rule);
-  --violet: var(--vermilion);
-  --color-bg: var(--paper);
-  --color-surface: var(--paper-2);
+  --violet: var(--ink);
+  --color-bg: var(--stage);
+  --color-surface: var(--paper);
   --color-text: var(--ink);
   --color-text-muted: var(--ink-muted);
-  --color-accent: var(--vermilion);
+  --color-accent: var(--ink);
   --color-accent-secondary: var(--ink);
 
   /* Fonts */
-  --font-display: 'Quanta Grotesk Pro', 'Space Grotesk', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', Times, serif;
-  --font-numbers: 'Bebas Neue', 'Space Grotesk', system-ui, sans-serif;
-  --font-bebas: var(--font-numbers);
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, monospace;
+  --font-masthead: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
+  --font-editorial: 'Old Standard TT', Georgia, 'Times New Roman', serif;
+  --font-hand: 'Reenie Beanie', cursive;
+  --font-display: 'Old Standard TT', Georgia, serif;
+  --font-serif: 'Old Standard TT', Georgia, 'Times New Roman', serif;
+  --font-numbers: 'Old Standard TT', Georgia, serif;
+  --font-bebas: 'Old Standard TT', Georgia, serif;
+  --font-sans: 'Old Standard TT', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI',
-    Tahoma, system-ui, sans-serif;
+    Tahoma, serif;
 
-  /* Fluid display scale */
-  --type-hero: clamp(2.85rem, 10.5vw, 7rem);
-  --type-card: clamp(2rem, 7.6vmin, 4.75rem);
-  --type-big-number: clamp(4rem, 16vw, 9.5rem);
-  --type-section: clamp(1.9rem, 6vw, 3.5rem);
+  /* Fluid editorial scale */
+  --type-hero: clamp(2.5rem, 8.5vw, 5.5rem);
+  --type-card: clamp(2rem, 7.2vmin, 4.5rem);
+  --type-big-number: clamp(3rem, 12vw, 6.5rem);
+  --type-section: clamp(1.85rem, 5.2vw, 3.25rem);
 
   /* Spacing scale */
   --space-1: 0.25rem;
@@ -72,9 +74,9 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  /* Square print radii (0 to 4px) */
+  /* Strict square corners */
   --radius-sm: 0px;
-  --radius-md: 2px;
-  --radius-lg: 4px;
-  --radius-full: 2px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-full: 0px;
 }

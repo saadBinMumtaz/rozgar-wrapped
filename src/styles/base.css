@@ -4253,3 +4253,209 @@ a {
   font-size: 11px;
   letter-spacing: 0.08em;
 }
+
+/* The Rozgar Times - unified black & white frontdoor, create form, generating & colophon */
+html,
+body {
+  background-color: #0c0c0c;
+  background-image: none;
+  color: #151515;
+  font-family: 'Old Standard TT', Georgia, serif;
+}
+
+::selection {
+  background-color: #151515;
+  color: #e6e4df;
+}
+
+.times-frontdoor {
+  width: 100%;
+  background: #0c0c0c;
+  color: #151515;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.times-sheet-wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem) clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
+.times-paper-sheet {
+  background: #e6e4df;
+  color: #151515;
+  border: 3px solid #151515;
+  outline: 1px solid #444;
+  padding: clamp(1.25rem, 3.5vw, 2.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.times-sheet-masthead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.times-sheet-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  color: #151515;
+  border-bottom: 1px solid rgba(21, 21, 21, 0.28);
+  padding-bottom: var(--space-2);
+}
+
+.times-sheet-title-banner {
+  font-family: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2.5rem, 9vw, 5.75rem);
+  line-height: 1;
+  color: #151515;
+  padding: var(--space-2) 0;
+}
+
+.times-sheet-double-rule {
+  width: 100%;
+  border-top: 4px solid #151515;
+  border-bottom: 1px solid #151515;
+  height: 7px;
+}
+
+.times-sheet-subline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: #151515;
+  border-bottom: 1.5px solid #151515;
+  padding-bottom: var(--space-2);
+}
+
+.times-hero-headline {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2.25rem, 7.5vw, 4.75rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  color: #151515;
+}
+
+.classified-ticker {
+  background-color: #151515;
+  color: #e6e4df;
+  border-top: 1px solid #333;
+  border-bottom: 1px solid #333;
+}
+
+.ticker-square {
+  background-color: #e6e4df;
+}
+
+.classified-card {
+  background-color: #e6e4df;
+  border: 1.5px solid #151515;
+  border-top: 4px solid #151515;
+}
+
+.classified-invite {
+  background-color: #dcd9d2;
+  border: 2px dashed #151515;
+}
+
+.classifieds-kicker,
+.classified-cta,
+.classified-invite-kicker,
+.classified-invite-cta {
+  color: #151515;
+}
+
+.landing {
+  background-color: #0c0c0c;
+  padding: clamp(1rem, 3vw, 2rem) clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
+.create-newsprint {
+  background-color: #e6e4df;
+  color: #151515;
+  border: 3px solid #151515;
+  padding: clamp(1.25rem, 3.5vw, 2.5rem);
+}
+
+.create-newsprint .btn-submit-print {
+  background-color: #151515;
+  color: #e6e4df;
+  border: 2px solid #151515;
+  box-shadow: none;
+}
+
+.create-newsprint .voice-orb-listening {
+  background-color: #151515;
+  color: #e6e4df;
+  animation: none;
+}
+
+.create-newsprint .waveform-bar {
+  background-color: #151515;
+}
+
+.create-newsprint .ad-proof-chip {
+  border-top-color: #151515;
+}
+
+.create-newsprint .ready-summary-line {
+  color: #151515;
+}
+
+.generating-cinema {
+  background-color: #e6e4df;
+  color: #151515;
+  border: 3px solid #151515;
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.generating-top-bar {
+  background-color: #151515;
+}
+
+.status-cinema {
+  background-color: #e6e4df;
+  color: #151515;
+  border: 3px solid #151515;
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+
+.colophon-footer {
+  background-color: #0c0c0c;
+  color: #e6e4df;
+  border-top: 1px solid #333;
+  max-width: 1240px;
+}
+
+.colophon-brand {
+  color: #e6e4df;
+}
+
+.colophon-credit {
+  color: rgba(230, 228, 223, 0.72);
+}
+
+.toast {
+  background-color: #151515;
+  color: #e6e4df;
+  border: 1px solid #e6e4df;
+  border-left: 4px solid #e6e4df;
+  border-radius: 0;
+  box-shadow: none;
+}

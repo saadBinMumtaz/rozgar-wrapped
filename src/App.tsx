@@ -392,7 +392,7 @@ export default function App() {
                   <div className="frontpage-cta-row status-actions">
                     <button
                       type="button"
-                      className="btn-print btn-print-vermilion"
+                      className="btn-print btn-print-ink"
                       onClick={() => navigate({ kind: 'home' })}
                     >
                       Back to home
@@ -409,10 +409,10 @@ export default function App() {
               ) : (
                 <>
                   <span className="mono-label cinema-kicker">
-                    ROZGAR WRAPPED 2026
+                    THE ROZGAR TIMES · 2026
                   </span>
                   <h1 className="status-display-title">
-                    Couldn&rsquo;t load this deck.
+                    Couldn&rsquo;t load this edition.
                   </h1>
                   <p className="status-copy">
                     {loadError || 'Please try again in a moment.'}
@@ -420,7 +420,7 @@ export default function App() {
                   <div className="frontpage-cta-row status-actions">
                     <button
                       type="button"
-                      className="btn-print btn-print-vermilion"
+                      className="btn-print btn-print-ink"
                       onClick={() =>
                         void fetchWrappedBySlug(
                           route.kind === 'wrapped' ? route.slug : 'demo',
@@ -460,7 +460,7 @@ export default function App() {
 
       <footer className="colophon-footer">
         <span className="mono-label colophon-brand">
-          COLOPHON &mdash; ROZGAR WRAPPED 2026
+          COLOPHON &mdash; THE ROZGAR TIMES &middot; 2026
         </span>
         <span className="mono-label colophon-credit">
           Built with Netlify AI Gateway + Database

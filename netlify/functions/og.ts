@@ -24,8 +24,12 @@ interface PosterData {
 
 function renderSvgPoster(data: PosterData): string {
   const persona = escapeXml(data.persona.toUpperCase().slice(0, 38))
-  const subtitle = escapeXml(
-    [data.displayName, data.role].filter(Boolean).join(' · ').toUpperCase().slice(0, 56),
+  const byline = escapeXml(
+    [data.displayName, data.role]
+      .filter(Boolean)
+      .join(' · ')
+      .toUpperCase()
+      .slice(0, 56),
   )
 
   const hasMetrics =
@@ -35,60 +39,61 @@ function renderSvgPoster(data: PosterData): string {
 
   const metricsMarkup = hasMetrics
     ? `
-      <line x1="72" y1="398" x2="1128" y2="398" stroke="#F4F1EA" stroke-opacity="0.22" stroke-width="1.5" />
-      <text x="72" y="476" fill="#F4F1EA" font-family="Impact, 'Arial Narrow', sans-serif" font-size="68" letter-spacing="1">${escapeXml(String(data.applications))}</text>
-      <text x="72" y="506" fill="#C6F24E" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.4">${escapeXml(plural(data.applications ?? 0, 'APPLICATION', 'APPLICATIONS'))}</text>
+      <line x1="72" y1="398" x2="1128" y2="398" stroke="#151515" stroke-width="2" />
+      <text x="72" y="476" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-weight="700">${escapeXml(String(data.applications))}</text>
+      <text x="72" y="506" fill="#151515" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.4">${escapeXml(plural(data.applications ?? 0, 'APPLICATION', 'APPLICATIONS'))}</text>
 
-      <text x="430" y="476" fill="#F4F1EA" font-family="Impact, 'Arial Narrow', sans-serif" font-size="68" letter-spacing="1">${escapeXml(String(data.interviews))}</text>
-      <text x="430" y="506" fill="#C6F24E" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.4">${escapeXml(plural(data.interviews ?? 0, 'INTERVIEW', 'INTERVIEWS'))}</text>
+      <text x="430" y="476" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-weight="700">${escapeXml(String(data.interviews))}</text>
+      <text x="430" y="506" fill="#151515" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.4">${escapeXml(plural(data.interviews ?? 0, 'INTERVIEW', 'INTERVIEWS'))}</text>
 
-      <text x="780" y="476" fill="#F4F1EA" font-family="Impact, 'Arial Narrow', sans-serif" font-size="68" letter-spacing="1">${escapeXml(String(data.offers))}</text>
-      <text x="780" y="506" fill="#C6F24E" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.4">${escapeXml(plural(data.offers ?? 0, 'OFFER', 'OFFERS'))}</text>
+      <text x="780" y="476" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-weight="700">${escapeXml(String(data.offers))}</text>
+      <text x="780" y="506" fill="#151515" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.4">${escapeXml(plural(data.offers ?? 0, 'OFFER', 'OFFERS'))}</text>
     `
     : `
-      <line x1="72" y1="398" x2="1128" y2="398" stroke="#F4F1EA" stroke-opacity="0.22" stroke-width="1.5" />
-      <text x="72" y="468" fill="#F4F1EA" font-family="system-ui, -apple-system, sans-serif" font-size="28">Sixty seconds. Your applications, rejections, comebacks,</text>
-      <text x="72" y="508" fill="#F4F1EA" font-family="system-ui, -apple-system, sans-serif" font-size="28">and the letter your future self owes you.</text>
+      <line x1="72" y1="398" x2="1128" y2="398" stroke="#151515" stroke-width="2" />
+      <text x="72" y="468" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-style="italic">Sixty seconds. Your applications, rejections, comebacks,</text>
+      <text x="72" y="508" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-style="italic">and the letter your future self owes you.</text>
     `
 
+  const marks = [
+    [24, 24],
+    [1176, 24],
+    [24, 606],
+    [1176, 606],
+  ]
+    .map(
+      ([x, y]) =>
+        `<path d="M${x - 12} ${y}h24M${x} ${y - 12}v24" stroke="#151515" stroke-width="1.5" fill="none"/><circle cx="${x}" cy="${y}" r="6" stroke="#151515" stroke-width="1.5" fill="none"/>`,
+    )
+    .join('')
+
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Rozgar Wrapped 2026">
-  <defs>
-    <radialGradient id="violetGlow" cx="85%" cy="15%" r="55%">
-      <stop offset="0%" stop-color="#AD8AFF" stop-opacity="0.24" />
-      <stop offset="100%" stop-color="#0A0A0F" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="limeGlow" cx="15%" cy="90%" r="50%">
-      <stop offset="0%" stop-color="#C6F24E" stop-opacity="0.14" />
-      <stop offset="100%" stop-color="#0A0A0F" stop-opacity="0" />
-    </radialGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="The Rozgar Times 2026">
+  <rect width="1200" height="630" fill="#e6e4df" />
+  <rect x="44" y="40" width="1112" height="550" fill="none" stroke="#151515" stroke-width="3" />
+  <rect x="52" y="48" width="1096" height="534" fill="none" stroke="#151515" stroke-width="1" />
+  ${marks}
 
-  <rect width="1200" height="630" fill="#0A0A0F" />
-  <rect width="1200" height="630" fill="url(#violetGlow)" />
-  <rect width="1200" height="630" fill="url(#limeGlow)" />
+  <text x="600" y="122" text-anchor="middle" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" letter-spacing="2">The Rozgar Times</text>
+  <line x1="72" y1="142" x2="1128" y2="142" stroke="#151515" stroke-width="4" />
+  <line x1="72" y1="149" x2="1128" y2="149" stroke="#151515" stroke-width="1" />
+  <text x="600" y="176" text-anchor="middle" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2.4">LAHORE, DECEMBER 2026 · YEAR-END EDITION</text>
+  <line x1="72" y1="190" x2="1128" y2="190" stroke="#151515" stroke-width="1.5" />
 
-  <rect x="28" y="28" width="1144" height="574" rx="24" fill="none" stroke="#F4F1EA" stroke-opacity="0.2" stroke-width="1.5" />
-
-  <text x="860" y="340" fill="none" stroke="#F4F1EA" stroke-opacity="0.07" stroke-width="2" font-family="Impact, 'Arial Narrow', sans-serif" font-size="220">2026</text>
-
-  <text x="72" y="92" fill="#AD8AFF" font-family="'Courier New', monospace" font-size="18" font-weight="700" letter-spacing="3">ROZGAR WRAPPED 2026</text>
-  <rect x="1034" y="68" width="94" height="34" rx="17" fill="#C6F24E" />
-  <text x="1081" y="91" text-anchor="middle" fill="#0A0A0F" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2">2026</text>
-
-  <text x="72" y="182" fill="#F4F1EA" font-family="'Courier New', monospace" font-size="20" font-weight="700" letter-spacing="2.4">${subtitle}</text>
-  <text x="72" y="302" fill="#C6F24E" font-family="Impact, 'Arial Narrow', sans-serif" font-size="96" letter-spacing="1.5">${persona}</text>
+  <text x="72" y="242" fill="#151515" font-family="'Courier New', monospace" font-size="18" font-weight="700" letter-spacing="2.2">${byline}</text>
+  <text x="72" y="336" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="700">${persona}</text>
 
   ${metricsMarkup}
 
-  <text x="72" y="568" fill="#F4F1EA" fill-opacity="0.82" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.6">ROZGAR WRAPPED 2026</text>
-  <text x="1128" y="568" text-anchor="end" fill="#AD8AFF" font-family="'Courier New', monospace" font-size="16" font-weight="700" letter-spacing="2.2">YOUR YEAR IN JOB HUNT, WRAPPED</text>
+  <line x1="72" y1="538" x2="1128" y2="538" stroke="#151515" stroke-width="1" />
+  <text x="72" y="566" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2.4">THE ROZGAR TIMES · 2026</text>
+  <text x="1128" y="566" text-anchor="end" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2">YOUR YEAR IN JOB HUNT, WRAPPED</text>
 </svg>`
 }
 
 const GENERIC_POSTER: PosterData = {
   persona: 'YOUR YEAR WRAPPED',
-  displayName: 'ROZGAR WRAPPED',
+  displayName: 'THE ROZGAR TIMES',
   role: 'JOB HUNT YEAR IN REVIEW',
   applications: null,
   interviews: null,
