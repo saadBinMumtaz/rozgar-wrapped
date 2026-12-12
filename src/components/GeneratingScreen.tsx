@@ -10,7 +10,7 @@ const STAGES = [
 
 export default function GeneratingScreen() {
   const [stageIndex, setStageIndex] = useState(0)
-  const prefersReducedMotion = useReducedMotion()
+  const prefersReducedMotion = Boolean(useReducedMotion())
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -20,34 +20,51 @@ export default function GeneratingScreen() {
   }, [])
 
   return (
-    <section className="generating-shell" aria-live="polite" aria-busy="true">
-      <div className="generating-card">
-        <div className="generating-spinner" aria-hidden="true" />
-        <span className="route-eyebrow">Rozgar Wrapped 2026</span>
+    <section
+      className="generating-cinema"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="generating-top-progress" aria-hidden="true">
+        <div
+          className={`generating-top-bar ${
+            prefersReducedMotion ? 'generating-top-bar-static' : ''
+          }`}
+        />
+      </div>
 
-        <div className="generating-stage-wrap">
+      <div className="generating-cinema-inner">
+        <span className="mono-label cinema-kicker">WRAPPING YOUR YEAR</span>
+
+        <div className="generating-clip-wrap">
           <AnimatePresence mode="wait">
             <motion.h1
               key={STAGES[stageIndex]}
-              className="generating-title"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
+              className="generating-display-title"
+              initial={
+                prefersReducedMotion
+                  ? { y: 0, opacity: 1 }
+                  : { y: '105%', opacity: 0 }
+              }
+              animate={{ y: 0, opacity: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { y: 0, opacity: 1 }
+                  : { y: '-105%', opacity: 0 }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.35,
+                ease: [0.22, 1, 0.36, 1],
+              }}
             >
               {STAGES[stageIndex]}
             </motion.h1>
           </AnimatePresence>
         </div>
 
-        <div className="generating-dots" aria-hidden="true">
-          {STAGES.map((stage, idx) => (
-            <span
-              key={stage}
-              className={`generating-dot ${idx === stageIndex ? 'generating-dot-active' : ''}`}
-            />
-          ))}
-        </div>
+        <span className="mono-label generating-step-counter">
+          0{stageIndex + 1} / 0{STAGES.length}
+        </span>
       </div>
     </section>
   )

@@ -61,19 +61,34 @@ interface CreateFormProps {
   onRetry?: () => void
 }
 
-function parseRequiredCount(raw: string, label: string): { value: number | null; error?: string } {
+function parseRequiredCount(
+  raw: string,
+  label: string,
+): { value: number | null; error?: string } {
   const trimmed = raw.trim()
   if (trimmed === '') {
-    return { value: null, error: `Enter your ${label.toLowerCase()} count (0 or more).` }
+    return {
+      value: null,
+      error: `Enter your ${label.toLowerCase()} count (0 or more).`,
+    }
   }
   const num = Number(trimmed)
   if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
-    return { value: null, error: `${label} must be a whole number of 0 or more.` }
+    return {
+      value: null,
+      error: `${label} must be a whole number of 0 or more.`,
+    }
   }
   if (num > 100000) {
     return { value: null, error: `${label} must be 100,000 or less.` }
   }
   return { value: num }
+}
+
+function formatElapsed(seconds: number): string {
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
 export default function CreateForm({
@@ -89,12 +104,19 @@ export default function CreateForm({
     role: initialValues?.role ?? '',
     dreamRole: initialValues?.dreamRole ?? '',
     applications:
-      initialValues?.applications !== undefined ? String(initialValues.applications) : '',
+      initialValues?.applications !== undefined
+        ? String(initialValues.applications)
+        : '',
     interviews:
-      initialValues?.interviews !== undefined ? String(initialValues.interviews) : '',
+      initialValues?.interviews !== undefined
+        ? String(initialValues.interviews)
+        : '',
     rejections:
-      initialValues?.rejections !== undefined ? String(initialValues.rejections) : '',
-    offers: initialValues?.offers !== undefined ? String(initialValues.offers) : '',
+      initialValues?.rejections !== undefined
+        ? String(initialValues.rejections)
+        : '',
+    offers:
+      initialValues?.offers !== undefined ? String(initialValues.offers) : '',
     hardestMonth: initialValues?.hardestMonth ?? '',
     peakMonth: initialValues?.peakMonth ?? '',
     topSkill: initialValues?.topSkill ?? '',
@@ -103,6 +125,7 @@ export default function CreateForm({
 
   const [errors, setErrors] = useState<FormErrors>({})
   const [isPlaceholderGenerating, setIsPlaceholderGenerating] = useState(false)
+  const [elapsedSec, setElapsedSec] = useState(0)
 
   const {
     transcript,
@@ -117,6 +140,17 @@ export default function CreateForm({
   } = useVoiceInput('en-US')
 
   const appliedTranscriptLenRef = useRef(0)
+
+  useEffect(() => {
+    if (!isListening) {
+      setElapsedSec(0)
+      return
+    }
+    const timer = window.setInterval(() => {
+      setElapsedSec((prev) => prev + 1)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [isListening])
 
   useEffect(() => {
     if (transcript.length > appliedTranscriptLenRef.current) {
@@ -137,7 +171,10 @@ export default function CreateForm({
     }
   }, [transcript])
 
-  const updateField = <K extends keyof FormState>(field: K, value: FormState[K]) => {
+  const updateField = <K extends keyof FormState>(
+    field: K,
+    value: FormState[K],
+  ) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     if (field in errors) {
       setErrors((prev) => ({ ...prev, [field]: undefined }))
@@ -206,16 +243,15 @@ export default function CreateForm({
     return (
       <section className="create-shell">
         <div className="landing-card">
-          <span className="route-eyebrow">Wrapping your year</span>
+          <span className="mono-label cinema-kicker">WRAPPING YOUR YEAR</span>
           <h1 className="landing-title">Preparing your 2026 deck…</h1>
           <p className="landing-pitch">
-            Your details are validated and ready. AI generation will be wired
-            next.
+            Your details are validated and ready.
           </p>
           <div className="landing-actions">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn-pill btn-pill-outline"
               onClick={() => setIsPlaceholderGenerating(false)}
             >
               Back to form
@@ -229,26 +265,29 @@ export default function CreateForm({
   return (
     <section className="create-shell">
       <div className="create-header">
-        <button type="button" className="btn-link" onClick={onBack}>
-          ← Back
+        <button type="button" className="btn-link mono-label" onClick={onBack}>
+          ← BACK HOME
         </button>
         <div className="create-heading">
-          <span className="route-eyebrow">Rozgar Wrapped 2026</span>
-          <h1 className="create-title">Tell us about your year</h1>
+          <span className="mono-label cinema-kicker">ROZGAR WRAPPED 2026</span>
+          <h1 className="create-title">Tell us about your year.</h1>
           <p className="create-subtitle">
-            Share your numbers and your story in Urdu or English. We will turn
-            it into a shareable 7-card deck.
+            Share your numbers and your story in Urdu or English. Sixty seconds
+            to a 7-card deck.
           </p>
         </div>
       </div>
 
       {submitError && (
         <div className="form-banner-error" role="alert">
+          <span className="mono-label form-banner-kicker">
+            COULD NOT WRAP YET
+          </span>
           <p>{submitError}</p>
           {onRetry && (
             <button
               type="button"
-              className="btn btn-secondary btn-compact"
+              className="btn-pill btn-pill-outline btn-compact"
               onClick={onRetry}
             >
               Try again
@@ -258,13 +297,16 @@ export default function CreateForm({
       )}
 
       <form className="create-form" onSubmit={handleSubmit} noValidate>
-        {/* a) About you */}
+        {/* 01 / About you */}
         <fieldset className="form-section">
-          <legend className="section-title">About you</legend>
+          <div className="section-head">
+            <span className="mono-label section-kicker">01 / ABOUT YOU</span>
+            <legend className="section-title">Who ran this year?</legend>
+          </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="displayName">
-              Display name <span className="required-mark">*</span>
+            <label className="field-label mono-label" htmlFor="displayName">
+              DISPLAY NAME <span className="required-mark">*</span>
             </label>
             <input
               id="displayName"
@@ -276,7 +318,9 @@ export default function CreateForm({
               value={form.displayName}
               onChange={(e) => updateField('displayName', e.target.value)}
               aria-invalid={Boolean(errors.displayName)}
-              aria-describedby={errors.displayName ? 'displayName-error' : undefined}
+              aria-describedby={
+                errors.displayName ? 'displayName-error' : undefined
+              }
             />
             {errors.displayName && (
               <p id="displayName-error" className="field-error" role="alert">
@@ -287,8 +331,8 @@ export default function CreateForm({
 
           <div className="field-grid-2">
             <div className="field">
-              <label className="field-label" htmlFor="role">
-                Current role
+              <label className="field-label mono-label" htmlFor="role">
+                CURRENT ROLE
               </label>
               <input
                 id="role"
@@ -302,8 +346,8 @@ export default function CreateForm({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="dreamRole">
-                Dream role
+              <label className="field-label mono-label" htmlFor="dreamRole">
+                DREAM ROLE
               </label>
               <input
                 id="dreamRole"
@@ -318,19 +362,25 @@ export default function CreateForm({
           </div>
         </fieldset>
 
-        {/* b) Your year in numbers */}
+        {/* 02 / Your year in numbers */}
         <fieldset className="form-section">
-          <legend className="section-title">Your year in numbers</legend>
+          <div className="section-head">
+            <span className="mono-label section-kicker">
+              02 / YOUR YEAR IN NUMBERS
+            </span>
+            <legend className="section-title">Count the reps.</legend>
+          </div>
 
           <div className="field-grid-2">
             <div className="field">
-              <label className="field-label" htmlFor="applications">
-                Applications sent <span className="required-mark">*</span>
+              <label className="field-label mono-label" htmlFor="applications">
+                APPLICATIONS SENT <span className="required-mark">*</span>
               </label>
               <input
                 id="applications"
                 name="applications"
                 type="number"
+                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
@@ -351,13 +401,14 @@ export default function CreateForm({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="interviews">
-                Interviews <span className="required-mark">*</span>
+              <label className="field-label mono-label" htmlFor="interviews">
+                INTERVIEWS <span className="required-mark">*</span>
               </label>
               <input
                 id="interviews"
                 name="interviews"
                 type="number"
+                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
@@ -378,13 +429,14 @@ export default function CreateForm({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="rejections">
-                Rejections <span className="required-mark">*</span>
+              <label className="field-label mono-label" htmlFor="rejections">
+                REJECTIONS <span className="required-mark">*</span>
               </label>
               <input
                 id="rejections"
                 name="rejections"
                 type="number"
+                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
@@ -405,13 +457,14 @@ export default function CreateForm({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="offers">
-                Offers <span className="required-mark">*</span>
+              <label className="field-label mono-label" htmlFor="offers">
+                OFFERS <span className="required-mark">*</span>
               </label>
               <input
                 id="offers"
                 name="offers"
                 type="number"
+                className="input-display-number"
                 inputMode="numeric"
                 min={0}
                 max={100000}
@@ -431,14 +484,19 @@ export default function CreateForm({
           </div>
         </fieldset>
 
-        {/* c) Your year in moments */}
+        {/* 03 / Your year in moments */}
         <fieldset className="form-section">
-          <legend className="section-title">Your year in moments</legend>
+          <div className="section-head">
+            <span className="mono-label section-kicker">
+              03 / YOUR YEAR IN MOMENTS
+            </span>
+            <legend className="section-title">The highs and lows.</legend>
+          </div>
 
           <div className="field-grid-2">
             <div className="field">
-              <label className="field-label" htmlFor="hardestMonth">
-                Hardest month
+              <label className="field-label mono-label" htmlFor="hardestMonth">
+                HARDEST MONTH
               </label>
               <select
                 id="hardestMonth"
@@ -456,8 +514,8 @@ export default function CreateForm({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="peakMonth">
-                Peak month
+              <label className="field-label mono-label" htmlFor="peakMonth">
+                PEAK MONTH
               </label>
               <select
                 id="peakMonth"
@@ -476,8 +534,8 @@ export default function CreateForm({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="topSkill">
-              Top skill you leaned on
+            <label className="field-label mono-label" htmlFor="topSkill">
+              TOP SKILL YOU LEANED ON
             </label>
             <input
               id="topSkill"
@@ -491,52 +549,95 @@ export default function CreateForm({
           </div>
         </fieldset>
 
-        {/* d) Your story */}
+        {/* 04 / Your story */}
         <fieldset className="form-section">
-          <legend className="section-title">Your story</legend>
+          <div className="section-head">
+            <span className="mono-label section-kicker">04 / YOUR STORY</span>
+            <legend className="section-title">Speak or write it out.</legend>
+          </div>
           <p className="section-hint">
-            Speak or type a few lines about how 2026 felt — in Urdu or English.
+            Tell us how 2026 felt in Urdu or English. Your voice appends
+            directly into the box below.
           </p>
 
-          <div className="voice-controls">
+          <div className="voice-studio">
             <div className="lang-toggle" role="group" aria-label="Voice language">
               <button
                 type="button"
-                className={`lang-pill ${language === 'en-US' ? 'lang-pill-active' : ''}`}
+                className={`lang-pill mono-label ${
+                  language === 'en-US' ? 'lang-pill-active' : ''
+                }`}
                 onClick={() => setLanguage('en-US')}
                 aria-pressed={language === 'en-US'}
               >
-                English
+                ENGLISH
               </button>
               <button
                 type="button"
-                className={`lang-pill ${language === 'ur-PK' ? 'lang-pill-active' : ''}`}
+                className={`lang-pill mono-label ${
+                  language === 'ur-PK' ? 'lang-pill-active' : ''
+                }`}
                 onClick={() => setLanguage('ur-PK')}
                 aria-pressed={language === 'ur-PK'}
               >
-                اردو / Urdu
+                URDU / اردو
               </button>
             </div>
 
-            <button
-              type="button"
-              className={`btn-voice ${isListening ? 'btn-voice-listening' : ''}`}
-              onClick={handleToggleVoice}
-              disabled={!isSupported}
-              aria-pressed={isListening}
-            >
-              <span
-                className={`voice-dot ${isListening ? 'voice-dot-pulse' : ''}`}
-                aria-hidden="true"
-              />
-              {isListening ? 'Listening… Tap to stop' : 'Speak your story'}
-            </button>
+            <div className="voice-orb-wrap">
+              <button
+                type="button"
+                className={`voice-orb ${isListening ? 'voice-orb-listening' : ''}`}
+                onClick={handleToggleVoice}
+                disabled={!isSupported}
+                aria-pressed={isListening}
+                aria-label={
+                  isListening ? 'Stop voice recording' : 'Start voice recording'
+                }
+              >
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </button>
+
+              <div className="voice-orb-meta">
+                {isListening ? (
+                  <>
+                    <span className="mono-label voice-status-live">
+                      LISTENING &bull; {formatElapsed(elapsedSec)}
+                    </span>
+                    <span className="voice-orb-hint">Tap mic to stop</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="mono-label voice-status-idle">
+                      TAP TO SPEAK
+                    </span>
+                    <span className="voice-orb-hint">
+                      {language === 'ur-PK' ? 'Urdu (ur-PK)' : 'English (en-US)'}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
           {!isSupported && (
             <p className="voice-note" role="status">
-              Voice input is not supported in this browser. No worries — you can
-              type your story below in Urdu or English.
+              Voice input is not supported in this browser. You can still type
+              your story below in Urdu or English.
             </p>
           )}
 
@@ -547,8 +648,8 @@ export default function CreateForm({
           )}
 
           <div className="field">
-            <label className="field-label" htmlFor="storyText">
-              Your 2026 job hunt story (optional)
+            <label className="field-label mono-label" htmlFor="storyText">
+              YOUR 2026 STORY (OPTIONAL)
             </label>
             <textarea
               id="storyText"
@@ -567,8 +668,11 @@ export default function CreateForm({
           </div>
         </fieldset>
 
-        <div className="form-submit-bar">
-          <button type="submit" className="btn btn-primary btn-submit">
+        <div className="form-submit-sticky">
+          <button
+            type="submit"
+            className="btn-pill btn-pill-lime btn-submit-lime"
+          >
             Wrap my year
           </button>
         </div>
