@@ -495,19 +495,19 @@ export default function TimesStage({
               clipPath:
                 'polygon(24% 22%,50% 0%,76% 22%,100% 100%,50% 76%,0% 100%)',
               transform: 'perspective(1200px) rotateX(34deg) rotateZ(-4deg) scale(0.76)',
-              offset: 0.34,
+              offset: 0.3,
             },
             {
               clipPath:
                 'polygon(45% 24%,50% 0%,55% 24%,86% 100%,50% 78%,14% 100%)',
               transform: 'perspective(1200px) rotateX(56deg) rotateZ(18deg) scale(0.5)',
-              offset: 0.62,
+              offset: 0.56,
             },
             {
               clipPath:
                 'polygon(45% 24%,50% 0%,55% 24%,86% 100%,50% 78%,14% 100%)',
-              transform: 'perspective(1200px) translate(4vw,-4vh) rotateX(58deg) rotateZ(24deg) scale(0.48)',
-              offset: 0.74,
+              transform: 'perspective(1200px) translate(3vw,-3vh) rotateX(58deg) rotateZ(22deg) scale(0.49)',
+              offset: 0.83,
             },
             {
               clipPath:
@@ -573,8 +573,7 @@ export default function TimesStage({
       }
 
       if (normalized === 1) {
-        if (!(await fly(600, L.headline - 15, 1220, 340, id, 1650, tilt)))
-          return false
+        if (!(await fly(600, 210, 1260, 420, id, 1650, tilt))) return false
         if (!(await drawStroke('M140 345Q600 362 1060 338', id))) return false
       } else if (normalized === 2) {
         if (!(await fly(600, L.sub - 5, 960, 320, id, 1650, tilt))) return false
@@ -631,7 +630,7 @@ export default function TimesStage({
           if (!(await drawStroke(d, id))) return false
         }
       } else if (normalized === 6) {
-        if (!(await fly(600, L.editorLine1 + 85, 1080, 420, id, 1750, tilt)))
+        if (!(await fly(600, L.editorLine1 + 85, 1100, 430, id, 1750, tilt)))
           return false
         if (
           !(await writeHand(
@@ -643,12 +642,14 @@ export default function TimesStage({
           ))
         )
           return false
-        if (!(await tween(550, () => {}, id))) return false
+        // Pen exits frame immediately so the full Editor letter is unobstructed for 4 seconds
+        setPen(1500, L.editorLine1 - 240, 0)
+        if (!(await tween(4000, () => {}, id))) return false
         if (
           !(await fly(
             600,
             L.adBox.y + L.adBox.h / 2,
-            820,
+            840,
             340,
             id,
             1850,
@@ -658,34 +659,35 @@ export default function TimesStage({
           return false
         if (
           !(await writeHand(
-            L.adBox.x + 42,
+            L.adBox.x + 36,
             L.adBox.y + 68,
             'WANTED: an employer',
             id,
-            56,
+            54,
           ))
         )
           return false
         if (
           !(await writeHand(
-            L.adBox.x + 42,
-            L.adBox.y + 134,
+            L.adBox.x + 36,
+            L.adBox.y + 132,
             'ready to take a chance.',
             id,
-            56,
+            54,
           ))
         )
           return false
         if (
           !(await writeHand(
-            L.adBox.x + 150,
-            L.adBox.y + 200,
+            L.adBox.x + 120,
+            L.adBox.y + 196,
             `Apply to ${model.firstName}.`,
             id,
-            56,
+            54,
           ))
         )
           return false
+        setPen(1500, L.adBox.y - 240, 0)
       } else if (normalized === 7) {
         setPen(0, 0, 0)
         if (!(await fly(600, L.adBox.y + 90, 960, 560, id, 1750, 0)))
@@ -1071,41 +1073,21 @@ export default function TimesStage({
         <span className="times-scene-count" aria-live="polite">
           {sceneIndex + 1} / {TOTAL_SCENES}
         </span>
-        {onMakeMine && (
-          <button
-            type="button"
-            className="times-btn"
-            onClick={() => {
-              unlockAudio()
-              playButtonClick()
-              onMakeMine()
-            }}
-          >
-            Make your own
-          </button>
+        {!showContact && (
+          <>
+            <button
+              type="button"
+              className="times-btn"
+              disabled={isDownloading}
+              onClick={() => void handleDownloadFrontPage()}
+            >
+              {isDownloading ? 'Saving' : 'Download image'}
+            </button>
+            <button type="button" className="times-btn" onClick={handlePrint}>
+              Print
+            </button>
+          </>
         )}
-        <button
-          type="button"
-          className="times-btn"
-          disabled={isDownloading}
-          onClick={() => void handleDownloadFrontPage()}
-        >
-          {isDownloading ? 'Saving' : 'Download image'}
-        </button>
-        <button type="button" className="times-btn" onClick={handlePrint}>
-          Print
-        </button>
-        <button
-          type="button"
-          className="times-btn"
-          onClick={() => {
-            unlockAudio()
-            playButtonClick()
-            onCopyLink?.()
-          }}
-        >
-          Copy link
-        </button>
       </nav>
     </div>
   )

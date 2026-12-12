@@ -4080,18 +4080,23 @@ a {
   font-size: clamp(2.75rem, 10vmin, 5rem);
   font-weight: 400;
   line-height: 0.95;
-  color: #e6e4df;
+  color: #ffffff;
 }
 
 .times-contact-name {
-  font-size: clamp(1rem, 2.8vmin, 1.375rem);
-  color: #e6e4df;
+  font-size: clamp(1.0625rem, 2.8vmin, 1.4375rem);
+  color: #f5f3ee;
 }
 
 .times-contact-dream {
-  font-size: clamp(0.875rem, 2.2vmin, 1.125rem);
+  font-size: clamp(0.9375rem, 2.2vmin, 1.15rem);
   font-style: italic;
-  color: rgba(230, 228, 223, 0.8);
+  color: #e6e4df;
+}
+
+.times-qr-caption {
+  font-size: clamp(0.9375rem, 2.2vmin, 1.05rem);
+  color: #f5f3ee;
 }
 
 .times-qr-block {
