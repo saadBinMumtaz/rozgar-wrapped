@@ -9,12 +9,35 @@ import { pluralLabel } from '../utils/format'
 
 const TOTAL_CARDS = 7
 
+const SHORT_MONTHS = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+] as const
+
+function matchMonthCode(monthName: string | null): string | null {
+  if (!monthName) return null
+  const code = monthName.trim().slice(0, 3).toUpperCase()
+  return SHORT_MONTHS.includes(code as (typeof SHORT_MONTHS)[number])
+    ? code
+    : null
+}
+
 const CARD_THEMES = [
   { bg: 'var(--card-persona)', isDark: false, durationMs: 6000 },
   { bg: 'var(--card-numbers)', isDark: false, durationMs: 6000 },
   { bg: 'var(--card-ratio)', isDark: false, durationMs: 6000 },
   { bg: 'var(--card-peak)', isDark: false, durationMs: 6000 },
-  { bg: 'var(--card-letter)', isDark: true, durationMs: 12000 },
+  { bg: 'var(--card-letter)', isDark: true, durationMs: 6000 },
   { bg: 'var(--card-move)', isDark: false, durationMs: 6000 },
   { bg: 'var(--card-share)', isDark: false, durationMs: 0 },
 ] as const
@@ -226,11 +249,19 @@ export default function CardDeck({
     }
   }, [index, confettiFired])
 
-  // True Stories auto-advance timer with smooth fill + pause/resume
+  const letterDone =
+    index !== 4 || revealedChars >= narrative.letter.length
+
+  // True Stories auto-advance timer with smooth fill + pause/resume.
+  // On Letter card (index 4), reading timer starts only after typing completes (6s reading time).
   useEffect(() => {
     const duration = CARD_THEMES[index].durationMs
     if (prefersReducedMotion || duration <= 0 || index === TOTAL_CARDS - 1) {
       setProgress(1)
+      return
+    }
+    if (index === 4 && !letterDone) {
+      setProgress(0)
       return
     }
 
@@ -255,7 +286,7 @@ export default function CardDeck({
 
     rafId = requestAnimationFrame(step)
     return () => cancelAnimationFrame(rafId)
-  }, [index, isPaused, prefersReducedMotion])
+  }, [index, isPaused, prefersReducedMotion, letterDone])
 
   // Advance when progress reaches 1 on auto-advancing cards
   useEffect(() => {
@@ -387,17 +418,26 @@ export default function CardDeck({
       : 6
 
   const showRatioStatsComparison = Boolean(stats && stats.total >= 5)
+  const hardestCode = matchMonthCode(entry.hardest_month)
+  const peakCode = matchMonthCode(entry.peak_month)
 
+  const nextMoveChips = [
+    entry.dream_role ? { label: 'TARGET', value: entry.dream_role } : null,
+    entry.top_skill ? { label: 'WEAPON', value: entry.top_skill } : null,
+    entry.peak_month ? { label: 'MOMENTUM', value: entry.peak_month } : null,
+  ].filter((chip): chip is { label: string; value: string } => chip !== null)
+
+  // Crisp slide + scale without muddy mid-transition translucency on colour blocks
   const slideVariants = {
     enter: (dir: number) =>
       prefersReducedMotion
         ? { opacity: 1, x: 0, scale: 1 }
-        : { opacity: 0, x: dir > 0 ? 48 : -48, scale: 0.96 },
+        : { opacity: 1, x: dir > 0 ? 56 : -56, scale: 0.97 },
     center: { opacity: 1, x: 0, scale: 1 },
     exit: (dir: number) =>
       prefersReducedMotion
         ? { opacity: 1, x: 0, scale: 1 }
-        : { opacity: 0, x: dir > 0 ? -48 : 48, scale: 0.96 },
+        : { opacity: 1, x: dir > 0 ? -56 : 56, scale: 0.97 },
   }
 
   return (
@@ -688,7 +728,7 @@ export default function CardDeck({
 
             {/* 04: Peak card (pink) */}
             {index === 3 && (
-              <div className="story-card">
+              <div className="story-card story-card-peak">
                 <span className="story-kicker mono-label">
                   04 / THE TURNING POINTS
                 </span>
@@ -717,7 +757,39 @@ export default function CardDeck({
                     </h2>
                   </div>
 
-                  <div className="month-stack-divider" aria-hidden="true" />
+                  <div
+                    className="month-strip-12"
+                    aria-label="Twelve month timeline"
+                  >
+                    {SHORT_MONTHS.map((m) => {
+                      const isHardest = hardestCode === m
+                      const isPeak = peakCode === m
+                      return (
+                        <span
+                          key={m}
+                          className={`month-strip-cell mono-label ${
+                            isPeak
+                              ? 'month-strip-peak'
+                              : isHardest
+                                ? 'month-strip-hardest'
+                                : ''
+                          }`}
+                        >
+                          {m}
+                          {isHardest && !isPeak && (
+                            <span className="month-strip-mark" aria-hidden="true">
+                              ↓
+                            </span>
+                          )}
+                          {isPeak && (
+                            <span className="month-strip-mark" aria-hidden="true">
+                              ↑
+                            </span>
+                          )}
+                        </span>
+                      )
+                    })}
+                  </div>
 
                   <div className="month-stack-item month-item-peak">
                     <span className="mono-label month-stack-label">
@@ -746,7 +818,7 @@ export default function CardDeck({
                     </div>
                   </div>
                 </div>
-                <p className="story-lead">{narrative.peakLine}</p>
+                <p className="peak-headline">{narrative.peakLine}</p>
               </div>
             )}
 
@@ -759,11 +831,17 @@ export default function CardDeck({
                 <div className="letter-violet-rule" aria-hidden="true" />
                 <p className="letter-editorial">
                   {narrative.letter.slice(0, revealedChars)}
-                  {revealedChars < narrative.letter.length && (
+                  {!letterDone && (
                     <span className="typewriter-cursor" aria-hidden="true" />
                   )}
                 </p>
-                <p className="letter-signature mono-label">
+                <p
+                  className={`letter-signature mono-label ${
+                    letterDone
+                      ? 'letter-signature-visible'
+                      : 'letter-signature-hidden'
+                  }`}
+                >
                   — FUTURE {entry.display_name}
                   {entry.dream_role ? ` · ${entry.dream_role}` : ''}
                 </p>
@@ -772,15 +850,22 @@ export default function CardDeck({
 
             {/* 06: Next move card (amber) */}
             {index === 5 && (
-              <div className="story-card">
+              <div className="story-card story-card-move">
                 <span className="story-kicker mono-label">
                   06 / YOUR 2027 MOVE
                 </span>
                 <h2 className="story-next-move-hero">{narrative.nextMove}</h2>
-                {entry.top_skill && (
-                  <span className="story-meta-pill mono-label">
-                    ANCHOR SKILL: {entry.top_skill}
-                  </span>
+                {nextMoveChips.length > 0 && (
+                  <div className="next-move-chips">
+                    {nextMoveChips.map((chip) => (
+                      <div className="next-move-chip" key={chip.label}>
+                        <span className="mono-label next-move-chip-label">
+                          {chip.label}
+                        </span>
+                        <span className="next-move-chip-val">{chip.value}</span>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             )}
