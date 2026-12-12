@@ -4,6 +4,14 @@ import CardDeck from './components/CardDeck'
 import CreateForm from './components/CreateForm'
 import GeneratingScreen from './components/GeneratingScreen'
 import LandingHero from './components/LandingHero'
+import {
+  isSoundMuted,
+  playButtonClick,
+  playCopyBlip,
+  playDeckOpenChime,
+  setSoundMuted,
+  unlockAudio,
+} from './utils/sound'
 import type {
   GalleryItem,
   WrappedFormInput,
@@ -57,7 +65,19 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [muted, setMuted] = useState<boolean>(() => isSoundMuted())
   const toastTimerRef = useRef<number | null>(null)
+
+  const handleToggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = setSoundMuted(!prev)
+      if (!next) {
+        unlockAudio()
+        playButtonClick()
+      }
+      return next
+    })
+  }, [])
 
   const [gallery, setGallery] = useState<GalleryItem[]>([])
   const [stats, setStats] = useState<WrappedStats | null>(null)
@@ -205,6 +225,7 @@ export default function App() {
   }, [])
 
   const submitWrapped = async (data: WrappedFormInput) => {
+    unlockAudio()
     setLastFormData(data)
     setSubmitError(null)
     setIsGenerating(true)
@@ -233,6 +254,7 @@ export default function App() {
         narrative: json.narrative,
       })
       setIsGenerating(false)
+      playDeckOpenChime()
       navigate({ kind: 'wrapped', slug: json.slug })
     } catch (err) {
       setIsGenerating(false)
@@ -261,6 +283,7 @@ export default function App() {
           document.execCommand('copy')
           document.body.removeChild(temp)
         }
+        playCopyBlip()
         showToast('Link copied!')
       } catch {
         showToast('Could not copy link. Copy it from the address bar.')
@@ -309,6 +332,8 @@ export default function App() {
           slug={activeWrapped.slug}
           stats={stats}
           comparisonLine={comparisonLine}
+          muted={muted}
+          onToggleMute={handleToggleMute}
           onClose={() => navigate({ kind: 'home' })}
           onMakeMine={() => navigate({ kind: 'create' })}
           onCopyLink={() => void handleCopyLink(activeWrapped.slug)}
@@ -333,9 +358,23 @@ export default function App() {
           <LandingHero
             stats={stats}
             gallery={gallery}
-            onStartCreate={() => navigate({ kind: 'create' })}
-            onOpenSample={() => navigate({ kind: 'wrapped', slug: 'demo' })}
-            onOpenWrapped={(slug) => navigate({ kind: 'wrapped', slug })}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            onStartCreate={() => {
+              unlockAudio()
+              playButtonClick()
+              navigate({ kind: 'create' })
+            }}
+            onOpenSample={() => {
+              unlockAudio()
+              playButtonClick()
+              navigate({ kind: 'wrapped', slug: 'demo' })
+            }}
+            onOpenWrapped={(slug) => {
+              unlockAudio()
+              playButtonClick()
+              navigate({ kind: 'wrapped', slug })
+            }}
           />
         </main>
       ) : (

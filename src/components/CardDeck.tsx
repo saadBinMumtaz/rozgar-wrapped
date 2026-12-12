@@ -6,6 +6,14 @@ import type {
   WrappedStats,
 } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
+import {
+  playButtonClick,
+  playCardBack,
+  playCardNext,
+  playShareCelebration,
+  playTypingTick,
+  unlockAudio,
+} from '../utils/sound'
 
 const TOTAL_CARDS = 7
 
@@ -201,6 +209,8 @@ export interface CardDeckProps {
   slug: string
   stats?: WrappedStats | null
   comparisonLine?: string | null
+  muted: boolean
+  onToggleMute: () => void
   onClose: () => void
   onMakeMine?: () => void
   onCopyLink?: () => void
@@ -214,6 +224,8 @@ export default function CardDeck({
   slug,
   stats,
   comparisonLine,
+  muted,
+  onToggleMute,
   onClose,
   onMakeMine,
   onCopyLink,
@@ -256,22 +268,39 @@ export default function CardDeck({
   const longPressTriggeredRef = useRef(false)
   const shareCardRef = useRef<HTMLDivElement | null>(null)
 
-  const goNext = useCallback(() => {
-    setDirection(1)
-    setProgress(0)
-    setIndex((prev) => Math.min(TOTAL_CARDS - 1, prev + 1))
+  const goNext = useCallback((isManual = false) => {
+    if (isManual) {
+      unlockAudio()
+    }
+    setIndex((prev) => {
+      if (prev >= TOTAL_CARDS - 1) return prev
+      setDirection(1)
+      setProgress(0)
+      if (prev + 1 < TOTAL_CARDS - 1) {
+        playCardNext()
+      }
+      return prev + 1
+    })
   }, [])
 
-  const goPrev = useCallback(() => {
-    setDirection(-1)
-    setProgress(0)
-    setIndex((prev) => Math.max(0, prev - 1))
+  const goPrev = useCallback((isManual = false) => {
+    if (isManual) {
+      unlockAudio()
+    }
+    setIndex((prev) => {
+      if (prev <= 0) return prev
+      setDirection(-1)
+      setProgress(0)
+      playCardBack()
+      return prev - 1
+    })
   }, [])
 
-  // Trigger confetti every time Share card (index 6) becomes active, including re-entry
+  // Trigger confetti + celebration sparkle every time Share card (index 6) becomes active
   useEffect(() => {
     if (index === TOTAL_CARDS - 1) {
       setConfettiKey((prev) => prev + 1)
+      playShareCelebration()
     }
   }, [index])
 
@@ -341,7 +370,11 @@ export default function CardDeck({
           window.clearInterval(timer)
           return prev
         }
-        return prev + 1
+        const next = prev + 1
+        if (next % 4 === 0 && narrative.letter[next - 1] !== ' ') {
+          playTypingTick()
+        }
+        return next
       })
     }, 24)
     return () => window.clearInterval(timer)
@@ -351,10 +384,10 @@ export default function CardDeck({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'ArrowRight' || event.key === ' ') {
         event.preventDefault()
-        goNext()
+        goNext(true)
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault()
-        goPrev()
+        goPrev(true)
       } else if (event.key === 'Escape') {
         onClose()
       }
@@ -401,9 +434,9 @@ export default function CardDeck({
     const rect = event.currentTarget.getBoundingClientRect()
     const clickX = event.clientX - rect.left
     if (clickX < rect.width * 0.35) {
-      goPrev()
+      goPrev(true)
     } else {
-      goNext()
+      goNext(true)
     }
   }
 
@@ -425,9 +458,9 @@ export default function CardDeck({
 
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
       if (dx < 0) {
-        goNext()
+        goNext(true)
       } else {
-        goPrev()
+        goPrev(true)
       }
     }
   }
@@ -533,14 +566,58 @@ export default function CardDeck({
           <span className="deck-brand mono-label">
             {entry.display_name} &bull; 2026{isPaused ? ' · PAUSED' : ''}
           </span>
-          <button
-            type="button"
-            className="deck-close-btn"
-            onClick={onClose}
-            aria-label="Close card deck"
-          >
-            ✕
-          </button>
+          <div className="deck-header-controls">
+            <button
+              type="button"
+              className="deck-close-btn sound-toggle-btn"
+              onClick={onToggleMute}
+              aria-pressed={muted}
+              aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+              title={muted ? 'Unmute sounds' : 'Mute sounds'}
+            >
+              {muted ? (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              ) : (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+              )}
+            </button>
+            <button
+              type="button"
+              className="deck-close-btn"
+              onClick={onClose}
+              aria-label="Close card deck"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       </header>
 
@@ -951,7 +1028,10 @@ export default function CardDeck({
                   <button
                     type="button"
                     className="btn-pill btn-pill-lime share-make-mine-prominent"
-                    onClick={onMakeMine}
+                    onClick={() => {
+                      playButtonClick()
+                      onMakeMine()
+                    }}
                   >
                     Make your own
                   </button>
@@ -961,7 +1041,10 @@ export default function CardDeck({
                   <button
                     type="button"
                     className="btn-ink"
-                    onClick={() => onDownloadCard?.(shareCardRef.current)}
+                    onClick={() => {
+                      playButtonClick()
+                      onDownloadCard?.(shareCardRef.current)
+                    }}
                     disabled={isDownloading}
                   >
                     {isDownloading ? 'Saving PNG…' : 'Download card'}
@@ -969,7 +1052,10 @@ export default function CardDeck({
                   <button
                     type="button"
                     className="btn-ink"
-                    onClick={() => onCopyLink?.()}
+                    onClick={() => {
+                      playButtonClick()
+                      onCopyLink?.()
+                    }}
                   >
                     Copy link
                   </button>
@@ -985,7 +1071,7 @@ export default function CardDeck({
         <button
           type="button"
           className="deck-nav-btn mono-label"
-          onClick={goPrev}
+          onClick={() => goPrev(true)}
           disabled={index === 0}
         >
           ← PREV
@@ -1008,7 +1094,7 @@ export default function CardDeck({
         <button
           type="button"
           className="deck-nav-btn mono-label"
-          onClick={goNext}
+          onClick={() => goNext(true)}
           disabled={index === TOTAL_CARDS - 1}
         >
           NEXT →

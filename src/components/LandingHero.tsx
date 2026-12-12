@@ -30,6 +30,8 @@ function getFirstName(fullName: string): string {
 interface LandingHeroProps {
   stats: WrappedStats | null
   gallery: GalleryItem[]
+  muted: boolean
+  onToggleMute: () => void
   onStartCreate: () => void
   onOpenSample: () => void
   onOpenWrapped: (slug: string) => void
@@ -38,6 +40,8 @@ interface LandingHeroProps {
 export default function LandingHero({
   stats,
   gallery,
+  muted,
+  onToggleMute,
   onStartCreate,
   onOpenSample,
   onOpenWrapped,
@@ -74,7 +78,51 @@ export default function LandingHero({
 
         <header className="hero-topbar">
           <span className="mono-label">ROZGAR WRAPPED</span>
-          <span className="mono-label">2026</span>
+          <div className="hero-topbar-right">
+            <span className="mono-label">2026</span>
+            <button
+              type="button"
+              className="sound-toggle-btn sound-toggle-dark"
+              onClick={onToggleMute}
+              aria-pressed={muted}
+              aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+              title={muted ? 'Unmute sounds' : 'Mute sounds'}
+            >
+              {muted ? (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              ) : (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+              )}
+            </button>
+          </div>
         </header>
 
         <div className="hero-split">
