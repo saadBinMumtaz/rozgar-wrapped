@@ -541,7 +541,13 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
         </g>
       ))}
 
-      <T x={600} y={L.masthead} size={110} family="UnifrakturMaguntia">
+      <T
+        x={600}
+        y={L.masthead}
+        size={110}
+        family="'UnifrakturMaguntia', serif"
+        weight={400}
+      >
         The Rozgar Times
       </T>
       <Rule y={L.rule1} h={6} />

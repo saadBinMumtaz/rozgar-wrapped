@@ -318,7 +318,7 @@ export default function TimesStage({
         y,
         'font-size': fontSize,
         'font-family': "'Reenie Beanie', cursive",
-        'font-weight': 700,
+        'font-weight': 400,
         fill: '#0a0a0a',
       })
       t.textContent = text
@@ -426,7 +426,14 @@ export default function TimesStage({
 
       const g = createSvgEl('g', {})
       g.innerHTML =
-        '<g fill="none" stroke="#c4161c"><rect x="-430" y="-95" width="860" height="190" stroke-width="16"/><rect x="-405" y="-70" width="810" height="140" stroke-width="4"/></g><text y="27" text-anchor="middle" font-size="76" font-weight="700" fill="#c4161c">AVAILABLE FOR HIRE</text>'
+        '<g fill="none" stroke="#c4161c">' +
+        '<rect x="-390" y="-82" width="780" height="164" stroke-width="14" stroke-dasharray="260 5 180 4 210 5 140 4"/>' +
+        '<rect x="-368" y="-60" width="736" height="120" stroke-width="4" stroke-dasharray="190 4 240 3 170 4"/>' +
+        '</g>' +
+        '<text y="24" text-anchor="middle" font-size="68" font-weight="700" font-family="\'Old Standard TT\', Georgia, serif" fill="#c4161c">AVAILABLE FOR HIRE</text>'
+
+      const stampY = L.adBox.y + 114
+      const targetScale = 0.68
 
       if (!isReducedMotion()) {
         if (!(await tween(500, () => {}, runId))) return false
@@ -434,8 +441,11 @@ export default function TimesStage({
       ink.appendChild(g)
 
       if (isReducedMotion()) {
-        g.setAttribute('transform', 'translate(600 1000) rotate(-14) scale(1)')
-        g.setAttribute('opacity', '1')
+        g.setAttribute(
+          'transform',
+          `translate(600 ${stampY}) rotate(-12) scale(${targetScale})`,
+        )
+        g.setAttribute('opacity', '0.84')
         playStampThud()
         return runId === runRef.current
       }
@@ -443,11 +453,12 @@ export default function TimesStage({
       const ok = await tween(
         260,
         (k) => {
+          const s = targetScale * (3.6 - 2.6 * k * k)
           g.setAttribute(
             'transform',
-            `translate(600 1000) rotate(-14) scale(${4 - 3 * k * k})`,
+            `translate(600 ${stampY}) rotate(-12) scale(${s})`,
           )
-          g.setAttribute('opacity', String(k))
+          g.setAttribute('opacity', String(0.84 * k))
         },
         runId,
       )
@@ -677,7 +688,8 @@ export default function TimesStage({
           return false
       } else if (normalized === 7) {
         setPen(0, 0, 0)
-        if (!(await fly(600, 1000, 1220, 1220, id, 1800, 0))) return false
+        if (!(await fly(600, L.adBox.y + 90, 960, 560, id, 1750, 0)))
+          return false
         return slamStamp(id)
       } else if (normalized === 8) {
         setPen(0, 0, 0)

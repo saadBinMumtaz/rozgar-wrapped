@@ -1,7 +1,10 @@
 import { L, PAGE_W, type TimesModel } from '../components/times/layout'
 
-const GOOGLE_FONTS_CSS_URL =
-  'https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Old+Standard+TT:wght@400;700&family=Reenie+Beanie&display=swap'
+const FONT_STYLESHEET_URLS = [
+  'https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap',
+  'https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@400;700&display=swap',
+  'https://fonts.googleapis.com/css2?family=Reenie+Beanie&display=swap',
+] as const
 
 const EXPORT_WIDTH = 2480
 
@@ -17,6 +20,40 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary)
 }
 
+async function fetchAndInlineFontSheet(sheetUrl: string): Promise<string> {
+  const res = await fetch(sheetUrl)
+  if (!res.ok) throw new Error(`Font stylesheet fetch failed: ${sheetUrl}`)
+  let css = await res.text()
+
+  const urlRegex = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g
+  const matches = Array.from(css.matchAll(urlRegex))
+  const uniqueUrls = Array.from(new Set(matches.map((m) => m[1])))
+  if (uniqueUrls.length === 0) {
+    throw new Error(`No font URLs found in stylesheet: ${sheetUrl}`)
+  }
+
+  const replacements = await Promise.all(
+    uniqueUrls.map(async (fontUrl) => {
+      const fontRes = await fetch(fontUrl)
+      if (!fontRes.ok) throw new Error(`Font fetch failed: ${fontUrl}`)
+      const buf = await fontRes.arrayBuffer()
+      const b64 = arrayBufferToBase64(buf)
+      const mime = fontUrl.endsWith('.woff2')
+        ? 'font/woff2'
+        : fontUrl.endsWith('.woff')
+          ? 'font/woff'
+          : 'font/ttf'
+      return [fontUrl, `data:${mime};base64,${b64}`] as const
+    }),
+  )
+
+  for (const [remoteUrl, dataUri] of replacements) {
+    css = css.split(remoteUrl).join(dataUri)
+  }
+
+  return css
+}
+
 async function getEmbeddedFontCss(): Promise<{
   css: string
   usedFallback: boolean
@@ -26,35 +63,12 @@ async function getEmbeddedFontCss(): Promise<{
   }
 
   try {
-    const res = await fetch(GOOGLE_FONTS_CSS_URL)
-    if (!res.ok) throw new Error('Font stylesheet fetch failed')
-    let css = await res.text()
-
-    const urlRegex = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g
-    const matches = Array.from(css.matchAll(urlRegex))
-    const uniqueUrls = Array.from(new Set(matches.map((m) => m[1])))
-
-    const replacements = await Promise.all(
-      uniqueUrls.map(async (fontUrl) => {
-        const fontRes = await fetch(fontUrl)
-        if (!fontRes.ok) throw new Error(`Font fetch failed: ${fontUrl}`)
-        const buf = await fontRes.arrayBuffer()
-        const b64 = arrayBufferToBase64(buf)
-        const mime = fontUrl.endsWith('.woff2')
-          ? 'font/woff2'
-          : fontUrl.endsWith('.woff')
-            ? 'font/woff'
-            : 'font/ttf'
-        return [fontUrl, `data:${mime};base64,${b64}`] as const
-      }),
+    const sheets = await Promise.all(
+      FONT_STYLESHEET_URLS.map((u) => fetchAndInlineFontSheet(u)),
     )
-
-    for (const [remoteUrl, dataUri] of replacements) {
-      css = css.split(remoteUrl).join(dataUri)
-    }
-
-    cachedEmbeddedFontCss = css
-    return { css, usedFallback: false }
+    const combined = sheets.join('\n')
+    cachedEmbeddedFontCss = combined
+    return { css: combined, usedFallback: false }
   } catch {
     return { css: '', usedFallback: true }
   }
@@ -80,7 +94,7 @@ function buildFinalAnnotationsMarkup(
     `<path d="M140 345Q600 362 1060 338" fill="none" stroke="#0a0a0a" stroke-width="5" stroke-linecap="round"/>`,
   )
 
-  // Market Report ink line
+  // Market Report ink line (only when real/sample monthly data exists)
   if (model.monthly) {
     const mq = Math.max(1, ...model.monthly.map((d) => d[1]))
     const lineD = model.monthly
@@ -94,33 +108,36 @@ function buildFinalAnnotationsMarkup(
     )
   }
 
-  // WANTED handwritten ad in dashed box
+  // WANTED handwritten ad inside dashed box using exact Reenie Beanie weight 400
+  const handStyle = `font-family:'Reenie Beanie',cursive;font-weight:400;fill:#0a0a0a;`
+  const applyLine = `Apply to ${model.firstName}.`
   parts.push(
-    `<text x="${L.adBox.x + 42}" y="${L.adBox.y + 68}" font-size="56" font-family="'Reenie Beanie', cursive" font-weight="700" fill="#0a0a0a">WANTED: an employer</text>`,
-    `<text x="${L.adBox.x + 42}" y="${L.adBox.y + 134}" font-size="56" font-family="'Reenie Beanie', cursive" font-weight="700" fill="#0a0a0a">ready to take a chance.</text>`,
-    `<text x="${L.adBox.x + 150}" y="${L.adBox.y + 200}" font-size="56" font-family="'Reenie Beanie', cursive" font-weight="700" fill="#0a0a0a">Apply to ${escapeXml(model.firstName)}.</text>`,
+    `<text x="${L.adBox.x + 36}" y="${L.adBox.y + 68}" font-size="54" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">WANTED: an employer</text>`,
+    `<text x="${L.adBox.x + 36}" y="${L.adBox.y + 132}" font-size="54" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">ready to take a chance.</text>`,
+    `<text x="${L.adBox.x + 120}" y="${L.adBox.y + 196}" font-size="54" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">${escapeXml(applyLine)}</text>`,
   )
 
-  // Red AVAILABLE FOR HIRE stamp
+  // Red AVAILABLE FOR HIRE stamp over WANTED box area — smaller, slightly distressed & translucent so print beneath stays readable
+  const stampY = L.adBox.y + 114
   parts.push(
-    `<g transform="translate(600 1000) rotate(-14)">` +
+    `<g transform="translate(600 ${stampY}) rotate(-12) scale(0.68)" opacity="0.84">` +
       `<g fill="none" stroke="#c4161c">` +
-      `<rect x="-430" y="-95" width="860" height="190" stroke-width="16"/>` +
-      `<rect x="-405" y="-70" width="810" height="140" stroke-width="4"/>` +
+      `<rect x="-390" y="-82" width="780" height="164" stroke-width="14" stroke-dasharray="260 5 180 4 210 5 140 4"/>` +
+      `<rect x="-368" y="-60" width="736" height="120" stroke-width="4" stroke-dasharray="190 4 240 3 170 4"/>` +
       `</g>` +
-      `<text y="27" text-anchor="middle" font-size="76" font-weight="700" fill="#c4161c">AVAILABLE FOR HIRE</text>` +
+      `<text y="24" text-anchor="middle" font-size="68" font-weight="700" font-family="'Old Standard TT', Georgia, serif" fill="#c4161c" style="fill:#c4161c;font-family:'Old Standard TT',Georgia,serif;font-weight:700;">AVAILABLE FOR HIRE</text>` +
       `</g>`,
   )
 
-  // Optional corner QR code on the downloaded sheet
+  // Corner QR code clear of WANTED box (adBox ends at x=910)
   if (qrDataUrl) {
-    const qx = 970
-    const qy = L.pageBottom - 205
+    const qx = 974
+    const qy = L.pageBottom - 208
     parts.push(
       `<g>` +
         `<rect x="${qx - 10}" y="${qy - 10}" width="166" height="186" fill="#ffffff" stroke="#151515" stroke-width="2"/>` +
         `<image href="${qrDataUrl}" x="${qx}" y="${qy}" width="146" height="146"/>` +
-        `<text x="${qx + 73}" y="${qy + 166}" text-anchor="middle" font-size="13" font-weight="700" fill="#151515">SCAN EDITION</text>` +
+        `<text x="${qx + 73}" y="${qy + 166}" text-anchor="middle" font-size="13" font-weight="700" fill="#151515" style="fill:#151515;">SCAN EDITION</text>` +
         `</g>`,
     )
   }
@@ -158,6 +175,10 @@ export async function exportFrontPagePng(
   model: TimesModel,
   qrTargetUrl?: string,
 ): Promise<{ usedFallbackFonts: boolean }> {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready.catch(() => undefined)
+  }
+
   const pageGroup = svgElement?.querySelector('#times-page')
   if (!pageGroup) {
     throw new Error('Front page is not ready to export.')
@@ -171,11 +192,13 @@ export async function exportFrontPagePng(
   const targetW = EXPORT_WIDTH
   const targetH = Math.round((EXPORT_WIDTH * model.pageHeight) / PAGE_W)
 
+  // Set default font-family & fill on root <svg> (inherited, NEVER overriding child presentation attributes)
   const standaloneSvg =
     `<?xml version="1.0" encoding="UTF-8"?>` +
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
-    `width="${targetW}" height="${targetH}" viewBox="0 ${model.pageTop} ${PAGE_W} ${model.pageHeight}">` +
-    `<style>${embeddedCss}\ntext{font-family:'Old Standard TT',Georgia,serif;fill:#151515;}</style>` +
+    `width="${targetW}" height="${targetH}" viewBox="0 ${model.pageTop} ${PAGE_W} ${model.pageHeight}" ` +
+    `font-family="'Old Standard TT', Georgia, serif" fill="#151515">` +
+    `<style>${embeddedCss}</style>` +
     serializedPage +
     `<g>${annotations}</g>` +
     `</svg>`
