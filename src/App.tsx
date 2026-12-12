@@ -410,17 +410,17 @@ export default function App() {
                     This link doesn&rsquo;t match a saved 2026 deck. Head home
                     or wrap your own year in sixty seconds.
                   </p>
-                  <div className="hero-cta-row status-actions">
+                  <div className="frontpage-cta-row status-actions">
                     <button
                       type="button"
-                      className="btn-pill btn-pill-lime"
+                      className="btn-print btn-print-vermilion"
                       onClick={() => navigate({ kind: 'home' })}
                     >
                       Back to home
                     </button>
                     <button
                       type="button"
-                      className="btn-pill btn-pill-outline"
+                      className="btn-print btn-print-outline"
                       onClick={() => navigate({ kind: 'create' })}
                     >
                       Wrap my year
@@ -438,10 +438,10 @@ export default function App() {
                   <p className="status-copy">
                     {loadError || 'Please try again in a moment.'}
                   </p>
-                  <div className="hero-cta-row status-actions">
+                  <div className="frontpage-cta-row status-actions">
                     <button
                       type="button"
-                      className="btn-pill btn-pill-lime"
+                      className="btn-print btn-print-vermilion"
                       onClick={() =>
                         void fetchWrappedBySlug(
                           route.kind === 'wrapped' ? route.slug : 'demo',
@@ -452,7 +452,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      className="btn-pill btn-pill-outline"
+                      className="btn-print btn-print-outline"
                       onClick={() => navigate({ kind: 'home' })}
                     >
                       Back to home
@@ -479,11 +479,11 @@ export default function App() {
         </main>
       )}
 
-      <footer className="cinema-footer">
-        <span className="mono-label cinema-footer-brand">
-          Rozgar Wrapped 2026
+      <footer className="colophon-footer">
+        <span className="mono-label colophon-brand">
+          COLOPHON &mdash; ROZGAR WRAPPED 2026
         </span>
-        <span className="mono-label cinema-footer-credit">
+        <span className="mono-label colophon-credit">
           Built with Netlify AI Gateway + Database
         </span>
       </footer>

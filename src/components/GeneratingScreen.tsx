@@ -33,8 +33,11 @@ export default function GeneratingScreen() {
         />
       </div>
 
-      <div className="generating-cinema-inner">
-        <span className="mono-label cinema-kicker">WRAPPING YOUR YEAR</span>
+      <div className="generating-cinema-inner generating-press">
+        <span className="mono-label cinema-kicker">
+          TYPESETTING YOUR 2026 EDITION
+        </span>
+        <div className="press-double-rule" aria-hidden="true" />
 
         <div className="generating-clip-wrap">
           <AnimatePresence mode="wait">

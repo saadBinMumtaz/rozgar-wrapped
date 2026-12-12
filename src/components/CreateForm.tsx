@@ -354,17 +354,28 @@ export default function CreateForm({
   }
 
   return (
-    <section className="create-shell">
-      <div className="create-header">
-        <button type="button" className="btn-link mono-label" onClick={onBack}>
-          ← BACK HOME
-        </button>
+    <section className="create-shell create-newsprint">
+      <div className="create-masthead">
+        <div className="create-masthead-top">
+          <button
+            type="button"
+            className="btn-link mono-label"
+            onClick={onBack}
+          >
+            ← FRONT PAGE
+          </button>
+          <span className="mono-label create-masthead-vol">
+            CLASSIFIED SUBMISSION FORM
+          </span>
+        </div>
         <div className="create-heading">
-          <span className="mono-label cinema-kicker">ROZGAR WRAPPED 2026</span>
+          <span className="mono-label cinema-kicker">
+            ROZGAR WRAPPED &bull; VOL. 1, NO. 2026
+          </span>
           <h1 className="create-title">Tell us about your year.</h1>
-          <p className="create-subtitle">
+          <p className="create-subtitle serif-italic">
             Share your numbers and your story in Urdu or English. Sixty seconds
-            to a 7-card deck.
+            to a 7-poster edition.
           </p>
           <p className="mono-label required-legend">
             <span className="required-mark">*</span> REQUIRED FIELDS
@@ -375,13 +386,13 @@ export default function CreateForm({
       {submitError && (
         <div className="form-banner-error" role="alert">
           <span className="mono-label form-banner-kicker">
-            COULD NOT WRAP YET
+            PRESS DELAYED
           </span>
           <p>{submitError}</p>
           {onRetry && (
             <button
               type="button"
-              className="btn-pill btn-pill-outline btn-compact"
+              className="btn-print btn-print-outline btn-compact"
               onClick={onRetry}
             >
               Try again
@@ -455,9 +466,10 @@ export default function CreateForm({
             </div>
           </div>
 
-          {/* Live gallery preview chip */}
+          {/* Live classified ad proof */}
           <div className="gallery-preview-wrap">
-            <div className="gallery-preview-chip">
+            <div className="gallery-preview-chip ad-proof-chip">
+              <span className="mono-label ad-proof-tag">AD PROOF</span>
               <span className="mono-label gallery-preview-name">
                 {previewFirstName}
               </span>
@@ -465,8 +477,8 @@ export default function CreateForm({
                 {previewRole}
               </span>
             </div>
-            <span className="gallery-preview-caption">
-              This is how you will appear in the gallery.
+            <span className="gallery-preview-caption serif-italic">
+              This is how you will appear in the classifieds gallery.
             </span>
           </div>
         </fieldset>
@@ -814,7 +826,7 @@ export default function CreateForm({
           )}
           <button
             type="submit"
-            className="btn-pill btn-pill-lime btn-submit-lime"
+            className="btn-print btn-print-vermilion btn-submit-print"
           >
             Wrap my year
           </button>
