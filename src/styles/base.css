@@ -3112,6 +3112,280 @@ a {
   gap: var(--space-2);
 }
 
+/* Newsprint Print-Poster Card Deck overrides (strict 100dvh, zero scroll) */
+.deck-newsprint {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.deck-newsprint .deck-progress-track {
+  background-color: rgba(20, 19, 16, 0.2);
+  border-radius: 0;
+  height: 3px;
+}
+
+.deck-newsprint .deck-progress-fill-inner {
+  background-color: var(--ink);
+  border-radius: 0;
+}
+
+.deck-newsprint .deck-brand {
+  color: var(--ink);
+  opacity: 1;
+}
+
+.deck-square-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.poster-frame {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background-color: var(--paper);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-top-width: 8px;
+  border-radius: var(--radius-md);
+  padding: clamp(0.95rem, 2.8vh, 2.25rem) clamp(1rem, 3vw, 2.75rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.deck-newsprint .story-card {
+  height: 100%;
+  max-height: 100%;
+  justify-content: space-between;
+  gap: clamp(0.5rem, 1.8vh, 1.35rem);
+}
+
+.deck-newsprint .story-kicker {
+  width: 100%;
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink-rule);
+  padding-bottom: var(--space-2);
+}
+
+.deck-newsprint .story-persona-title {
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.deck-newsprint .story-lead {
+  color: var(--ink-muted);
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.deck-newsprint .story-meta-pill {
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--ink);
+  background-color: var(--paper-2);
+  color: var(--ink);
+}
+
+.deck-newsprint .story-comparison-pill {
+  border-radius: var(--radius-md);
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+.deck-newsprint .stat-block-offer .stat-huge {
+  color: var(--vermilion);
+}
+
+.deck-newsprint .offer-yes-pill {
+  border-radius: var(--radius-md);
+  background-color: var(--vermilion);
+  color: var(--paper);
+  border: 1.5px solid var(--ink);
+}
+
+.deck-newsprint .ratio-bar-ink {
+  background-color: var(--card-ratio);
+}
+
+.deck-newsprint .ratio-bar-paper-outlined {
+  background-color: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.deck-newsprint .month-strip-cell {
+  border-radius: 0;
+  border: 1px solid var(--ink-rule);
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.deck-newsprint .month-strip-hardest {
+  border-color: var(--vermilion);
+  background-color: var(--paper);
+  color: var(--vermilion);
+  text-decoration: line-through;
+  text-decoration-color: var(--vermilion);
+  text-decoration-thickness: 2px;
+}
+
+.deck-newsprint .month-strip-peak {
+  background-color: var(--ink);
+  border: 2px solid var(--ink);
+  color: var(--paper);
+}
+
+.deck-newsprint .month-word-hardest {
+  color: var(--ink-muted);
+  -webkit-text-stroke: 0;
+  text-decoration: line-through;
+  text-decoration-color: var(--vermilion);
+  text-decoration-thickness: 4px;
+}
+
+.deck-newsprint .month-peak-lime-bar {
+  background-color: var(--card-peak);
+  border-radius: 0;
+  border: 1.5px solid var(--ink);
+}
+
+.deck-newsprint .peak-headline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+/* 05 Typed Letter on Paper */
+.deck-newsprint .story-card-letter {
+  max-width: 52rem;
+  width: 100%;
+  margin: 0 auto;
+  justify-content: space-between;
+}
+
+.letter-masthead {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 4px double var(--ink);
+  padding-bottom: var(--space-2);
+}
+
+.letter-masthead .story-kicker {
+  width: auto;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.letter-dateline {
+  color: var(--ink-muted);
+  font-size: 0.6875rem;
+}
+
+.deck-newsprint .letter-editorial {
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 2.5vh, 1.425rem);
+  line-height: 1.65;
+  color: var(--ink);
+  max-width: 58ch;
+}
+
+.deck-newsprint .typewriter-cursor {
+  background-color: var(--vermilion);
+}
+
+.deck-newsprint .letter-signature {
+  color: var(--vermilion);
+  border-top: 1px solid var(--ink-rule);
+  padding-top: var(--space-2);
+  width: 100%;
+}
+
+/* 06 Next Move chips in print style */
+.deck-newsprint .story-next-move-hero {
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.deck-newsprint .next-move-chip {
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--ink);
+  border-top: 4px solid var(--card-move);
+  background-color: var(--paper-2);
+  color: var(--ink);
+}
+
+/* 07 Share card: Ink black poster on paper, strict 100dvh fit */
+.deck-newsprint .story-card-share {
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.45rem, 1.4vh, 0.9rem);
+}
+
+.deck-newsprint .story-card-share .story-kicker {
+  text-align: left;
+}
+
+.deck-newsprint .share-poster-ink {
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  border-top: 6px solid var(--vermilion);
+  border-radius: var(--radius-md);
+  box-shadow: 5px 5px 0 rgba(20, 19, 16, 0.25);
+  max-height: min(44dvh, 380px);
+}
+
+.deck-newsprint .share-poster-ink .share-poster-persona {
+  color: var(--paper);
+  letter-spacing: -0.01em;
+}
+
+.deck-newsprint .share-poster-ink .share-poster-metric span {
+  color: var(--vermilion);
+}
+
+.deck-newsprint .share-make-mine-prominent {
+  width: 100%;
+  max-width: 30rem;
+  min-height: 46px;
+  padding: var(--space-2) var(--space-5);
+  flex-shrink: 0;
+}
+
+.btn-share-action {
+  min-height: 46px;
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.9375rem;
+  width: 100%;
+}
+
+.deck-newsprint .deck-nav-btn {
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-md);
+}
+
+.deck-newsprint .deck-counter,
+.deck-newsprint .deck-pause-hint {
+  color: var(--ink);
+}
+
 .toast {
   position: fixed;
   left: 50%;

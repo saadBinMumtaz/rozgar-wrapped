@@ -41,23 +41,22 @@ function matchMonthCode(monthName: string | null): string | null {
 }
 
 const CARD_THEMES = [
-  { bg: 'var(--card-persona)', isDark: false, durationMs: 6000 },
-  { bg: 'var(--card-numbers)', isDark: false, durationMs: 6000 },
-  { bg: 'var(--card-ratio)', isDark: false, durationMs: 6000 },
-  { bg: 'var(--card-peak)', isDark: false, durationMs: 6000 },
-  { bg: 'var(--card-letter)', isDark: true, durationMs: 6000 },
-  { bg: 'var(--card-move)', isDark: false, durationMs: 6000 },
-  { bg: 'var(--card-share)', isDark: false, durationMs: 0 },
+  { accent: 'var(--card-persona)', label: 'VERMILION', durationMs: 6000 },
+  { accent: 'var(--card-numbers)', label: 'INK', durationMs: 6000 },
+  { accent: 'var(--card-ratio)', label: 'TEAL', durationMs: 6000 },
+  { accent: 'var(--card-peak)', label: 'OCHRE', durationMs: 6000 },
+  { accent: 'var(--card-letter)', label: 'LETTER', durationMs: 6000 },
+  { accent: 'var(--card-move)', label: 'GREEN', durationMs: 6000 },
+  { accent: 'var(--card-share)', label: 'POSTER', durationMs: 0 },
 ] as const
 
 const CONFETTI_COLORS = [
-  '#C6F24E',
-  '#FF6B4A',
-  '#4AC8FF',
-  '#FF7AC6',
-  '#FFC24A',
-  '#F4F1EA',
-  '#0A0A0F',
+  '#D93A1E',
+  '#141310',
+  '#0E5A5A',
+  '#B97A0F',
+  '#1E5B34',
+  '#EAE3D5',
 ] as const
 
 interface CountUpProps {
@@ -501,8 +500,7 @@ export default function CardDeck({
 
   return (
     <div
-      className={`deck-overlay ${theme.isDark ? 'deck-theme-dark' : 'deck-theme-light'}`}
-      style={{ backgroundColor: theme.bg }}
+      className="deck-overlay deck-newsprint"
       role="region"
       aria-label="Rozgar Wrapped 2026 card deck"
       data-slug={slug}
@@ -512,7 +510,7 @@ export default function CardDeck({
         reducedMotion={prefersReducedMotion}
       />
 
-      {/* Top stories progress bar + header */}
+      {/* Header zone: stories progress bars + masthead controls */}
       <header className="deck-topbar">
         <div
           className="deck-progress"
@@ -554,12 +552,13 @@ export default function CardDeck({
 
         <div className="deck-header-row">
           <span className="deck-brand mono-label">
-            {entry.display_name} &bull; 2026{isPaused ? ' · PAUSED' : ''}
+            ROZGAR WRAPPED &bull; {entry.display_name} &bull; 2026
+            {isPaused ? ' · PAUSED' : ''}
           </span>
           <div className="deck-header-controls">
             <button
               type="button"
-              className="deck-close-btn sound-toggle-btn"
+              className="deck-square-btn sound-toggle-btn"
               onClick={onToggleMute}
               aria-pressed={muted}
               aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
@@ -601,7 +600,7 @@ export default function CardDeck({
             </button>
             <button
               type="button"
-              className="deck-close-btn"
+              className="deck-square-btn"
               onClick={onClose}
               aria-label="Close card deck"
             >
@@ -611,7 +610,7 @@ export default function CardDeck({
         </div>
       </header>
 
-      {/* Main interactive stage */}
+      {/* Middle statement zone: framed print poster */}
       <div
         className="deck-stage"
         onPointerDown={handlePointerDown}
@@ -635,12 +634,13 @@ export default function CardDeck({
                 ? { duration: 0 }
                 : {
                     type: 'spring',
-                    stiffness: 320,
-                    damping: 30,
+                    stiffness: 340,
+                    damping: 32,
                     mass: 0.85,
                   }
             }
-            className="deck-card-body"
+            className="deck-card-body poster-frame"
+            style={{ borderTopColor: theme.accent }}
           >
             {/* 01: Persona card (lime) */}
             {index === 0 && (
@@ -915,13 +915,17 @@ export default function CardDeck({
               </div>
             )}
 
-            {/* 05: Letter card (dark cinematic) */}
+            {/* 05: Letter card (typed letter on paper) */}
             {index === 4 && (
               <div className="story-card story-card-letter">
-                <span className="story-kicker mono-label">
-                  05 / FROM YOUR FUTURE SELF
-                </span>
-                <div className="letter-violet-rule" aria-hidden="true" />
+                <div className="letter-masthead">
+                  <span className="story-kicker mono-label">
+                    05 / FROM YOUR FUTURE SELF
+                  </span>
+                  <span className="mono-label letter-dateline">
+                    DECEMBER 2026
+                  </span>
+                </div>
                 <p className="letter-editorial">
                   {narrative.letter.slice(0, revealedChars)}
                   {!letterDone && (
@@ -1017,7 +1021,7 @@ export default function CardDeck({
                 {onMakeMine && (
                   <button
                     type="button"
-                    className="btn-pill btn-pill-lime share-make-mine-prominent"
+                    className="btn-print btn-print-vermilion share-make-mine-prominent"
                     onClick={() => {
                       playButtonClick()
                       onMakeMine()
@@ -1030,7 +1034,7 @@ export default function CardDeck({
                 <div className="share-poster-actions">
                   <button
                     type="button"
-                    className="btn-ink"
+                    className="btn-print btn-print-ink btn-share-action"
                     onClick={() => {
                       playButtonClick()
                       onDownloadCard?.(shareCardRef.current)
@@ -1041,7 +1045,7 @@ export default function CardDeck({
                   </button>
                   <button
                     type="button"
-                    className="btn-ink"
+                    className="btn-print btn-print-ink btn-share-action"
                     onClick={() => {
                       playButtonClick()
                       onCopyLink?.()
