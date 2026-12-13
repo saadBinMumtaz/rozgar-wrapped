@@ -16,7 +16,10 @@ import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 import { DEMO_SAMPLE_JOBS } from '../../data/demoEdition'
 import { resolveCareerReport } from '../../utils/careerAnalytics'
-import { CareerXrayPage } from './CareerIntelPages'
+import {
+  ApplicationAutopsyPage,
+  CareerXrayPage,
+} from './CareerIntelPages'
 
 function formatShortDate(raw?: string): string | null {
   if (!raw) return null
@@ -90,8 +93,8 @@ export default function TimesStage({
   const activeScenes = useMemo(
     () =>
       model.monthly
-        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 8]
-        : [0, 1, 2, 5, 6, 7, 10, 8],
+        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 8]
+        : [0, 1, 2, 5, 6, 7, 10, 11, 8],
     [model.monthly],
   )
   const totalScenes = activeScenes.length
@@ -1253,6 +1256,15 @@ export default function TimesStage({
 
         {activeIntelScene === 10 && (
           <CareerXrayPage
+            entry={entry}
+            report={careerReport}
+            editionBadge={editionBadge}
+            usedFallback={usedFallback}
+          />
+        )}
+
+        {activeIntelScene === 11 && (
+          <ApplicationAutopsyPage
             entry={entry}
             report={careerReport}
             editionBadge={editionBadge}

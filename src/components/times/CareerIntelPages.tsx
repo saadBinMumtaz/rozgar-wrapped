@@ -138,3 +138,134 @@ export function CareerXrayPage({
     </div>
   )
 }
+
+export function ApplicationAutopsyPage({
+  entry,
+  report,
+  editionBadge,
+  usedFallback,
+}: CareerIntelPageProps) {
+  const { analytics } = report
+  const apps = Math.max(1, analytics.applications)
+  const funnelRows = [
+    {
+      label: 'Applications dispatched',
+      count: analytics.applications,
+      pct: analytics.applications > 0 ? 100 : 0,
+    },
+    {
+      label: 'Logged responses (interviews + rejections)',
+      count: analytics.responseCount,
+      pct: analytics.responseRatePct ?? 0,
+    },
+    {
+      label: 'Live interviews reached',
+      count: analytics.interviews,
+      pct: analytics.interviewRatePct ?? 0,
+    },
+    {
+      label: 'Offers closed',
+      count: analytics.offers,
+      pct: analytics.offerPerAppPct ?? 0,
+    },
+  ]
+
+  const interpLabel =
+    usedFallback || !report.validatedByModel
+      ? 'Interpretation (computed data · non-blaming)'
+      : 'Interpretation (evidence-validated · non-blaming)'
+
+  return (
+    <div
+      className="times-contact times-contact-paper-wrap times-intel-wrap"
+      role="region"
+      aria-label="Application autopsy newspaper page"
+    >
+      <article className="times-classified-sheet broadsheet-paper-surface times-intel-sheet">
+        <header className="times-classified-header times-intel-header">
+          <div className="times-classified-meta-row">
+            <span>The Rozgar Times · Application Autopsy</span>
+            <span>{editionBadge ?? 'Year-end edition'}</span>
+          </div>
+          <div className="times-intel-title-row">
+            <h2 className="times-classified-headline">
+              Where Applications Stopped Moving
+            </h2>
+            <p className="times-classified-byline">
+              <strong>{entry.display_name}</strong> · Silence rate:{' '}
+              <strong>{fmtPct(analytics.silenceRatePct)}</strong> (
+              {analytics.noResponseCount.toLocaleString()} unanswered of{' '}
+              {analytics.applications.toLocaleString()})
+            </p>
+          </div>
+        </header>
+
+        <div className="times-intel-grid">
+          <section className="times-intel-col" aria-label="Application funnel">
+            <h3 className="times-classified-kicker">
+              I. Observed Funnel Ledger
+            </h3>
+            <ul className="times-autopsy-funnel">
+              {funnelRows.map((row) => {
+                const widthPct =
+                  analytics.applications > 0
+                    ? Math.max(
+                        row.count > 0 ? 4 : 0,
+                        Math.min(100, (row.count / apps) * 100),
+                      )
+                    : 0
+                return (
+                  <li key={row.label} className="times-autopsy-row">
+                    <div className="times-autopsy-row-head">
+                      <span>{row.label}</span>
+                      <strong>
+                        {row.count.toLocaleString()} ({row.pct}%)
+                      </strong>
+                    </div>
+                    <div className="times-autopsy-track" aria-hidden="true">
+                      <span
+                        className="times-autopsy-bar"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="times-intel-evidence">
+              {analytics.funnel.biggestDropDetail}
+            </p>
+          </section>
+
+          <section
+            className="times-intel-col"
+            aria-label="Month pattern and cause hypothesis"
+          >
+            <div className="times-intel-block">
+              <h3 className="times-classified-kicker">II. Month Pattern</h3>
+              <p className="times-intel-prose">{analytics.monthlyTrendDetail}</p>
+              <p className="times-intel-evidence">
+                Silence: {analytics.noResponseCount} unanswered (
+                {fmtPct(analytics.silenceRatePct)}) · Rejections:{' '}
+                {analytics.rejections}
+              </p>
+            </div>
+
+            <div className="times-intel-block times-intel-block-ruled">
+              <h3 className="times-classified-kicker">
+                III. Primary Cause Hypothesis · {interpLabel}
+              </h3>
+              <p className="times-intel-prose">{report.autopsyHypothesis}</p>
+              <p className="times-intel-evidence">{report.autopsyEvidence}</p>
+            </div>
+          </section>
+        </div>
+
+        <footer className="times-classified-colophon">
+          Funnel counts are observed facts · Cause hypothesis is an editorial
+          interpretation of market filtering, never a judgement on effort.
+        </footer>
+      </article>
+    </div>
+  )
+}
