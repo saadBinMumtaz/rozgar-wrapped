@@ -20,37 +20,44 @@ Speak or write your 2026 job hunt in Urdu or English and receive a front-page br
 
 | Primitive | What it powers in the app | What breaks if removed |
 | --- | --- | --- |
-| **Netlify AI Gateway** (`gpt-5.4-mini` via `new OpenAI()`) | Generates each edition's persona title, persona line, optional Urdu line, headlines, ratio/peak commentary, 60–90 word future-self letter, and 2027 next move. Streams real stage progress from `netlify/functions/generate.ts` and falls back honestly (`"The editor used the house style"`) if upstream fails. | Editions lose personalized editorial copy, Urdu lines, and future-self letters, falling back to generic house-style templates. |
-| **Netlify Database** (Postgres via `@netlify/database`) | Stores saved editions and optional 12-month figures (`wrapped_entries`), serves the public gallery (`gallery.ts`) and live archive ledger (`stats.ts`), computes gap-free `Edition No. X` serials and archive cohort percentiles (`get-wrapped.ts`), backs permanent `/w/<slug>` share links, QR scans, and SVG social posters (`og.ts`), and caches live remote job classifieds with timestamps (`job_classifieds_cache` in `jobs.ts`). | Reader editions cannot be archived or opened via shared URLs/QR codes; serial numbers, archive ledger totals, recent editions, and cohort percentiles disappear; job classifieds lose persistent fallback caching. |
+| **Netlify AI Gateway** (`gpt-5.4-mini` via `new OpenAI()`) | Receives the deterministically computed **Career Analytics Evidence Object** (`netlify/functions/_analytics.ts`) and generates each edition's persona title, Urdu line, headlines, 60–85 word future-self letter, Career X-Ray interpretation, Application Autopsy hypothesis, and 2027 Career Prescription. Every AI percentage is validated against computed metrics (rejecting invented metrics with data-backed fallbacks). Streams real stage progress from `netlify/functions/generate.ts` and falls back honestly (`"The editor used the house style"`) if upstream fails. | Editions lose personalized editorial copy, Urdu lines, future-self letters, and validated career interpretations, falling back to deterministic house-style copy. |
+| **Netlify Database** (Postgres via `@netlify/database`) | Stores saved editions, optional 12-month figures, and the validated `careerReport` (`wrapped_entries`), serves the cleaned public gallery (`gallery.ts`) and live archive ledger (`stats.ts`) excluding demo/QA slugs, computes gap-free `Edition No. X` serials and archive cohort percentiles (`get-wrapped.ts`), backs permanent `/w/<slug>` share links, QR scans, and SVG social posters (`og.ts`), and caches live remote job classifieds with timestamps (`job_classifieds_cache` in `jobs.ts`). | Reader editions and career prescriptions cannot be archived or reopened via shared URLs/QR codes; serial numbers, archive ledger totals, recent editions, and cohort percentiles disappear; job classifieds lose persistent fallback caching. |
 
 ---
 
 ## Architecture & Data Flow
 
 ```text
-[1. Create (/create)]
+[1. Data Input (/create)]
   Letter to the Editor (form + Web Speech API en-US/ur-PK + browser CSV upload + optional local halftone photo)
         │
         ▼ POST /.netlify/functions/generate (NDJSON stream)
-[2. Press Room]
-  emit "Setting the type"
-    → emit "The editor is writing your persona" → Netlify AI Gateway (gpt-5.4-mini)
+[2. Deterministic Analytics → AI Gateway → Validated Report → Database]
+  computeCareerAnalytics() (response/interview/offer/silence rates, best/slowest month, trend, funnel)
+    → emit "Setting the type & computing career analytics"
+    → emit "The editor is writing your persona & career brief" → Netlify AI Gateway (gpt-5.4-mini + Evidence Object)
+    → validateAndBuildCareerReport() (rejects invented percentages, attaches deterministic evidence lines)
     → (if AI fails) emit "The editor used the house style"
-    → emit "Archiving your edition"             → Netlify Database (INSERT wrapped_entries + serial + percentile)
+    → emit "Archiving your edition"                            → Netlify Database (INSERT wrapped_entries + CTE serial + percentile)
     → emit "Off the press" + result payload
         │
         ▼ navigate to /w/<slug>
-[3. Edition (TimesStage + NewspaperPage SVG)]
-  9-scene camera & fountain-pen film (skips month scenes when no monthly figures were entered)
-  Red AVAILABLE FOR HIRE stamp → 3D paper-plane fold → Contact & Share screen
+[3. Shareable Newspaper Story (TimesStage + NewspaperPage SVG + CareerIntelPages)]
+  - Animated fountain-pen front page (headline, persona, totals, chronological months, Market Report chart, letter, stamp)
+  - Career X-Ray (observed facts table, labelled interpretation, entered-field skill alignment)
+  - Application Autopsy (observed funnel, silence rate, month pattern, non-blaming hypothesis)
+  - 2027 Career Prescription (3 evidence-tied moves persisted in Database)
+  - Parallel Editions (observed reality vs clearly labelled simulation ranges, not predictions)
+  - 3D paper-plane fold → Classified End Sheet & Share
         │
         ▼
 [4. Share & Live Classifieds]
   - Copy permanent link (/w/<slug>)
-  - Download 2480px PNG front page (embedded UnifrakturMaguntia, Old Standard TT, Reenie Beanie)
+  - Download front page PNG (2480px with embedded UnifrakturMaguntia, Old Standard TT, Reenie Beanie)
+  - Print this edition (clean one-page A4 ink-on-white stylesheet)
   - QR code → /w/<slug>?scan=1 (ScanChoice screen)
-  - Live remote job classifieds ← GET /.netlify/functions/jobs (Remotive / RemoteOK, cached in Netlify Database)
-  - Social poster SVG           ← GET /.netlify/functions/og?slug=<slug>
+  - Fitting remote job classifieds ← GET /.netlify/functions/jobs (Remotive & RemoteOK, cached in Netlify Database; sample bundled for /w/demo)
+  - Social poster SVG              ← GET /.netlify/functions/og?slug=<slug>
 ```
 
 ### Browser-Side Capabilities (Zero Extra Packages)

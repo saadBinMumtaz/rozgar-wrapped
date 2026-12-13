@@ -8629,6 +8629,37 @@ body {
   color: rgba(21, 21, 21, 0.8);
 }
 
+@media (max-height: 760px) {
+  .times-intel-sheet {
+    gap: 0.35rem;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .times-intel-table th,
+  .times-intel-table td {
+    padding: 0.15rem 0.15rem;
+    font-size: 0.76rem;
+  }
+
+  .times-intel-prose {
+    font-size: 0.8rem;
+    line-height: 1.32;
+  }
+
+  .times-intel-evidence {
+    font-size: 0.62rem;
+    line-height: 1.28;
+  }
+
+  .times-parallel-dl {
+    font-size: 0.73rem;
+  }
+
+  .times-parallel-note {
+    font-size: 0.68rem;
+  }
+}
+
 @media (max-width: 780px) {
   .times-intel-three-cols {
     grid-template-columns: 1fr;
