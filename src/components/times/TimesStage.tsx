@@ -12,7 +12,7 @@ import {
   unlockAudio,
 } from '../../utils/sound'
 import NewspaperPage from './NewspaperPage'
-import { L, SECTIONS, buildModel, gridCell } from './layout'
+import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 
 const SCENE_TILTS = [0, -1.4, 1.2, -1, 1.4, -0.8, 0.6, 0, 0] as const
@@ -113,6 +113,7 @@ export default function TimesStage({
   const [isPlaying, setIsPlaying] = useState(false)
   const [showContact, setShowContact] = useState(false)
   const [qrRendered, setQrRendered] = useState(false)
+  const [printQrUrl, setPrintQrUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)
   const [jobs, setJobs] = useState<JobClassifiedsResponse | null>(null)
 
@@ -916,6 +917,42 @@ export default function TimesStage({
     }
   }, [initialScene, runScene])
 
+  // Generate QR data URL once for the dedicated A4 print view
+  useEffect(() => {
+    type QRCtor = new (
+      el: HTMLElement,
+      opts: {
+        text: string
+        width: number
+        height: number
+        colorDark?: string
+        colorLight?: string
+      },
+    ) => unknown
+    const QRCode = (window as unknown as { QRCode?: QRCtor }).QRCode
+    if (!QRCode) return
+    try {
+      const host = document.createElement('div')
+      host.style.position = 'fixed'
+      host.style.left = '-10000px'
+      document.body.appendChild(host)
+      new QRCode(host, {
+        text: scanUrl,
+        width: 140,
+        height: 140,
+        colorDark: '#151515',
+        colorLight: '#ffffff',
+      })
+      const canvas = host.querySelector('canvas')
+      const img = host.querySelector('img')
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : img?.src || ''
+      document.body.removeChild(host)
+      if (dataUrl) setPrintQrUrl(dataUrl)
+    } catch {
+      // fallback to text link in print view
+    }
+  }, [scanUrl])
+
   // Render QR code when Scene 8 contact screen is visible (with text fallback)
   useEffect(() => {
     if (!showContact) return
@@ -1306,6 +1343,115 @@ export default function TimesStage({
           </>
         )}
       </nav>
+
+      {/* Dedicated clean one-page A4 print edition (visible only in @media print) */}
+      <div className="times-print-edition" aria-hidden="true">
+        <svg
+          className="times-print-svg"
+          viewBox={`0 ${model.pageTop} ${PAGE_W} ${model.pageHeight}`}
+          fontFamily="'Old Standard TT', Georgia, serif"
+          fill="#151515"
+        >
+          <NewspaperPage model={model} />
+
+          {/* Handwritten WANTED ad inside the dashed box */}
+          <text
+            x={L.adBox.x + 36}
+            y={L.adBox.y + 68}
+            fontSize={52}
+            fontFamily="'Reenie Beanie', cursive"
+            fill="#151515"
+          >
+            WANTED: an employer
+          </text>
+          <text
+            x={L.adBox.x + 36}
+            y={L.adBox.y + 130}
+            fontSize={52}
+            fontFamily="'Reenie Beanie', cursive"
+            fill="#151515"
+          >
+            ready to take a chance.
+          </text>
+          <text
+            x={L.adBox.x + 110}
+            y={L.adBox.y + 192}
+            fontSize={52}
+            fontFamily="'Reenie Beanie', cursive"
+            fill="#151515"
+          >
+            Apply to {model.firstName}.
+          </text>
+
+          {/* Red AVAILABLE FOR HIRE stamp */}
+          <g
+            transform={`translate(600 ${L.adBox.y + 118}) rotate(-12) scale(0.84)`}
+            opacity={0.86}
+          >
+            <rect
+              x={-260}
+              y={-64}
+              width={520}
+              height={128}
+              fill="none"
+              stroke="#c4161c"
+              strokeWidth={11}
+            />
+            <rect
+              x={-246}
+              y={-50}
+              width={492}
+              height={100}
+              fill="none"
+              stroke="#c4161c"
+              strokeWidth={3}
+            />
+            <text
+              x={0}
+              y={16}
+              textAnchor="middle"
+              fontSize={50}
+              fontWeight={700}
+              letterSpacing={5}
+              fill="#c4161c"
+            >
+              AVAILABLE FOR HIRE
+            </text>
+          </g>
+
+          {/* Corner QR code for the printed sheet */}
+          {printQrUrl && (
+            <g>
+              <rect
+                x={985}
+                y={L.adBox.y + 22}
+                width={156}
+                height={186}
+                fill="#ffffff"
+                stroke="#151515"
+                strokeWidth={2}
+              />
+              <image
+                href={printQrUrl}
+                x={995}
+                y={L.adBox.y + 32}
+                width={136}
+                height={136}
+              />
+              <text
+                x={1063}
+                y={L.adBox.y + 190}
+                textAnchor="middle"
+                fontSize={13}
+                fontWeight={700}
+                fill="#151515"
+              >
+                SCAN EDITION
+              </text>
+            </g>
+          )}
+        </svg>
+      </div>
     </div>
   )
 }

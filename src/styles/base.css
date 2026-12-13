@@ -7406,3 +7406,70 @@ body {
     font-size: 0.88rem;
   }
 }
+
+/* ==========================================================================
+   Dedicated One-Page A4 Print View (Ink on White, Zero Controls)
+   ========================================================================== */
+
+.times-print-edition {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #151515 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .times-stage {
+    position: static !important;
+    height: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  .times-header,
+  .times-main,
+  .times-nav,
+  .times-contact,
+  .times-contact-paper-wrap,
+  .toast,
+  .colophon-footer {
+    display: none !important;
+  }
+
+  .times-print-edition {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .times-print-svg {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: 277mm !important;
+    height: auto !important;
+    background: #ffffff !important;
+  }
+
+  /* Pure white paper background for clean ink-on-white printing */
+  .times-print-svg #times-page > rect:first-child {
+    fill: #ffffff !important;
+  }
+}
