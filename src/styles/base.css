@@ -8061,7 +8061,7 @@ body {
   overflow: hidden;
   color: #ddd;
   font: 15px 'Old Standard TT', Georgia, serif;
-  z-index: 40;
+  z-index: 100000;
 }
 
 .door-intro-canvas-host {
@@ -8147,21 +8147,24 @@ body {
 
 .door-intro-ctl {
   position: fixed;
-  bottom: 1.5vh;
-  z-index: 4;
+  bottom: max(1.5vh, env(safe-area-inset-bottom, 12px));
+  z-index: 20;
   min-height: 44px;
-  padding: 0 8px;
-  background: none;
-  border: 0;
-  color: #b5b2aa;
+  min-width: 44px;
+  padding: 0 12px;
+  background: rgba(12, 12, 12, 0.72);
+  border: 1px solid rgba(230, 228, 223, 0.35);
+  color: #e6e4df;
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .door-intro-ctl:hover {
-  color: #e6e4df;
+  background: #e6e4df;
+  color: #151515;
 }
 
 .door-intro-ctl:focus-visible {
@@ -8170,11 +8173,13 @@ body {
 }
 
 .door-intro-ctl-sound {
-  left: 16px;
+  left: max(16px, env(safe-area-inset-left, 16px));
 }
 
 .door-intro-ctl-skip {
-  right: 16px;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  right: max(16px, env(safe-area-inset-right, 16px));
+  bottom: auto;
 }
 
 .door-intro-white {
@@ -8223,6 +8228,12 @@ body {
 
 .door-intro-ctl {
   bottom: max(1.5vh, env(safe-area-inset-bottom, 12px));
+}
+
+.door-intro-ctl-skip {
+  top: max(12px, env(safe-area-inset-top, 12px));
+  right: max(16px, env(safe-area-inset-right, 16px));
+  bottom: auto;
 }
 
 /* Balanced 2-column broadsheet when no real archive editions exist yet */

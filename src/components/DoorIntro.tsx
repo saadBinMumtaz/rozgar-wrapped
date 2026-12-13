@@ -527,6 +527,21 @@ export default function DoorIntro({
       }
       unfoldRef.current = unfold
 
+      const markLanded = () => {
+        if (disposed || landed) return
+        landed = true
+        setShowHint(true)
+        R.domElement.style.cursor = 'pointer'
+        // Auto-unfold after 6 seconds idle if visitor has not interacted
+        timers.push(
+          window.setTimeout(() => {
+            if (!disposed && landed && open === 0) {
+              unfold()
+            }
+          }, 6000),
+        )
+      }
+
       // Whole landed stage / paper hit area unfolds cleanly (raycast + fallback)
       const ray = new THREE.Raycaster()
       const ndc = new THREE.Vector2()
@@ -564,6 +579,12 @@ export default function DoorIntro({
         if (audio?.isRunning()) {
           audio.startScoreAndAmbience()
         }
+        // Timed fallback: enable unfold regardless of audio/speech or rAF throttling
+        timers.push(
+          window.setTimeout(() => {
+            markLanded()
+          }, reduced ? 150 : 8000),
+        )
       }
       beginRef.current = begin
 
@@ -725,17 +746,7 @@ export default function DoorIntro({
         motes.position.y = -((t * 0.03) % 1)
 
         if (!landed && t > 8) {
-          landed = true
-          setShowHint(true)
-          R.domElement.style.cursor = 'pointer'
-          // Auto-unfold after 6 seconds idle if visitor has not interacted
-          timers.push(
-            window.setTimeout(() => {
-              if (!disposed && landed && open === 0) {
-                unfold()
-              }
-            }, 6000),
-          )
+          markLanded()
         }
         if (open > 0 && open < 1) {
           open = Math.min(1, (now - openAt) / 1500)
