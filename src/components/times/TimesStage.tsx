@@ -926,13 +926,25 @@ export default function TimesStage({
 
     type QRCtor = new (
       el: HTMLElement,
-      opts: { text: string; width: number; height: number },
+      opts: {
+        text: string
+        width: number
+        height: number
+        colorDark?: string
+        colorLight?: string
+      },
     ) => unknown
     const QRCode = (window as unknown as { QRCode?: QRCtor }).QRCode
     if (!QRCode) return
 
     try {
-      new QRCode(container, { text: scanUrl, width: 128, height: 128 })
+      new QRCode(container, {
+        text: scanUrl,
+        width: 92,
+        height: 92,
+        colorDark: '#151515',
+        colorLight: '#e6e4df',
+      })
       setQrRendered(true)
     } catch {
       setQrRendered(false)
@@ -1079,119 +1091,164 @@ export default function TimesStage({
         </svg>
 
         {showContact && (
-          <div className="times-contact" role="region" aria-label="Contact and share">
-            {editionBadge && (
-              <p className="times-contact-serial">{editionBadge}</p>
-            )}
-            {archiveStanding && (
-              <p className="times-contact-standing">{archiveStanding}</p>
-            )}
-            <h2 className="times-contact-hand">Available for hire.</h2>
-            <p className="times-contact-name">
-              {entry.display_name}
-              {entry.role ? ` — ${entry.role}` : ''}
-            </p>
-            {entry.dream_role && (
-              <p className="times-contact-dream">
-                Seeking: {entry.dream_role}
-              </p>
-            )}
-
-            {jobs && jobs.listings.length > 0 && (
-              <section
-                className="times-jobs-classifieds"
-                aria-label="Open remote roles answering your WANTED ad"
-              >
-                <div className="times-jobs-kicker">
-                  SITUATIONS VACANT &middot; ANSWERING YOUR WANTED AD
+          <div
+            className="times-contact times-contact-paper-wrap"
+            role="region"
+            aria-label="Classified edition end page"
+          >
+            <article className="times-classified-sheet broadsheet-paper-surface">
+              <header className="times-classified-header">
+                <div className="times-classified-meta-row">
+                  <span>The Rozgar Times</span>
+                  <span>{editionBadge ?? 'Year-end edition'}</span>
                 </div>
-                <ul className="times-jobs-list">
-                  {jobs.listings.slice(0, 3).map((job) => (
-                    <li key={`${job.company}-${job.title}`} className="times-jobs-item">
-                      <a
-                        href={job.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="times-jobs-link"
-                      >
-                        <span className="times-jobs-title">{job.title}</span>
-                        <span className="times-jobs-meta">
-                          {job.company} &middot; {job.location} &rarr;
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <p className="times-jobs-source">
-                  Source: {jobs.source ?? 'Remote job board'}
-                  {jobs.cachedAt
-                    ? ` · Cached ${new Date(jobs.cachedAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}`
-                    : ''}
-                </p>
-              </section>
-            )}
+                <div className="times-classified-head-main">
+                  <div className="times-classified-title-block">
+                    <h2 className="times-classified-headline">
+                      Available for hire.
+                    </h2>
+                    <p className="times-classified-byline">
+                      <strong>{entry.display_name}</strong>
+                      {entry.role ? ` — ${entry.role}` : ''}
+                      {entry.dream_role ? ` · Seeking ${entry.dream_role}` : ''}
+                    </p>
+                    {archiveStanding && (
+                      <p className="times-classified-standing">
+                        {archiveStanding}
+                      </p>
+                    )}
+                  </div>
+                  <div className="times-wanted-stamp" aria-label="WANTED stamp">
+                    WANTED
+                  </div>
+                </div>
+              </header>
 
-            <div className="times-qr-block">
               <div
-                ref={qrRef}
-                className={`times-qr-box ${qrRendered ? '' : 'times-qr-empty'}`}
-                aria-label="QR code to this edition"
-              />
-              {!qrRendered && (
-                <p className="times-qr-fallback">{scanUrl}</p>
-              )}
-              <span className="times-qr-caption">
-                Scan to print your own edition
-              </span>
-            </div>
+                className={`times-classified-body ${
+                  jobs && jobs.listings.length > 0
+                    ? ''
+                    : 'times-classified-body-single'
+                }`}
+              >
+                {jobs && jobs.listings.length > 0 && (
+                  <section
+                    className="times-vacant-col"
+                    aria-label="Open remote roles answering your WANTED ad"
+                  >
+                    <h3 className="times-classified-kicker">
+                      Situations Vacant &middot; Answering Your Wanted Ad
+                    </h3>
+                    <ul className="times-vacant-list">
+                      {jobs.listings.slice(0, 3).map((job) => (
+                        <li
+                          key={`${job.company}-${job.title}`}
+                          className="times-vacant-item"
+                        >
+                          <div className="times-vacant-info">
+                            <span className="times-vacant-role">
+                              {job.title}
+                            </span>
+                            <span className="times-vacant-company">
+                              {job.company} &middot; {job.location}
+                            </span>
+                          </div>
+                          <a
+                            href={job.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="times-vacant-apply"
+                          >
+                            Apply
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="times-vacant-source">
+                      Source: {jobs.source ?? 'Remote job board'}
+                      {jobs.cachedAt
+                        ? ` · Cached ${new Date(jobs.cachedAt).toLocaleDateString(
+                            'en-US',
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            },
+                          )}`
+                        : ''}
+                    </p>
+                  </section>
+                )}
 
-            <div className="times-contact-actions">
-              <button
-                type="button"
-                className="times-btn times-btn-paper"
-                onClick={() => {
-                  unlockAudio()
-                  playButtonClick()
-                  onCopyLink?.()
-                }}
-              >
-                Copy link
-              </button>
-              <button
-                type="button"
-                className="times-btn"
-                disabled={isDownloading}
-                onClick={() => void handleDownloadFrontPage()}
-              >
-                {isDownloading ? 'Saving…' : 'Download image'}
-              </button>
-              <button
-                type="button"
-                className="times-btn"
-                onClick={handlePrint}
-              >
-                Print
-              </button>
-              {onMakeMine && (
-                <button
-                  type="button"
-                  className="times-btn"
-                  onClick={() => {
-                    unlockAudio()
-                    playButtonClick()
-                    onMakeMine()
-                  }}
+                <section
+                  className="times-share-col"
+                  aria-label="Share and print edition"
                 >
-                  Print yours
-                </button>
-              )}
-            </div>
+                  <h3 className="times-classified-kicker">
+                    Share This Edition
+                  </h3>
+                  <div className="times-share-qr-row">
+                    <div className="times-share-qr-frame">
+                      <div
+                        ref={qrRef}
+                        className={`times-share-qr-box ${
+                          qrRendered ? '' : 'times-qr-empty'
+                        }`}
+                        aria-label="QR code to this edition"
+                      />
+                      {!qrRendered && (
+                        <p className="times-share-qr-fallback">{scanUrl}</p>
+                      )}
+                    </div>
+                    <div className="times-share-actions-grid">
+                      <button
+                        type="button"
+                        className="broadsheet-notice-btn broadsheet-notice-btn-main times-share-btn"
+                        onClick={() => {
+                          unlockAudio()
+                          playButtonClick()
+                          onCopyLink?.()
+                        }}
+                      >
+                        Copy link
+                      </button>
+                      <button
+                        type="button"
+                        className="broadsheet-notice-btn times-share-btn"
+                        disabled={isDownloading}
+                        onClick={() => void handleDownloadFrontPage()}
+                      >
+                        {isDownloading ? 'Saving…' : 'Download'}
+                      </button>
+                      <button
+                        type="button"
+                        className="broadsheet-notice-btn times-share-btn"
+                        onClick={handlePrint}
+                      >
+                        Print
+                      </button>
+                      {onMakeMine && (
+                        <button
+                          type="button"
+                          className="broadsheet-notice-btn broadsheet-notice-btn-secondary times-share-btn"
+                          onClick={() => {
+                            unlockAudio()
+                            playButtonClick()
+                            onMakeMine()
+                          }}
+                        >
+                          Print yours
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </div>
 
-            <p className="times-contact-colophon">{colophonText}</p>
+              <footer className="times-classified-colophon">
+                <span>{colophonText}</span>
+              </footer>
+            </article>
           </div>
         )}
       </main>

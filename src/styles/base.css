@@ -7122,3 +7122,287 @@ body {
   pointer-events: none;
   z-index: 3;
 }
+
+/* ==========================================================================
+   End Screen — One Printed Classified Page on Newsprint
+   ========================================================================== */
+
+.times-contact-paper-wrap {
+  position: absolute;
+  inset: 0;
+  background: #0c0c0c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.5rem, 1.5vh, 1.1rem) clamp(0.5rem, 2vw, 1.5rem);
+  overflow-y: auto;
+  z-index: 6;
+}
+
+.times-classified-sheet {
+  width: 100%;
+  max-width: 980px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.55rem, 1.3vh, 1rem);
+  padding: clamp(0.75rem, 1.8vh, 1.35rem) clamp(0.9rem, 2.4vw, 1.85rem);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.times-classified-header {
+  border-bottom: 3px double #151515;
+  padding-bottom: clamp(0.45rem, 1.1vh, 0.75rem);
+}
+
+.times-classified-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.76rem;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  color: #151515;
+  border-bottom: 1px solid #151515;
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.45rem;
+}
+
+.times-classified-head-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.times-classified-title-block {
+  min-width: 0;
+  text-align: left;
+}
+
+.times-classified-headline {
+  margin: 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.5rem, 3.2vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #151515;
+}
+
+.times-classified-byline {
+  margin: 0.2rem 0 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(0.86rem, 1.25vw, 0.98rem);
+  color: #151515;
+}
+
+.times-classified-standing {
+  margin: 0.2rem 0 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: #151515;
+}
+
+.times-wanted-stamp {
+  flex-shrink: 0;
+  border: 3px double #c4161c;
+  color: #c4161c;
+  padding: 0.25rem 0.75rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(0.95rem, 1.5vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  transform: rotate(-7deg);
+  user-select: none;
+}
+
+.times-classified-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(0.9rem, 2vw, 1.6rem);
+  align-items: start;
+  text-align: left;
+}
+
+.times-classified-body-single {
+  grid-template-columns: 1fr;
+}
+
+.times-classified-kicker {
+  margin: 0 0 0.5rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  color: #151515;
+}
+
+.times-vacant-col {
+  border-right: 1px solid #151515;
+  padding-right: clamp(0.8rem, 1.8vw, 1.4rem);
+}
+
+.times-vacant-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.times-vacant-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid rgba(21, 21, 21, 0.35);
+}
+
+.times-vacant-item:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.times-vacant-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.times-vacant-role {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #151515;
+}
+
+.times-vacant-company {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  color: #151515;
+}
+
+.times-vacant-apply {
+  flex-shrink: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #151515;
+  color: #151515;
+  text-decoration: none;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.times-vacant-apply:hover {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.times-vacant-apply:focus-visible {
+  outline: 2px solid #151515;
+  outline-offset: 2px;
+}
+
+.times-vacant-source {
+  margin: 0.45rem 0 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.76rem;
+  font-style: italic;
+  color: #151515;
+}
+
+.times-share-qr-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.times-share-qr-frame {
+  flex-shrink: 0;
+  border: 1px solid #151515;
+  padding: 6px;
+  background: #e6e4df;
+}
+
+.times-share-qr-box {
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.times-share-qr-box img,
+.times-share-qr-box canvas {
+  display: block;
+  width: 92px !important;
+  height: 92px !important;
+}
+
+.times-share-qr-fallback {
+  margin: 0;
+  max-width: 160px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  word-break: break-all;
+  color: #151515;
+}
+
+.times-share-actions-grid {
+  flex: 1;
+  min-width: 170px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.times-share-btn {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  width: 100%;
+}
+
+.times-classified-colophon {
+  border-top: 1px solid #151515;
+  padding-top: 0.45rem;
+  text-align: center;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  color: #151515;
+}
+
+@media (max-width: 780px) {
+  .times-classified-body {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .times-vacant-col {
+    border-right: none;
+    padding-right: 0;
+    border-bottom: 1px solid #151515;
+    padding-bottom: 0.75rem;
+  }
+
+  .times-wanted-stamp {
+    transform: rotate(-4deg);
+    font-size: 0.88rem;
+  }
+}
