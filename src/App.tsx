@@ -67,6 +67,7 @@ export default function App() {
     },
   )
   const [isLoadingWrapped, setIsLoadingWrapped] = useState(false)
+  const [loadingPhase, setLoadingPhase] = useState(0)
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -183,50 +184,92 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
 
+  useEffect(() => {
+    if (!isLoadingWrapped) {
+      setLoadingPhase(0)
+      return
+    }
+    const id = window.setInterval(() => {
+      setLoadingPhase((p) => (p + 1) % 3)
+    }, 950)
+    return () => window.clearInterval(id)
+  }, [isLoadingWrapped])
+
   const fetchWrappedBySlug = useCallback(async (slug: string) => {
     setIsLoadingWrapped(true)
+    setLoadingPhase(0)
     setLoadError(null)
     setNotFoundSlug(null)
 
-    try {
-      const res = await fetch(
-        `/.netlify/functions/get-wrapped?slug=${encodeURIComponent(slug)}`,
-      )
-
-      if (res.status === 404) {
-        setActiveWrapped(null)
-        setNotFoundSlug(slug)
-        setIsLoadingWrapped(false)
-        return
-      }
-
-      const json = (await res.json()) as Partial<WrappedResponse> & {
-        error?: string
-      }
-
-      if (!res.ok || !json.slug || !json.entry || !json.narrative) {
-        setActiveWrapped(null)
-        setLoadError(
-          json.error || 'Could not load this Wrapped right now. Please try again.',
+    const attempt = async (): Promise<
+      | { status: 'ok'; data: WrappedResponse }
+      | { status: 'not_found' }
+      | { status: 'error'; message: string }
+    > => {
+      try {
+        const res = await fetch(
+          `/.netlify/functions/get-wrapped?slug=${encodeURIComponent(slug)}`,
         )
-        setIsLoadingWrapped(false)
-        return
-      }
 
-      setActiveWrapped({
-        slug: json.slug,
-        entry: json.entry,
-        narrative: json.narrative,
-        editionNumber: json.editionNumber ?? null,
-        archiveTotal: json.archiveTotal ?? null,
-        archivePercentile: json.archivePercentile ?? null,
-      })
-      setIsLoadingWrapped(false)
-    } catch {
-      setActiveWrapped(null)
-      setLoadError('Could not load this Wrapped right now. Please try again.')
-      setIsLoadingWrapped(false)
+        if (res.status === 404) {
+          return { status: 'not_found' }
+        }
+
+        const json = (await res.json()) as Partial<WrappedResponse> & {
+          error?: string
+        }
+
+        if (!res.ok || !json.slug || !json.entry || !json.narrative) {
+          return {
+            status: 'error',
+            message:
+              json.error ||
+              'The archive press did not answer after retrying. Please try again shortly.',
+          }
+        }
+
+        return {
+          status: 'ok',
+          data: {
+            slug: json.slug,
+            entry: json.entry,
+            narrative: json.narrative,
+            editionNumber: json.editionNumber ?? null,
+            archiveTotal: json.archiveTotal ?? null,
+            archivePercentile: json.archivePercentile ?? null,
+          },
+        }
+      } catch {
+        return {
+          status: 'error',
+          message:
+            'The archive press could not be reached after retrying. Check your connection and try again.',
+        }
+      }
     }
+
+    let outcome = await attempt()
+    // One quiet automatic retry before showing an honest failure state
+    if (outcome.status === 'error') {
+      setLoadingPhase(2)
+      await new Promise((r) => window.setTimeout(r, 850))
+      outcome = await attempt()
+    }
+
+    if (outcome.status === 'ok') {
+      setActiveWrapped(outcome.data)
+      setIsLoadingWrapped(false)
+      return
+    }
+    if (outcome.status === 'not_found') {
+      setActiveWrapped(null)
+      setNotFoundSlug(slug)
+      setIsLoadingWrapped(false)
+      return
+    }
+    setActiveWrapped(null)
+    setLoadError(outcome.message)
+    setIsLoadingWrapped(false)
   }, [])
 
   useEffect(() => {
@@ -582,16 +625,25 @@ export default function App() {
                     <div className="generating-top-bar" />
                   </div>
                   <span className="mono-label cinema-kicker">
-                    ROZGAR WRAPPED 2026
+                    THE ROZGAR TIMES · PRESS ROOM
                   </span>
                   <h1 className="status-display-title status-display-bebas">
-                    Unwrapping your year
+                    {
+                      [
+                        'Unwrapping your edition',
+                        'Setting type',
+                        'Pressing pages',
+                      ][loadingPhase]
+                    }
                     <span className="loading-dots" aria-hidden="true">
                       <span>.</span>
                       <span>.</span>
                       <span>.</span>
                     </span>
                   </h1>
+                  <p className="status-copy">
+                    Pulling your archived broadsheet from Netlify Database.
+                  </p>
                 </>
               ) : notFoundSlug ? (
                 <>
@@ -625,13 +677,14 @@ export default function App() {
               ) : (
                 <>
                   <span className="mono-label cinema-kicker">
-                    THE ROZGAR TIMES · 2026
+                    THE ROZGAR TIMES · ARCHIVE DESK
                   </span>
                   <h1 className="status-display-title">
-                    Couldn&rsquo;t load this edition.
+                    Press desk unreachable.
                   </h1>
                   <p className="status-copy">
-                    {loadError || 'Please try again in a moment.'}
+                    {loadError ||
+                      'We retried once and the archive press did not answer.'}
                   </p>
                   <div className="frontpage-cta-row status-actions">
                     <button
