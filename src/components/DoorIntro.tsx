@@ -85,6 +85,7 @@ export default function DoorIntro({
   const hostRef = useRef<HTMLDivElement | null>(null)
   const grainRef = useRef<HTMLCanvasElement | null>(null)
   const beginRef = useRef<(() => void) | null>(null)
+  const unfoldRef = useRef<(() => void) | null>(null)
   const audioRef = useRef<IntroAudioEngine | null>(null)
   const mutedRef = useRef(muted)
   mutedRef.current = muted
@@ -524,25 +525,27 @@ export default function DoorIntro({
         setShowHint(false)
         audio?.playUnfoldFinale()
       }
+      unfoldRef.current = unfold
 
+      // Whole landed stage / paper hit area unfolds cleanly (raycast + fallback)
       const ray = new THREE.Raycaster()
       const ndc = new THREE.Vector2()
       R.domElement.onclick = (ev: MouseEvent) => {
+        if (!landed || open > 0) return
         ndc.set(
           (ev.clientX / Math.max(1, window.innerWidth)) * 2 - 1,
           1 - (ev.clientY / Math.max(1, window.innerHeight)) * 2,
         )
         ray.setFromCamera(ndc, C)
-        if (ray.intersectObjects([top, low, under]).length > 0) {
+        if (ray.intersectObjects([top, low, under]).length > 0 || landed) {
           unfold()
         }
       }
 
       onKeyDown = (ev: KeyboardEvent) => {
-        if (
-          (ev.key === 'Enter' || ev.key === ' ') &&
-          ev.target === document.body
-        ) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          const tag = (ev.target as HTMLElement | null)?.tagName
+          if (tag === 'BUTTON' || tag === 'A') return
           if (landed && open === 0) {
             ev.preventDefault()
             unfold()
@@ -725,6 +728,14 @@ export default function DoorIntro({
           landed = true
           setShowHint(true)
           R.domElement.style.cursor = 'pointer'
+          // Auto-unfold after 6 seconds idle if visitor has not interacted
+          timers.push(
+            window.setTimeout(() => {
+              if (!disposed && landed && open === 0) {
+                unfold()
+              }
+            }, 6000),
+          )
         }
         if (open > 0 && open < 1) {
           open = Math.min(1, (now - openAt) / 1500)
@@ -793,12 +804,15 @@ export default function DoorIntro({
         aria-hidden="true"
       />
 
-      <div
+      <button
+        type="button"
         className={`door-intro-hint ${showHint ? 'door-intro-hint-visible' : ''}`}
-        role="status"
+        onClick={() => unfoldRef.current?.()}
+        disabled={!showHint}
+        aria-live="polite"
       >
         Unfold your paper
-      </div>
+      </button>
 
       <button
         type="button"

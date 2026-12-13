@@ -8362,3 +8362,30 @@ body {
   line-height: 1.45;
   color: #151515;
 }
+
+.door-intro-hint {
+  background: rgba(12, 12, 12, 0.72);
+  border: 1px solid rgba(230, 228, 223, 0.55);
+  width: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0.45rem 1.25rem;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.door-intro-hint-visible {
+  pointer-events: auto;
+}
+
+.door-intro-hint:hover {
+  background: #e6e4df;
+  color: #151515;
+}
+
+.door-intro-hint:focus-visible {
+  outline: 2px solid #e6e4df;
+  outline-offset: 3px;
+}
