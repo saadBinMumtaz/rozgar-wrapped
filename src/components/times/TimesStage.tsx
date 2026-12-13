@@ -11,7 +11,6 @@ import NewspaperPage from './NewspaperPage'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 
-const TOTAL_SCENES = 9
 const SCENE_TILTS = [0, -1.4, 1.2, -1, 1.4, -0.8, 0.6, 0, 0] as const
 
 export interface TimesStageProps {
@@ -62,6 +61,11 @@ export default function TimesStage({
     () => buildModel(entry, narrative, slug, { editionNumber, usedFallback }),
     [entry, narrative, slug, editionNumber, usedFallback],
   )
+  const activeScenes = useMemo(
+    () => (model.monthly ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 5, 6, 7, 8]),
+    [model.monthly],
+  )
+  const totalScenes = activeScenes.length
   const editionBadge =
     slug === 'demo'
       ? 'Sample edition'
@@ -548,19 +552,21 @@ export default function TimesStage({
   )
 
   const runScene = useCallback(
-    async (targetIndex: number): Promise<boolean> => {
+    async (targetPos: number): Promise<boolean> => {
       const id = ++runRef.current
-      const prevScene = sceneRef.current
-      const normalized = ((targetIndex % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES
-      sceneRef.current = normalized
-      setSceneIndex(normalized)
+      const prevPos = sceneRef.current
+      const normalizedPos =
+        ((targetPos % totalScenes) + totalScenes) % totalScenes
+      const normalized = activeScenes[normalizedPos] ?? 0
+      sceneRef.current = normalizedPos
+      setSceneIndex(normalizedPos)
 
       planeAnimRef.current?.cancel()
       planeAnimRef.current = null
       setShowContact(false)
 
       // Stepping backwards or restarting rewinds stamp and previous ink cleanly
-      if (normalized <= prevScene || normalized === 0) {
+      if (normalizedPos <= prevPos || normalizedPos === 0) {
         inkRef.current?.replaceChildren()
       }
 
@@ -568,11 +574,12 @@ export default function TimesStage({
       setPen(1500, camRef.current[1] - 300, 0)
 
       if (normalized === 0) {
-        camRef.current = model.photo ? [600, -275, 520] : [600, 140, 480]
+        // Open immediately on the full masthead + headline (no slow crop delay)
+        camRef.current = [600, 310, 1260]
         applyView()
         if (svgRef.current) svgRef.current.style.transform = 'none'
-        if (!isReducedMotion()) {
-          if (!(await tween(700, () => {}, id))) return false
+        if (isReducedMotion()) {
+          return true
         }
         return fly(
           600,
@@ -580,7 +587,7 @@ export default function TimesStage({
           PAGE_W + 80,
           model.pageHeight + 80,
           id,
-          2200,
+          1200,
           0,
         )
       }
@@ -718,6 +725,7 @@ export default function TimesStage({
       return id === runRef.current
     },
     [
+      activeScenes,
       annotateMonth,
       applyView,
       drawStroke,
@@ -726,6 +734,7 @@ export default function TimesStage({
       model,
       setPen,
       slamStamp,
+      totalScenes,
       tween,
       writeHand,
     ],
@@ -743,6 +752,20 @@ export default function TimesStage({
     void runScene(sceneRef.current - 1)
   }, [runScene, stopAutoPlay])
 
+  const handleSkip = useCallback(() => {
+    unlockAudio()
+    playButtonClick()
+    runRef.current++
+    stopAutoPlay()
+    planeAnimRef.current?.cancel()
+    planeAnimRef.current = null
+    setPen(0, 0, 0)
+    const lastPos = totalScenes - 1
+    sceneRef.current = lastPos
+    setSceneIndex(lastPos)
+    setShowContact(true)
+  }, [setPen, stopAutoPlay, totalScenes])
+
   const handleTogglePlay = useCallback(async () => {
     unlockAudio()
     if (playingRef.current) {
@@ -752,18 +775,40 @@ export default function TimesStage({
     }
     playingRef.current = true
     setIsPlaying(true)
-    const startFrom = sceneRef.current >= TOTAL_SCENES - 1 ? 0 : sceneRef.current
-    for (let idx = startFrom; playingRef.current && idx < TOTAL_SCENES; idx++) {
+    const startFrom = sceneRef.current >= totalScenes - 1 ? 0 : sceneRef.current
+    for (let idx = startFrom; playingRef.current && idx < totalScenes; idx++) {
       const completed = await runScene(idx)
       if (!completed || !playingRef.current) return
-      if (idx < TOTAL_SCENES - 1) {
+      if (idx < totalScenes - 1) {
         const pauseId = runRef.current
         const ok = await tween(1100, () => {}, pauseId)
         if (!ok || !playingRef.current) return
       }
     }
     stopAutoPlay()
-  }, [runScene, stopAutoPlay, tween])
+  }, [runScene, stopAutoPlay, totalScenes, tween])
+
+  const handleReplay = useCallback(async () => {
+    unlockAudio()
+    playButtonClick()
+    runRef.current++
+    planeAnimRef.current?.cancel()
+    planeAnimRef.current = null
+    setShowContact(false)
+    inkRef.current?.replaceChildren()
+    playingRef.current = true
+    setIsPlaying(true)
+    for (let idx = 0; playingRef.current && idx < totalScenes; idx++) {
+      const completed = await runScene(idx)
+      if (!completed || !playingRef.current) return
+      if (idx < totalScenes - 1) {
+        const pauseId = runRef.current
+        const ok = await tween(1100, () => {}, pauseId)
+        if (!ok || !playingRef.current) return
+      }
+    }
+    stopAutoPlay()
+  }, [runScene, stopAutoPlay, totalScenes, tween])
 
   const handleSvgClick = useCallback(
     (event: React.MouseEvent<SVGSVGElement>) => {
@@ -1093,11 +1138,31 @@ export default function TimesStage({
         >
           {isPlaying ? 'Pause' : 'Play'}
         </button>
+        {!showContact ? (
+          <button type="button" className="times-btn" onClick={handleSkip}>
+            Skip
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="times-btn"
+            onClick={() => void handleReplay()}
+          >
+            Replay
+          </button>
+        )}
         <span className="times-scene-count" aria-live="polite">
-          {sceneIndex + 1} / {TOTAL_SCENES}
+          {sceneIndex + 1} / {totalScenes}
         </span>
         {!showContact && (
           <>
+            <button
+              type="button"
+              className="times-btn"
+              onClick={() => void handleReplay()}
+            >
+              Replay
+            </button>
             <button
               type="button"
               className="times-btn"

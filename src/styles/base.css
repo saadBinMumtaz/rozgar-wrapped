@@ -4467,19 +4467,8 @@ body {
 
 /* Step 1: The Rozgar Times interactive front sheet */
 .times-sheet-unfold {
-  animation: times-unfold 0.7s ease-out both;
-  transform-origin: top center;
-}
-
-@keyframes times-unfold {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scaleY(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scaleY(1);
-  }
+  opacity: 1;
+  transform: none;
 }
 
 .times-front-header {
@@ -4527,27 +4516,17 @@ body {
 }
 
 .times-masthead-wrap {
-  overflow: hidden;
+  overflow: visible;
   padding: var(--space-2) 0;
 }
 
 .times-masthead-title {
   font-family: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
   font-size: clamp(2.5rem, 9.2vw, 6.25rem);
-  line-height: 1.02;
+  line-height: 1.04;
   color: #151515;
-  animation: masthead-press 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes masthead-press {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(8px);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    transform: translateY(0);
-  }
+  opacity: 1;
+  clip-path: none;
 }
 
 .times-double-rule {
