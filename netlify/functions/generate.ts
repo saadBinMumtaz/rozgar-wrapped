@@ -388,6 +388,8 @@ export default async function handler(req: Request): Promise<Response> {
         }
 
         let editionNumber: number | null = null
+        let archiveTotal: number | null = null
+        let archivePercentile: number | null = null
         const saved = rows[0] as
           | { id?: string; created_at?: string }
           | undefined
@@ -411,6 +413,31 @@ export default async function handler(req: Request): Promise<Response> {
           } catch {
             editionNumber = null
           }
+
+          try {
+            const cohortRows = await sql`
+              SELECT
+                COUNT(*)::int AS archive_total,
+                COUNT(*) FILTER (WHERE applications < ${input.applications})::int AS less_count
+              FROM wrapped_entries
+              WHERE is_public = true
+                AND slug IS DISTINCT FROM 'demo'
+            `
+            const cohort = cohortRows[0] as
+              | { archive_total?: number; less_count?: number }
+              | undefined
+            const total = Number(cohort?.archive_total ?? 0)
+            const less = Number(cohort?.less_count ?? 0)
+            if (total > 0) {
+              archiveTotal = total
+              if (total >= 10) {
+                archivePercentile = Math.round((less / total) * 100)
+              }
+            }
+          } catch {
+            archiveTotal = null
+            archivePercentile = null
+          }
         }
 
         emit({
@@ -429,6 +456,8 @@ export default async function handler(req: Request): Promise<Response> {
           narrative,
           usedFallback,
           editionNumber,
+          archiveTotal,
+          archivePercentile,
         })
       } catch {
         emit({

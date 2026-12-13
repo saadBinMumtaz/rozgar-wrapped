@@ -6050,3 +6050,23 @@ body {
   border-top: 1px solid rgba(230, 228, 223, 0.2);
   padding-top: 0.35rem;
 }
+
+/* ==========================================================================
+   Archive cohort standing / percentile
+   ========================================================================== */
+
+.times-contact-standing {
+  margin: 0 auto 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: rgba(230, 228, 223, 0.85);
+}
+
+.scan-choice-standing {
+  margin: 0.35rem auto 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  color: rgba(21, 21, 21, 0.78);
+}

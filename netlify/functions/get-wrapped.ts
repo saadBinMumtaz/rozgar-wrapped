@@ -49,6 +49,9 @@ export default async function handler(req: Request): Promise<Response> {
         : entry.narrative
 
     let editionNumber: number | null = null
+    let archiveTotal: number | null = null
+    let archivePercentile: number | null = null
+
     if (entry.slug !== 'demo' && entry.created_at && entry.id) {
       try {
         const serialRows = await sql`
@@ -68,6 +71,32 @@ export default async function handler(req: Request): Promise<Response> {
       } catch {
         editionNumber = null
       }
+
+      try {
+        const apps = Number(entry.applications ?? 0)
+        const cohortRows = await sql`
+          SELECT
+            COUNT(*)::int AS archive_total,
+            COUNT(*) FILTER (WHERE applications < ${apps})::int AS less_count
+          FROM wrapped_entries
+          WHERE is_public = true
+            AND slug IS DISTINCT FROM 'demo'
+        `
+        const cohort = cohortRows[0] as
+          | { archive_total?: number; less_count?: number }
+          | undefined
+        const total = Number(cohort?.archive_total ?? 0)
+        const less = Number(cohort?.less_count ?? 0)
+        if (total > 0) {
+          archiveTotal = total
+          if (total >= 10) {
+            archivePercentile = Math.round((less / total) * 100)
+          }
+        }
+      } catch {
+        archiveTotal = null
+        archivePercentile = null
+      }
     }
 
     return Response.json(
@@ -76,6 +105,8 @@ export default async function handler(req: Request): Promise<Response> {
         entry: { ...entry, narrative },
         narrative,
         editionNumber,
+        archiveTotal,
+        archivePercentile,
       },
       { status: 200 },
     )

@@ -22,6 +22,8 @@ export interface TimesStageProps {
   narrative: WrappedNarrative
   slug: string
   editionNumber?: number | null
+  archiveTotal?: number | null
+  archivePercentile?: number | null
   usedFallback?: boolean
   muted: boolean
   onToggleMute: () => void
@@ -52,6 +54,8 @@ export default function TimesStage({
   narrative,
   slug,
   editionNumber = null,
+  archiveTotal = null,
+  archivePercentile = null,
   usedFallback = false,
   muted,
   onToggleMute,
@@ -76,6 +80,16 @@ export default function TimesStage({
       : editionNumber
         ? `Edition No. ${editionNumber}`
         : null
+  const archiveStanding =
+    slug === 'demo'
+      ? null
+      : archiveTotal !== null &&
+          archiveTotal >= 10 &&
+          archivePercentile !== null
+        ? `More applications than ${archivePercentile}% of editions in the archive.`
+        : editionNumber && archiveTotal && archiveTotal > 0
+          ? `Edition No. ${editionNumber} of ${archiveTotal} in the archive so far.`
+          : null
   const colophonText = usedFallback
     ? 'House style copy applied. Archived in Netlify Database.'
     : 'Persona and letter generated via Netlify AI Gateway. Archived in Netlify Database.'
@@ -1074,6 +1088,9 @@ export default function TimesStage({
           <div className="times-contact" role="region" aria-label="Contact and share">
             {editionBadge && (
               <p className="times-contact-serial">{editionBadge}</p>
+            )}
+            {archiveStanding && (
+              <p className="times-contact-standing">{archiveStanding}</p>
             )}
             <h2 className="times-contact-hand">Available for hire.</h2>
             <p className="times-contact-name">

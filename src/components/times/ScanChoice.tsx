@@ -11,6 +11,8 @@ interface ScanChoiceProps {
   narrative: WrappedNarrative
   slug: string
   editionNumber?: number | null
+  archiveTotal?: number | null
+  archivePercentile?: number | null
   muted: boolean
   onToggleMute: () => void
   onReadEdition: () => void
@@ -23,6 +25,8 @@ export default function ScanChoice({
   narrative,
   slug,
   editionNumber = null,
+  archiveTotal = null,
+  archivePercentile = null,
   muted,
   onToggleMute,
   onReadEdition,
@@ -39,6 +43,16 @@ export default function ScanChoice({
       : editionNumber
         ? `Edition No. ${editionNumber}`
         : 'Year-end edition'
+  const archiveStanding =
+    slug === 'demo'
+      ? null
+      : archiveTotal !== null &&
+          archiveTotal >= 10 &&
+          archivePercentile !== null
+        ? `More applications than ${archivePercentile}% of editions in the archive.`
+        : editionNumber && archiveTotal && archiveTotal > 0
+          ? `Edition No. ${editionNumber} of ${archiveTotal} in the archive so far.`
+          : null
   const hiddenSvgRef = useRef<SVGSVGElement | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
 
@@ -103,6 +117,9 @@ export default function ScanChoice({
             {entry.offers.toLocaleString()}{' '}
             {pluralLabel(entry.offers, 'offer', 'offers')}
           </p>
+          {archiveStanding && (
+            <p className="scan-choice-standing">{archiveStanding}</p>
+          )}
 
           <div className="scan-choice-actions">
             <button
