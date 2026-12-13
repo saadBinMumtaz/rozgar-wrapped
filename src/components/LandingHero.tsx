@@ -132,7 +132,9 @@ function TallyMarksSvg({ count }: { count: number }) {
 
 interface LandingHeroProps {
   stats: WrappedStats | null
+  statsStatus?: 'loading' | 'ready' | 'error'
   gallery: GalleryItem[]
+  galleryStatus?: 'loading' | 'ready' | 'error'
   muted: boolean
   onToggleMute: () => void
   onStartCreate: () => void
@@ -142,7 +144,9 @@ interface LandingHeroProps {
 
 export default function LandingHero({
   stats,
+  statsStatus = 'ready',
   gallery,
+  galleryStatus = 'ready',
   muted,
   onToggleMute,
   onStartCreate,
@@ -287,7 +291,7 @@ export default function LandingHero({
 
           {/* Printed notice: How The Rozgar Times is printed + live archive figures */}
           <section
-            className={`times-how-band ${hasLiveFigures ? '' : 'times-how-band-single'}`}
+            className="times-how-band"
             aria-label="How The Rozgar Times is printed"
           >
             <div className="times-how-notice">
@@ -318,12 +322,22 @@ export default function LandingHero({
               </ol>
             </div>
 
-            {hasLiveFigures && (
-              <aside
-                className="times-archive-figures"
-                aria-label="Live archive figures"
-              >
-                <div className="times-section-kicker">LIVE ARCHIVE LEDGER</div>
+            <aside
+              className="times-archive-figures"
+              aria-label="Live archive figures"
+              aria-live="polite"
+            >
+              <div className="times-section-kicker">LIVE ARCHIVE LEDGER</div>
+              {statsStatus === 'loading' ? (
+                <p className="times-archive-status">
+                  Reading the press ledger from Netlify Database…
+                </p>
+              ) : statsStatus === 'error' ? (
+                <p className="times-archive-status">
+                  Archive ledger unavailable right now. The sample edition still
+                  opens above.
+                </p>
+              ) : hasLiveFigures ? (
                 <div className="times-archive-grid">
                   {editionsPrinted > 0 && (
                     <div className="times-archive-stat">
@@ -354,11 +368,18 @@ export default function LandingHero({
                     </div>
                   )}
                 </div>
-                <p className="times-archive-footnote">
-                  Read live from Netlify Database.
+              ) : (
+                <p className="times-archive-status">
+                  No reader editions archived yet. Print yours to open the 2026
+                  ledger.
                 </p>
-              </aside>
-            )}
+              )}
+              <p className="times-archive-footnote">
+                {statsStatus === 'error'
+                  ? 'Netlify Database offline in this session.'
+                  : 'Read live from Netlify Database.'}
+              </p>
+            </aside>
           </section>
 
           {/* Three editorial columns with hairline dividers */}
@@ -561,86 +582,110 @@ export default function LandingHero({
           </section>
 
           {/* Fresh off the press gallery columns */}
-          {gallery.length > 0 && (
-            <>
-              <div className="times-double-rule" aria-hidden="true" />
-              <section
-                className="times-gallery-block"
-                aria-label="Fresh off the press editions"
-              >
-                <div className="times-section-bar">
-                  <h2 className="times-gallery-heading">Fresh off the press</h2>
-                  <span className="times-dateline-mid">
-                    Recent reader editions
-                  </span>
-                </div>
+          <div className="times-double-rule" aria-hidden="true" />
+          <section
+            className="times-gallery-block"
+            aria-label="Fresh off the press editions"
+            aria-live="polite"
+          >
+            <div className="times-section-bar">
+              <h2 className="times-gallery-heading">Fresh off the press</h2>
+              <span className="times-dateline-mid">Recent reader editions</span>
+            </div>
 
-                <div className="times-edition-cols">
-                  {gallery.map((item) => (
-                    <a
-                      key={item.slug}
-                      href={`/w/${item.slug}`}
-                      className="times-edition-item"
-                      onClick={(event) => {
-                        event.preventDefault()
-                        onOpenWrapped(item.slug)
-                      }}
-                    >
-                      <span className="times-edition-byline">
-                        {getFirstName(item.display_name)}
-                        {item.role ? ` — ${item.role}` : ''}
-                      </span>
-                      <h3 className="times-edition-persona">{item.persona}</h3>
-                      <div className="times-edition-ledger">
-                        <div>
-                          <strong>{item.applications.toLocaleString()}</strong>
-                          <span className="mono-label">
-                            {pluralLabel(
-                              item.applications,
-                              'APPLICATION',
-                              'APPLICATIONS',
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          <strong>{item.interviews.toLocaleString()}</strong>
-                          <span className="mono-label">
-                            {pluralLabel(
-                              item.interviews,
-                              'INTERVIEW',
-                              'INTERVIEWS',
-                            )}
-                          </span>
-                        </div>
+            {galleryStatus === 'loading' ? (
+              <div className="times-archive-notice-box">
+                <p className="times-archive-status">
+                  Fetching recent editions from the archive…
+                </p>
+              </div>
+            ) : galleryStatus === 'error' ? (
+              <div className="times-archive-notice-box">
+                <p className="times-archive-status">
+                  Recent editions could not be loaded right now. Read the sample
+                  edition above or print yours.
+                </p>
+              </div>
+            ) : gallery.length === 0 ? (
+              <div className="times-archive-notice-box">
+                <p className="times-archive-status">
+                  No reader editions in the archive yet. Be the first to go to
+                  press.
+                </p>
+                <button
+                  type="button"
+                  className="times-sheet-btn times-sheet-btn-compact"
+                  onClick={onStartCreate}
+                >
+                  Print yours
+                </button>
+              </div>
+            ) : (
+              <div className="times-edition-cols">
+                {gallery.map((item) => (
+                  <a
+                    key={item.slug}
+                    href={`/w/${item.slug}`}
+                    className="times-edition-item"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      onOpenWrapped(item.slug)
+                    }}
+                  >
+                    <span className="times-edition-byline">
+                      {getFirstName(item.display_name)}
+                      {item.role ? ` — ${item.role}` : ''}
+                    </span>
+                    <h3 className="times-edition-persona">{item.persona}</h3>
+                    <div className="times-edition-ledger">
+                      <div>
+                        <strong>{item.applications.toLocaleString()}</strong>
+                        <span className="mono-label">
+                          {pluralLabel(
+                            item.applications,
+                            'APPLICATION',
+                            'APPLICATIONS',
+                          )}
+                        </span>
                       </div>
-                      <span className="times-edition-read">Read edition →</span>
-                    </a>
-                  ))}
+                      <div>
+                        <strong>{item.interviews.toLocaleString()}</strong>
+                        <span className="mono-label">
+                          {pluralLabel(
+                            item.interviews,
+                            'INTERVIEW',
+                            'INTERVIEWS',
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="times-edition-read">Read edition →</span>
+                  </a>
+                ))}
 
-                  {gallery.length < 6 && (
-                    <a
-                      href="/create"
-                      className="times-edition-item times-edition-invite"
-                      onClick={(event) => {
-                        event.preventDefault()
-                        onStartCreate()
-                      }}
-                    >
-                      <span className="times-edition-byline">OPEN COLUMN</span>
-                      <h3 className="times-edition-persona">
-                        Your year belongs in print.
-                      </h3>
-                      <p className="times-edition-stats">
-                        Speak or type your 2026 numbers in sixty seconds and
-                        join the archive.
-                      </p>
-                      <span className="times-edition-read">Print my year →</span>
-                    </a>
-                  )}
-                </div>
-              </section>
-            </>
-          )}
+                {gallery.length < 6 && (
+                  <a
+                    href="/create"
+                    className="times-edition-item times-edition-invite"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      onStartCreate()
+                    }}
+                  >
+                    <span className="times-edition-byline">OPEN COLUMN</span>
+                    <h3 className="times-edition-persona">
+                      Your year belongs in print.
+                    </h3>
+                    <p className="times-edition-stats">
+                      Speak or type your 2026 numbers in sixty seconds and join
+                      the archive.
+                    </p>
+                    <span className="times-edition-read">Print yours →</span>
+                  </a>
+                )}
+              </div>
+            )}
+          </section>
 
           {/* Wanted dashed box with scroll-triggered handwritten reveal */}
           <section

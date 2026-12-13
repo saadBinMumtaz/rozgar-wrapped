@@ -84,7 +84,13 @@ export default function App() {
   }, [])
 
   const [gallery, setGallery] = useState<GalleryItem[]>([])
+  const [galleryStatus, setGalleryStatus] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading')
   const [stats, setStats] = useState<WrappedStats | null>(null)
+  const [statsStatus, setStatsStatus] = useState<'loading' | 'ready' | 'error'>(
+    'loading',
+  )
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -109,35 +115,60 @@ export default function App() {
     let cancelled = false
 
     async function loadCommunityData() {
-      try {
-        const [galleryRes, statsRes] = await Promise.all([
-          fetch('/.netlify/functions/gallery'),
-          fetch('/.netlify/functions/stats'),
-        ])
+      setGalleryStatus('loading')
+      setStatsStatus('loading')
 
-        if (!cancelled && galleryRes.ok) {
-          const data = (await galleryRes.json()) as { entries?: GalleryItem[] }
+      const [galleryOutcome, statsOutcome] = await Promise.allSettled([
+        fetch('/.netlify/functions/gallery'),
+        fetch('/.netlify/functions/stats'),
+      ])
+
+      if (cancelled) return
+
+      if (
+        galleryOutcome.status === 'fulfilled' &&
+        galleryOutcome.value.ok
+      ) {
+        try {
+          const data = (await galleryOutcome.value.json()) as {
+            entries?: GalleryItem[]
+          }
           if (Array.isArray(data.entries)) {
             setGallery(data.entries)
+            setGalleryStatus('ready')
+          } else {
+            setGalleryStatus('error')
           }
+        } catch {
+          setGalleryStatus('error')
         }
+      } else {
+        setGalleryStatus('error')
+      }
 
-        if (!cancelled && statsRes.ok) {
-          const data = (await statsRes.json()) as Partial<WrappedStats>
+      if (statsOutcome.status === 'fulfilled' && statsOutcome.value.ok) {
+        try {
+          const data = (await statsOutcome.value.json()) as Partial<WrappedStats>
           if (typeof data.total === 'number') {
             setStats({
               total: data.total,
+              totalApplications: Number(data.totalApplications ?? 0),
               avgApplications: Number(data.avgApplications ?? 0),
               avgInterviews: Number(data.avgInterviews ?? 0),
             })
+            setStatsStatus('ready')
+          } else {
+            setStatsStatus('error')
           }
+        } catch {
+          setStatsStatus('error')
         }
-      } catch {
-        // Hide gallery and stats gracefully on error
+      } else {
+        setStatsStatus('error')
       }
     }
 
-    loadCommunityData()
+    void loadCommunityData()
     return () => {
       cancelled = true
     }
@@ -470,7 +501,9 @@ export default function App() {
         <main className="landing-full">
           <LandingHero
             stats={stats}
+            statsStatus={statsStatus}
             gallery={gallery}
+            galleryStatus={galleryStatus}
             muted={muted}
             onToggleMute={handleToggleMute}
             onStartCreate={() => {

@@ -6070,3 +6070,27 @@ body {
   letter-spacing: 0.04em;
   color: rgba(21, 21, 21, 0.78);
 }
+
+/* ==========================================================================
+   Honest archive loading / empty / error notices
+   ========================================================================== */
+
+.times-archive-status {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.times-archive-notice-box {
+  border: 1px dashed rgba(21, 21, 21, 0.45);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: rgba(21, 21, 21, 0.025);
+}
