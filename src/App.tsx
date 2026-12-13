@@ -254,6 +254,7 @@ export default function App() {
           entry?: WrappedResponse['entry']
           narrative?: WrappedResponse['narrative']
           usedFallback?: boolean
+          editionNumber?: number | null
           error?: string
         }
 
@@ -273,6 +274,7 @@ export default function App() {
             entry: evt.entry,
             narrative: evt.narrative,
             usedFallback: Boolean(evt.usedFallback),
+            editionNumber: evt.editionNumber ?? null,
           }
         } else if (evt.type === 'error') {
           streamError =
@@ -283,6 +285,7 @@ export default function App() {
             entry: evt.entry,
             narrative: evt.narrative,
             usedFallback: Boolean(evt.usedFallback),
+            editionNumber: evt.editionNumber ?? null,
           }
         }
       }
@@ -377,6 +380,7 @@ export default function App() {
             entry={activeWrapped.entry}
             narrative={activeWrapped.narrative}
             slug={activeWrapped.slug}
+            editionNumber={activeWrapped.editionNumber ?? null}
             muted={muted}
             onToggleMute={handleToggleMute}
             onReadEdition={() =>
@@ -405,6 +409,8 @@ export default function App() {
           entry={activeWrapped.entry}
           narrative={activeWrapped.narrative}
           slug={activeWrapped.slug}
+          editionNumber={activeWrapped.editionNumber ?? null}
+          usedFallback={Boolean(activeWrapped.usedFallback)}
           initialScene={
             route.kind === 'wrapped' ? (route.initialScene ?? 0) : 0
           }

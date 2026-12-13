@@ -5780,3 +5780,57 @@ body {
   font-size: 0.65rem;
   color: rgba(21, 21, 21, 0.72);
 }
+
+/* ==========================================================================
+   Edition serial badge & press colophon
+   ========================================================================== */
+
+.times-brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.times-edition-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(230, 228, 223, 0.78);
+  border: 1px solid rgba(230, 228, 223, 0.35);
+  padding: 0.18rem 0.48rem;
+}
+
+.times-contact-serial {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(230, 228, 223, 0.78);
+}
+
+.times-contact-colophon {
+  margin: 1rem auto 0;
+  max-width: 52ch;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: rgba(230, 228, 223, 0.68);
+  border-top: 1px solid rgba(230, 228, 223, 0.24);
+  padding-top: 0.65rem;
+}
+
+.scan-choice-colophon {
+  margin: 1.25rem auto 0;
+  max-width: 48ch;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  color: rgba(21, 21, 21, 0.72);
+  border-top: 1px solid rgba(21, 21, 21, 0.24);
+  padding-top: 0.65rem;
+}

@@ -387,11 +387,39 @@ export default async function handler(req: Request): Promise<Response> {
           is_public: true,
         }
 
+        let editionNumber: number | null = null
+        const saved = rows[0] as
+          | { id?: string; created_at?: string }
+          | undefined
+        if (saved?.id && saved?.created_at) {
+          try {
+            const serialRows = await sql`
+              SELECT COUNT(*)::int AS edition_number
+              FROM wrapped_entries
+              WHERE slug IS DISTINCT FROM 'demo'
+                AND (
+                  created_at < ${saved.created_at}
+                  OR (created_at = ${saved.created_at} AND id <= ${saved.id})
+                )
+            `
+            const raw = (
+              serialRows[0] as { edition_number?: number } | undefined
+            )?.edition_number
+            if (typeof raw === 'number' && raw > 0) {
+              editionNumber = raw
+            }
+          } catch {
+            editionNumber = null
+          }
+        }
+
         emit({
           type: 'stage',
           stage: 'done',
           label: 'Off the press',
-          detail: 'Share link ready',
+          detail: editionNumber
+            ? `Edition No. ${editionNumber} ready`
+            : 'Share link ready',
         })
 
         emit({
@@ -400,6 +428,7 @@ export default async function handler(req: Request): Promise<Response> {
           entry,
           narrative,
           usedFallback,
+          editionNumber,
         })
       } catch {
         emit({

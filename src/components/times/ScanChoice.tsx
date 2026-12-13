@@ -10,6 +10,7 @@ interface ScanChoiceProps {
   entry: WrappedEntry
   narrative: WrappedNarrative
   slug: string
+  editionNumber?: number | null
   muted: boolean
   onToggleMute: () => void
   onReadEdition: () => void
@@ -21,6 +22,7 @@ export default function ScanChoice({
   entry,
   narrative,
   slug,
+  editionNumber = null,
   muted,
   onToggleMute,
   onReadEdition,
@@ -28,9 +30,15 @@ export default function ScanChoice({
   onToast,
 }: ScanChoiceProps) {
   const model = useMemo(
-    () => buildModel(entry, narrative, slug),
-    [entry, narrative, slug],
+    () => buildModel(entry, narrative, slug, { editionNumber }),
+    [entry, narrative, slug, editionNumber],
   )
+  const editionBadge =
+    slug === 'demo'
+      ? 'Sample edition'
+      : editionNumber
+        ? `Edition No. ${editionNumber}`
+        : 'Year-end edition'
   const hiddenSvgRef = useRef<SVGSVGElement | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
 
@@ -67,7 +75,7 @@ export default function ScanChoice({
       <article className="scan-choice-sheet">
         <header className="times-front-header">
           <div className="times-dateline-bar">
-            <span>Lahore, December 2026</span>
+            <span>Lahore, December 2026 &middot; {editionBadge}</span>
             <button
               type="button"
               className="times-square-control"
@@ -117,7 +125,7 @@ export default function ScanChoice({
                 onPrintOwn()
               }}
             >
-              Print your own edition
+              Print yours
             </button>
             <button
               type="button"
@@ -128,6 +136,9 @@ export default function ScanChoice({
               {isDownloading ? 'Saving front page…' : 'Download front page'}
             </button>
           </div>
+          <p className="scan-choice-colophon">
+            Persona and letter generated via Netlify AI Gateway. Archived in Netlify Database.
+          </p>
         </div>
       </article>
 

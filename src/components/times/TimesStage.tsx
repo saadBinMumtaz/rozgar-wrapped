@@ -18,6 +18,8 @@ export interface TimesStageProps {
   entry: WrappedEntry
   narrative: WrappedNarrative
   slug: string
+  editionNumber?: number | null
+  usedFallback?: boolean
   muted: boolean
   onToggleMute: () => void
   onClose: () => void
@@ -46,6 +48,8 @@ export default function TimesStage({
   entry,
   narrative,
   slug,
+  editionNumber = null,
+  usedFallback = false,
   muted,
   onToggleMute,
   onClose,
@@ -55,9 +59,18 @@ export default function TimesStage({
   initialScene = 0,
 }: TimesStageProps) {
   const model = useMemo(
-    () => buildModel(entry, narrative, slug),
-    [entry, narrative, slug],
+    () => buildModel(entry, narrative, slug, { editionNumber, usedFallback }),
+    [entry, narrative, slug, editionNumber, usedFallback],
   )
+  const editionBadge =
+    slug === 'demo'
+      ? 'Sample edition'
+      : editionNumber
+        ? `Edition No. ${editionNumber}`
+        : null
+  const colophonText = usedFallback
+    ? 'House style copy applied. Archived in Netlify Database.'
+    : 'Persona and letter generated via Netlify AI Gateway. Archived in Netlify Database.'
 
   const mainRef = useRef<HTMLElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
@@ -879,7 +892,12 @@ export default function TimesStage({
   return (
     <div className="times-stage" role="region" aria-label="The Rozgar Times">
       <header className="times-header">
-        <span className="times-brand">The Rozgar Times</span>
+        <div className="times-brand-group">
+          <span className="times-brand">The Rozgar Times</span>
+          {editionBadge && (
+            <span className="times-edition-tag">{editionBadge}</span>
+          )}
+        </div>
         <div className="times-header-controls">
           <button
             type="button"
@@ -986,6 +1004,9 @@ export default function TimesStage({
 
         {showContact && (
           <div className="times-contact" role="region" aria-label="Contact and share">
+            {editionBadge && (
+              <p className="times-contact-serial">{editionBadge}</p>
+            )}
             <h2 className="times-contact-hand">Available for hire.</h2>
             <p className="times-contact-name">
               {entry.display_name}
@@ -1012,19 +1033,17 @@ export default function TimesStage({
             </div>
 
             <div className="times-contact-actions">
-              {onMakeMine && (
-                <button
-                  type="button"
-                  className="times-btn times-btn-paper"
-                  onClick={() => {
-                    unlockAudio()
-                    playButtonClick()
-                    onMakeMine()
-                  }}
-                >
-                  Make your own
-                </button>
-              )}
+              <button
+                type="button"
+                className="times-btn times-btn-paper"
+                onClick={() => {
+                  unlockAudio()
+                  playButtonClick()
+                  onCopyLink?.()
+                }}
+              >
+                Copy link
+              </button>
               <button
                 type="button"
                 className="times-btn"
@@ -1040,18 +1059,22 @@ export default function TimesStage({
               >
                 Print
               </button>
-              <button
-                type="button"
-                className="times-btn"
-                onClick={() => {
-                  unlockAudio()
-                  playButtonClick()
-                  onCopyLink?.()
-                }}
-              >
-                Copy link
-              </button>
+              {onMakeMine && (
+                <button
+                  type="button"
+                  className="times-btn"
+                  onClick={() => {
+                    unlockAudio()
+                    playButtonClick()
+                    onMakeMine()
+                  }}
+                >
+                  Print yours
+                </button>
+              )}
             </div>
+
+            <p className="times-contact-colophon">{colophonText}</p>
           </div>
         )}
       </main>

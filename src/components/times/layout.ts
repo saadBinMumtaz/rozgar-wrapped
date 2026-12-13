@@ -117,6 +117,8 @@ export interface TimesModel {
   hardest: number | null
   pageTop: number
   pageHeight: number
+  editionNumber: number | null
+  usedFallback: boolean
   /** Rect of a month on the page for camera and pen targeting. */
   monthRect: (n: number) => Rect
 }
@@ -142,6 +144,10 @@ export function buildModel(
   entry: WrappedEntry,
   narrative: WrappedNarrative,
   slug: string,
+  options?: {
+    editionNumber?: number | null
+    usedFallback?: boolean
+  },
 ): TimesModel {
   let monthly = validMonthly(entry.monthly_data)
   let sample = false
@@ -182,6 +188,8 @@ export function buildModel(
     hardest,
     pageTop,
     pageHeight: L.pageBottom - pageTop,
+    editionNumber: slug === 'demo' ? null : (options?.editionNumber ?? null),
+    usedFallback: Boolean(options?.usedFallback),
     monthRect,
   }
 }

@@ -20,6 +20,7 @@ interface PosterData {
   applications: number | null
   interviews: number | null
   offers: number | null
+  editionLabel: string
 }
 
 function renderSvgPoster(data: PosterData): string {
@@ -77,7 +78,7 @@ function renderSvgPoster(data: PosterData): string {
   <text x="600" y="122" text-anchor="middle" fill="#151515" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" letter-spacing="2">The Rozgar Times</text>
   <line x1="72" y1="142" x2="1128" y2="142" stroke="#151515" stroke-width="4" />
   <line x1="72" y1="149" x2="1128" y2="149" stroke="#151515" stroke-width="1" />
-  <text x="600" y="176" text-anchor="middle" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2.4">LAHORE, DECEMBER 2026 · YEAR-END EDITION</text>
+  <text x="600" y="176" text-anchor="middle" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2.4">LAHORE, DECEMBER 2026 · ${escapeXml(data.editionLabel)}</text>
   <line x1="72" y1="190" x2="1128" y2="190" stroke="#151515" stroke-width="1.5" />
 
   <text x="72" y="242" fill="#151515" font-family="'Courier New', monospace" font-size="18" font-weight="700" letter-spacing="2.2">${byline}</text>
@@ -86,8 +87,7 @@ function renderSvgPoster(data: PosterData): string {
   ${metricsMarkup}
 
   <line x1="72" y1="538" x2="1128" y2="538" stroke="#151515" stroke-width="1" />
-  <text x="72" y="566" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2.4">THE ROZGAR TIMES · 2026</text>
-  <text x="1128" y="566" text-anchor="end" fill="#151515" font-family="'Courier New', monospace" font-size="15" font-weight="700" letter-spacing="2">YOUR YEAR IN JOB HUNT, WRAPPED</text>
+  <text x="600" y="566" text-anchor="middle" fill="#151515" font-family="'Courier New', monospace" font-size="13" font-weight="700" letter-spacing="1.2">PERSONA AND LETTER GENERATED VIA NETLIFY AI GATEWAY. ARCHIVED IN NETLIFY DATABASE.</text>
 </svg>`
 }
 
@@ -98,6 +98,7 @@ const GENERIC_POSTER: PosterData = {
   applications: null,
   interviews: null,
   offers: null,
+  editionLabel: 'YEAR-END EDITION',
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -120,6 +121,8 @@ export default async function handler(req: Request): Promise<Response> {
       const { sql } = getDatabase()
       const rows = await sql`
         SELECT
+          id,
+          created_at,
           display_name,
           role,
           persona,
@@ -133,6 +136,8 @@ export default async function handler(req: Request): Promise<Response> {
 
       const row = rows[0] as
         | {
+            id?: string
+            created_at?: string
             display_name?: string
             role?: string | null
             persona?: string
@@ -143,6 +148,28 @@ export default async function handler(req: Request): Promise<Response> {
         | undefined
 
       if (row && row.persona) {
+        let editionLabel = slug === 'demo' ? 'SAMPLE EDITION' : 'YEAR-END EDITION'
+        if (slug !== 'demo' && row.id && row.created_at) {
+          try {
+            const serialRows = await sql`
+              SELECT COUNT(*)::int AS edition_number
+              FROM wrapped_entries
+              WHERE slug IS DISTINCT FROM 'demo'
+                AND (
+                  created_at < ${row.created_at}
+                  OR (created_at = ${row.created_at} AND id <= ${row.id})
+                )
+            `
+            const raw = (
+              serialRows[0] as { edition_number?: number } | undefined
+            )?.edition_number
+            if (typeof raw === 'number' && raw > 0) {
+              editionLabel = `EDITION NO. ${raw}`
+            }
+          } catch {
+            // keep default edition label
+          }
+        }
         posterData = {
           persona: row.persona,
           displayName: row.display_name ?? 'Job Seeker',
@@ -150,6 +177,7 @@ export default async function handler(req: Request): Promise<Response> {
           applications: Number(row.applications ?? 0),
           interviews: Number(row.interviews ?? 0),
           offers: Number(row.offers ?? 0),
+          editionLabel,
         }
       }
     } catch {

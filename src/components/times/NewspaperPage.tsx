@@ -486,7 +486,16 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
 
   const headline = `${fmt(a)} ${plural(a, 'APPLICATION', 'APPLICATIONS')} SENT`
   const sub = `${fmt(v)} ${plural(v, 'interview call answers', 'interview calls answer')} back`
-  const dateline = `Lahore, December 2026. Year-end edition.${model.sample ? ' Sample figures.' : ''} By ${entry.display_name}.`
+  const editionLabel =
+    model.slug === 'demo'
+      ? 'Sample edition.'
+      : model.editionNumber
+        ? `Edition No. ${model.editionNumber}.`
+        : 'Year-end edition.'
+  const dateline = `Lahore, December 2026. ${editionLabel}${model.sample ? ' Sample figures.' : ''} By ${entry.display_name}.`
+  const colophon = model.usedFallback
+    ? 'House style copy applied. Archived in Netlify Database.'
+    : 'Persona and letter generated via Netlify AI Gateway. Archived in Netlify Database.'
   const persona = narrative.persona.toUpperCase()
   const urdu = narrative.urduLine?.trim() || ''
   const slotText = narrative.personaLine.trim()
@@ -616,6 +625,17 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
         stroke="#333"
         strokeDasharray="8 6"
       />
+
+      <T
+        x={600}
+        y={L.pageBottom - 16}
+        size={13}
+        family="'Courier New', Courier, monospace"
+        spacing={0.8}
+        fill="#3a3a3a"
+      >
+        {colophon}
+      </T>
     </g>
   )
 }

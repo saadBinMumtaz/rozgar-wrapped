@@ -48,11 +48,34 @@ export default async function handler(req: Request): Promise<Response> {
         ? JSON.parse(entry.narrative)
         : entry.narrative
 
+    let editionNumber: number | null = null
+    if (entry.slug !== 'demo' && entry.created_at && entry.id) {
+      try {
+        const serialRows = await sql`
+          SELECT COUNT(*)::int AS edition_number
+          FROM wrapped_entries
+          WHERE slug IS DISTINCT FROM 'demo'
+            AND (
+              created_at < ${entry.created_at}
+              OR (created_at = ${entry.created_at} AND id <= ${entry.id})
+            )
+        `
+        const raw = (serialRows[0] as { edition_number?: number } | undefined)
+          ?.edition_number
+        if (typeof raw === 'number' && raw > 0) {
+          editionNumber = raw
+        }
+      } catch {
+        editionNumber = null
+      }
+    }
+
     return Response.json(
       {
         slug: entry.slug,
         entry: { ...entry, narrative },
         narrative,
+        editionNumber,
       },
       { status: 200 },
     )
