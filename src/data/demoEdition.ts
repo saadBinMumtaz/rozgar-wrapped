@@ -24,38 +24,38 @@ export const DEMO_EDITION: WrappedResponse = {
     hardest_month: 'March',
     peak_month: 'October',
     top_skill: 'TypeScript',
-    persona: 'The Quiet Powerhouse',
+    persona: 'October Closer',
     monthly_data: DEMO_MONTHLY,
     is_public: true,
     narrative: {
-      persona: 'The Quiet Powerhouse',
+      persona: 'October Closer',
       personaLine:
-        'Ayesha turned 214 late-night tabs and rock-solid TypeScript craft into the exact yes that mattered.',
+        'Ayesha (Junior Developer, Lahore) sent 214 applications, converted 19 interviews (9% rate), and closed 1 offer.',
       numbersLine:
-        '214 applications, 19 interviews, and 1 offer — you treated the search like an engineering problem and solved it.',
+        '214 applications sent. 19 interviews booked. 61 rejections logged. 1 offer signed.',
       ratioLine:
-        '61 rejections stung, yet 19 hiring teams wanted you in the room; every no was just clearing space for the right fit.',
+        '61 rejections against 19 interviews — roughly one callback for every 11 applications.',
       peakLine:
-        'March tested your patience, but by October your momentum caught fire and everything clicked into place.',
+        'March dropped to 9 applications and 0 callbacks; October peaked at 31 applications and 5 interviews.',
       letter:
-        'Dear Ayesha, writing to you from the desk of a Product Engineer who still smiles when strict TypeScript catches a bug early. I remember how heavy March felt after another quiet inbox week. Thank you for not folding. Every single one of those 214 applications sharpened how you talk about product trade-offs, and that October breakthrough changed our trajectory. You were never behind — you were building the foundation we stand on today.',
+        'Dear Ayesha, from the Product Engineer desk in 2027: your 2026 ledger records 214 applications, 19 interviews, and 61 rejections before the offer landed. March was the quietest month at 9 dispatches and zero calls. October turned the year with 31 applications and 5 interviews built on TypeScript delivery. Keep shipping measurable features.',
       nextMove:
-        'In 2027, turn your TypeScript instincts into end-to-end product ownership: ship one user-facing feature from spec to metrics in your first 90 days.',
+        'In Q1 2027, own one end-to-end TypeScript feature from spec to production metrics inside your first 90 days.',
     },
   },
   narrative: {
-    persona: 'The Quiet Powerhouse',
+    persona: 'October Closer',
     personaLine:
-      'Ayesha turned 214 late-night tabs and rock-solid TypeScript craft into the exact yes that mattered.',
+      'Ayesha (Junior Developer, Lahore) sent 214 applications, converted 19 interviews (9% rate), and closed 1 offer.',
     numbersLine:
-      '214 applications, 19 interviews, and 1 offer — you treated the search like an engineering problem and solved it.',
+      '214 applications sent. 19 interviews booked. 61 rejections logged. 1 offer signed.',
     ratioLine:
-      '61 rejections stung, yet 19 hiring teams wanted you in the room; every no was just clearing space for the right fit.',
+      '61 rejections against 19 interviews — roughly one callback for every 11 applications.',
     peakLine:
-      'March tested your patience, but by October your momentum caught fire and everything clicked into place.',
+      'March dropped to 9 applications and 0 callbacks; October peaked at 31 applications and 5 interviews.',
     letter:
-      'Dear Ayesha, writing to you from the desk of a Product Engineer who still smiles when strict TypeScript catches a bug early. I remember how heavy March felt after another quiet inbox week. Thank you for not folding. Every single one of those 214 applications sharpened how you talk about product trade-offs, and that October breakthrough changed our trajectory. You were never behind — you were building the foundation we stand on today.',
+      'Dear Ayesha, from the Product Engineer desk in 2027: your 2026 ledger records 214 applications, 19 interviews, and 61 rejections before the offer landed. March was the quietest month at 9 dispatches and zero calls. October turned the year with 31 applications and 5 interviews built on TypeScript delivery. Keep shipping measurable features.',
     nextMove:
-      'In 2027, turn your TypeScript instincts into end-to-end product ownership: ship one user-facing feature from spec to metrics in your first 90 days.',
+      'In Q1 2027, own one end-to-end TypeScript feature from spec to production metrics inside your first 90 days.',
   },
 }

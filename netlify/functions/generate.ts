@@ -114,36 +114,44 @@ function generateSlug(): string {
 }
 
 function buildFallbackNarrative(input: GenerateInput): Narrative {
-  const dream = input.dreamRole || input.role || 'your next big role'
-  const skill = input.topSkill || 'consistency'
-  const hardest = input.hardestMonth || 'the quiet months'
-  const peak = input.peakMonth || 'your best stretch'
+  const role = input.role || 'Candidate'
+  const dream = input.dreamRole || role
+  const skill = input.topSkill || 'core craft'
+  const hardest = input.hardestMonth || 'mid-year'
+  const peak = input.peakMonth || 'year-end'
+  const callbackRate =
+    input.applications > 0
+      ? Math.round((input.interviews / input.applications) * 100)
+      : 0
 
-  let persona = 'The Relentless Builder'
+  let persona = 'Steady Correspondent'
   if (input.offers > 0) {
-    persona = 'The Comeback Closer'
+    persona = 'Offer on the Record'
   } else if (input.applications >= 100) {
-    persona = 'The Unstoppable Sprinter'
+    persona = 'High-Volume Desk'
   } else if (input.interviews >= 10) {
-    persona = 'The Interview Regular'
+    persona = 'Shortlist Regular'
   }
 
-  const personaLine = `${input.displayName}, you kept showing up in 2026 with ${skill} in your corner and your eyes on ${dream}.`
+  const personaLine =
+    input.offers > 0
+      ? `${input.displayName} (${role}) filed ${input.applications} applications using ${skill} and closed ${input.offers} ${input.offers === 1 ? 'offer' : 'offers'}.`
+      : `${input.displayName} (${role}) filed ${input.applications} applications toward ${dream} with ${skill} on the ledger.`
   const urduLine =
     input.offers > 0
-      ? '2026 میں آپ کی محنت اور مستقل مزاجی رنگ لے آئی — یہ کامیابی آپ کا حق تھی۔'
-      : '2026 میں آپ نے ہمت نہیں ہاری — ہر کوشش آپ کو آپ کے خواب کی منزل کے قریب لے آئی۔'
-  const numbersLine = `${input.applications} applications sent and ${input.interviews} interviews earned — every click was a vote for your own future.`
+      ? `2026 میں ${input.applications} درخواستوں اور ${input.interviews} انٹرویوز کے بعد آفر حاصل کی۔`
+      : `2026 میں ${input.applications} درخواستیں اور ${input.interviews} انٹرویو — کوشش ریکارڈ پر ہے۔`
+  const numbersLine = `${input.applications} applications sent. ${input.interviews} interviews booked (${callbackRate}% callback rate). ${input.offers} ${input.offers === 1 ? 'offer' : 'offers'}.`
   const ratioLine =
     input.rejections > 0
-      ? `${input.rejections} rejections couldn't stop ${input.interviews} real conversations; every no narrowed the path to the right room.`
-      : `${input.interviews} interviews and counting — you built momentum without letting the noise slow you down.`
-  const peakLine = `You weathered ${hardest} and still turned ${peak} into proof that your timing is catching up to your effort.`
-  const letter = `Dear ${input.displayName}, looking back from the seat of a ${dream}, I am so glad you didn't close your laptop during ${hardest}. Those ${input.applications} applications and all the hours you sharpened ${skill} were never wasted — they built the exact confidence you walk into meetings with now. Keep trusting your pace. The breakthrough you were working toward was closer than it felt.`
+      ? `${input.rejections} rejections logged alongside ${input.interviews} live interviews.`
+      : `${input.interviews} interviews recorded with zero formal rejections logged.`
+  const peakLine = `Low point: ${hardest}. Strongest return: ${peak}.`
+  const letter = `Dear ${input.displayName}, from the ${dream} desk in 2027: the 2026 ledger shows ${input.applications} applications, ${input.interviews} interviews, and ${input.rejections} rejections. ${hardest} was the slowest stretch; ${peak} brought the highest return. The work you put into ${skill} is what carried those ${input.interviews} conversations. Keep the numbers visible and the pitches direct.`
   const nextMove =
     input.interviews > 0
-      ? `Turn your ${input.interviews} interview reps into a tight 2-minute story built around ${skill} and pitch 5 targeted ${dream} teams directly in Q1 2027.`
-      : `Pick 10 companies hiring for ${dream}, showcase one concrete project built with ${skill}, and pair every application with a short direct note in early 2027.`
+      ? `Use your ${input.interviews} interview notes to sharpen one ${skill} case study and apply directly to 5 ${dream} teams in Q1 2027.`
+      : `Target 10 ${dream} listings with one working ${skill} sample attached to each application in Q1 2027.`
 
   return {
     persona,

@@ -125,8 +125,8 @@ export default function TimesStage({
   }, [model.best, model.hardest])
 
   const colophonText = usedFallback
-    ? 'House style copy applied. Archived in Netlify Database.'
-    : 'Persona and letter generated via Netlify AI Gateway. Archived in Netlify Database.'
+    ? 'House style copy applied (AI Gateway fallback). Archived in Netlify Database.'
+    : 'Persona and letter generated via Netlify AI Gateway (gpt-5.4-mini). Archived in Netlify Database.'
 
   const mainRef = useRef<HTMLElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)

@@ -105,18 +105,27 @@ function monthSubtitle(
   model: TimesModel,
   used: Set<string>,
 ): string {
+  const rate = p > 0 ? Math.round((q / p) * 100) : 0
   if (model.best === n) {
-    return pickUnique(['Best return of the year.', 'Peak month on the desk.'], used)
+    return pickUnique(
+      [`Peak return: ${rate}% callback rate.`, `Year high: ${fmt(q)} calls.`],
+      used,
+    )
   }
   if (model.hardest === n) {
-    return pickUnique(['Held the line through silence.', 'Toughest stretch of the year.'], used)
+    return pickUnique(
+      [
+        q === 0 ? `${fmt(p)} sent, zero replies.` : `Slowest month (${fmt(p)} sent).`,
+        'Lowest return on the ledger.',
+      ],
+      used,
+    )
   }
   if (q >= 3) {
     return pickUnique(
       [
-        'Momentum built fast.',
-        'Callbacks arrived in bunches.',
-        'The phone kept ringing.',
+        `${fmt(q)} callbacks (${rate}% return).`,
+        `${fmt(p)} filed, ${fmt(q)} calls.`,
       ],
       used,
     )
@@ -124,10 +133,10 @@ function monthSubtitle(
   if (q === 2) {
     return pickUnique(
       [
-        'Two rooms opened up.',
-        'Second call confirmed the pace.',
-        'Steady follow-through paid off.',
-        'Two interviews on the ledger.',
+        `2 callbacks from ${fmt(p)} sent.`,
+        `${rate}% reply rate on ${fmt(p)} filed.`,
+        `Two shortlists logged.`,
+        `${fmt(p)} dispatched, 2 calls.`,
       ],
       used,
     )
@@ -135,40 +144,27 @@ function monthSubtitle(
   if (q === 1) {
     return pickUnique(
       [
-        'The door cracked open.',
-        'Back on the board with a call.',
-        'One reply broke the quiet.',
-        'Mid-year grit earned a seat.',
-        'Closed the ledger with a call.',
-        'Persistence drew an answer.',
+        `First callback (${fmt(p)} sent).`,
+        `1 interview from ${fmt(p)} filed.`,
+        `${rate}% callback rate.`,
+        `One reply on ${fmt(p)} sent.`,
+        `Year-end call (${fmt(p)} sent).`,
+        `Single callback recorded.`,
       ],
-      used,
-    )
-  }
-  if (p >= 15) {
-    return pickUnique(
-      ['Heavy outreach, steady nerve.', 'High volume, no flinching.'],
       used,
     )
   }
   if (p >= 1) {
     return pickUnique(
       [
-        'First dispatches out the door.',
-        'Letters posted into the wind.',
-        'Quiet inbox, steady hand.',
+        `${fmt(p)} filed, 0 callbacks.`,
+        `No replies on ${fmt(p)} sent.`,
+        `${fmt(p)} out, quiet inbox.`,
       ],
       used,
     )
   }
-  return pickUnique(
-    [
-      'Quiet month at the desk.',
-      'Paused to regroup.',
-      'Between dispatches.',
-    ],
-    used,
-  )
+  return pickUnique(['No applications logged.', 'Off the ledger.'], used)
 }
 
 function MonthlyAds({ model }: { model: TimesModel }) {
