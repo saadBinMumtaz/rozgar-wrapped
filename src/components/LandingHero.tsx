@@ -626,28 +626,34 @@ export default function LandingHero({
                   Fetching the archive ledger.
                 </p>
               </div>
-            ) : statsStatus === 'error' ||
-              galleryStatus === 'error' ||
-              (!hasLiveFigures && gallery.length === 0) ? (
+            ) : (statsStatus === 'error' || galleryStatus === 'error') &&
+              !hasLiveFigures &&
+              gallery.length === 0 ? (
+              <div className="broadsheet-weather-box" aria-live="polite">
+                <h2 className="broadsheet-col-head">Archive ledger</h2>
+                <p className="broadsheet-status">
+                  Archive ledger could not be reached.
+                </p>
+                {onRetryArchive && (
+                  <button
+                    type="button"
+                    className="broadsheet-retry-btn"
+                    onClick={() => {
+                      unlockAudio()
+                      playButtonClick()
+                      onRetryArchive()
+                    }}
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            ) : !hasLiveFigures && gallery.length === 0 ? (
               <div className="broadsheet-weather-box" aria-live="polite">
                 <h2 className="broadsheet-col-head">Archive ledger</h2>
                 <p className="broadsheet-status">
                   No editions filed yet. Print the first.
                 </p>
-                {(statsStatus === 'error' || galleryStatus === 'error') &&
-                  onRetryArchive && (
-                    <button
-                      type="button"
-                      className="broadsheet-retry-btn"
-                      onClick={() => {
-                        unlockAudio()
-                        playButtonClick()
-                        onRetryArchive()
-                      }}
-                    >
-                      Retry
-                    </button>
-                  )}
               </div>
             ) : (
               <>
