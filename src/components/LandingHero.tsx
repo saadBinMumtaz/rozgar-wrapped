@@ -374,16 +374,22 @@ export default function LandingHero({
             <ol className="broadsheet-steps">
               <li>
                 <span className="broadsheet-step-num">1.</span>
-                <span>Tell us your year.</span>
+                <span>
+                  Tell us your year by voice (Urdu or English), CSV, or form.
+                </span>
               </li>
               <li>
                 <span className="broadsheet-step-num">2.</span>
-                <span>Our presses set your persona, headlines and letter.</span>
+                <span>
+                  Our presses set your front page, Career X-Ray, Application
+                  Autopsy, 2027 Prescription, and Parallel Editions.
+                </span>
               </li>
               <li>
                 <span className="broadsheet-step-num">3.</span>
                 <span>
-                  Your edition is filed in the archive, ready to share.
+                  Your edition is archived with a share link, QR code, and
+                  printable A4 broadsheet.
                 </span>
               </li>
             </ol>
@@ -524,8 +530,9 @@ export default function LandingHero({
             </div>
 
             <p className="broadsheet-standfirst">
-              Your applications, interviews, comebacks, and a letter from your
-              future self, set in print.
+              One tap to read the full 2026 sample edition — front page, Career
+              X-Ray, Application Autopsy, 2027 Prescription, and Parallel
+              Editions — in 30 seconds, no form needed.
             </p>
 
             <div className="broadsheet-actions">
@@ -534,7 +541,7 @@ export default function LandingHero({
                 className="broadsheet-notice-btn broadsheet-notice-btn-main"
                 onClick={onOpenSample}
               >
-                Read the sample edition
+                Read sample edition
               </button>
               <button
                 type="button"
