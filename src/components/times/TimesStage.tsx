@@ -130,6 +130,7 @@ export default function TimesStage({
 
   const mainRef = useRef<HTMLElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const printSvgRef = useRef<SVGSVGElement | null>(null)
   const inkRef = useRef<SVGGElement | null>(null)
   const penRef = useRef<SVGGElement | null>(null)
   const penBodyRef = useRef<SVGGElement | null>(null)
@@ -168,7 +169,7 @@ export default function TimesStage({
     setIsDownloading(true)
     try {
       const { usedFallbackFonts } = await exportFrontPagePng(
-        svgRef.current,
+        printSvgRef.current ?? svgRef.current,
         model,
         `${shareUrl}?scan=1`,
       )
@@ -1427,6 +1428,7 @@ export default function TimesStage({
       {/* Dedicated clean one-page A4 print edition (visible only in @media print) */}
       <div className="times-print-edition" aria-hidden="true">
         <svg
+          ref={printSvgRef}
           className="times-print-svg"
           viewBox={`0 ${model.pageTop} ${PAGE_W} ${model.pageHeight}`}
           fontFamily="'Old Standard TT', Georgia, serif"
