@@ -204,7 +204,7 @@ export default function LandingHero({
           >
             <p className="broadsheet-kicker">Year-End Edition</p>
             <h1 className="broadsheet-headline">
-              You looked for work all year. That is front-page news.
+              You looked for work all year. That is front-page&nbsp;news.
             </h1>
 
             <div className="broadsheet-pen-stage" aria-hidden="true">

@@ -6217,11 +6217,12 @@ body {
 
 .broadsheet-title {
   font-family: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
-  font-size: clamp(2.4rem, 7.6vw, 6.2rem);
+  font-size: clamp(2.05rem, 8.2vw, 6.2rem);
   line-height: 1.02;
   color: #151515;
   padding-bottom: 0.45rem;
   border-bottom: 4px double #151515;
+  overflow-wrap: normal;
 }
 
 .broadsheet-dateline {
@@ -6272,31 +6273,29 @@ body {
 .broadsheet-col-head {
   margin: 0 0 0.75rem;
   font-family: 'Old Standard TT', Georgia, serif;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  font-variant: small-caps;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.16em;
   color: #151515;
 }
 
 .broadsheet-kicker {
   margin: 0 0 0.55rem;
   font-family: 'Old Standard TT', Georgia, serif;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  font-variant: small-caps;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.2em;
   color: #151515;
 }
 
 .broadsheet-headline {
   margin: 0;
   font-family: 'Old Standard TT', Georgia, serif;
-  font-size: clamp(2rem, 4.1vw, 3.6rem);
+  font-size: clamp(1.85rem, 3.9vw, 3.55rem);
   font-weight: 700;
-  line-height: 1.04;
+  line-height: 1.02;
   letter-spacing: -0.015em;
   text-wrap: balance;
   color: #151515;
@@ -6304,8 +6303,8 @@ body {
 
 .broadsheet-pen-stage {
   position: relative;
-  width: min(100%, 540px);
-  margin: 0.15rem auto 0.65rem;
+  width: min(100%, 480px);
+  margin: 0.15rem auto 0.75rem;
   overflow: visible;
   pointer-events: none;
 }
@@ -6318,12 +6317,26 @@ body {
 }
 
 .broadsheet-standfirst {
-  margin: 0 auto 1.4rem;
+  margin: 0 auto 1.45rem;
   max-width: 44ch;
   font-family: 'Old Standard TT', Georgia, serif;
-  font-size: clamp(1rem, 1.3vw, 1.18rem);
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
   font-style: italic;
-  line-height: 1.42;
+  line-height: 1.48;
+  text-align: justify;
+  hyphens: auto;
+  color: #151515;
+}
+
+.broadsheet-standfirst::first-letter {
+  float: left;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 2.85em;
+  line-height: 0.82;
+  padding-right: 0.14em;
+  padding-top: 0.06em;
   color: #151515;
 }
 
@@ -6388,7 +6401,9 @@ body {
   gap: 0.3rem;
   font-family: 'Old Standard TT', Georgia, serif;
   font-size: 0.96rem;
-  line-height: 1.48;
+  line-height: 1.5;
+  text-align: justify;
+  hyphens: auto;
   color: #151515;
 }
 
@@ -6530,5 +6545,17 @@ body {
 
   .broadsheet-notice-btn {
     width: 100%;
+  }
+
+  .broadsheet-standfirst,
+  .broadsheet-steps li {
+    text-align: left;
+    hyphens: none;
+  }
+
+  .broadsheet-dateline,
+  .broadsheet-folio {
+    justify-content: center;
+    text-align: center;
   }
 }
