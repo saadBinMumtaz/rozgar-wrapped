@@ -8348,3 +8348,7 @@ body {
   text-transform: uppercase;
   color: rgba(230, 228, 223, 0.72);
 }
+
+.door-intro-grain-paused {
+  animation-play-state: paused !important;
+}

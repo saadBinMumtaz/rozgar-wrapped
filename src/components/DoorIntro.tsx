@@ -94,6 +94,7 @@ export default function DoorIntro({
   const [showHint, setShowHint] = useState(false)
   const [showWhite, setShowWhite] = useState(false)
   const [showGate, setShowGate] = useState(false)
+  const [tabHidden, setTabHidden] = useState(false)
 
   // Keep intro AudioContext gain synced with mute state
   useEffect(() => {
@@ -143,6 +144,7 @@ export default function DoorIntro({
     let onResize: (() => void) | null = null
     let onPointerMove: ((e: PointerEvent) => void) | null = null
     let onKeyDown: ((e: KeyboardEvent) => void) | null = null
+    let onVisibility: (() => void) | null = null
     const timers: number[] = []
 
     const initScene = () => {
@@ -155,7 +157,7 @@ export default function DoorIntro({
       }
 
       const R = renderer
-      R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+      R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
       R.localClippingEnabled = true
       R.shadowMap.enabled = true
       R.toneMapping = THREE.ACESFilmicToneMapping
@@ -579,18 +581,41 @@ export default function DoorIntro({
         begin()
       }
 
+      // Pre-collect door fade materials once (zero per-frame traversal/allocations)
+      const doorFadeMaterials: THREE.Material[] = []
+      door.traverse((obj) => {
+        const mesh = obj as THREE.Mesh
+        if (mesh.material && mesh !== slit) {
+          doorFadeMaterials.push(mesh.material as THREE.Material)
+        }
+      })
+
+      let lastDoorGone = -1
+      let lastBentSettled = false
+      const footsteps = [0.8, 1.35, 1.9, 2.4]
+      const shoves = [3.7, 4.7, 5.6]
+
+      onVisibility = () => {
+        setTabHidden(document.hidden)
+      }
+      document.addEventListener('visibilitychange', onVisibility)
+
       const frame = (now: number) => {
         if (disposed) return
+        if (document.hidden) {
+          rafId = requestAnimationFrame(frame)
+          return
+        }
         const t = t0 === null ? 0 : (now - t0) / 1000
 
         // Exact timeline audio cues: footsteps, flap, three shoves, clank, thud
-        ;[0.8, 1.35, 1.9, 2.4].forEach((at, i) =>
-          cue(`s${i}`, at, t, () => audio?.playFootstep(i)),
-        )
+        for (let i = 0; i < footsteps.length; i++) {
+          cue(`s${i}`, footsteps[i], t, () => audio?.playFootstep(i))
+        }
         cue('flap', 3.3, t, () => audio?.playFlap())
-        ;[3.7, 4.7, 5.6].forEach((at, i) =>
-          cue(`p${i}`, at, t, () => audio?.playShove()),
-        )
+        for (let i = 0; i < shoves.length; i++) {
+          cue(`p${i}`, shoves[i], t, () => audio?.playShove())
+        }
         cue('clank', 6.45, t, () => audio?.playClank())
         cue('thud', 7.35, t, () => audio?.playThud())
 
@@ -646,12 +671,20 @@ export default function DoorIntro({
         hinge.rotation.x = mix(Math.PI - 0.025, 0, o)
         thick.visible = under.visible = open < 0.02 && fall > 0.2
 
-        const sag =
-          (1 - ramp(t, 6.35, 6.7)) *
-          (1 + 0.5 * Math.sin(t * 17) * Math.exp(-Math.pow(t - 6.3, 2) * 8))
-        const fl = Math.sin(fall * Math.PI)
-        bend(top, 1, paper.position.z, sag, fl, t)
-        bend(low, open > 0 ? 1 : -1, paper.position.z, open > 0 ? 0 : sag, fl, t)
+        const paperMoving = (t > 3.6 && t < 7.8) || (open > 0 && open < 1)
+        if (paperMoving) {
+          lastBentSettled = false
+          const sag =
+            (1 - ramp(t, 6.35, 6.7)) *
+            (1 + 0.5 * Math.sin(t * 17) * Math.exp(-Math.pow(t - 6.3, 2) * 8))
+          const fl = Math.sin(fall * Math.PI)
+          bend(top, 1, paper.position.z, sag, fl, t)
+          bend(low, open > 0 ? 1 : -1, paper.position.z, open > 0 ? 0 : sag, fl, t)
+        } else if (!lastBentSettled && t >= 7.8) {
+          lastBentSettled = true
+          bend(top, 1, paper.position.z, 0, 0, t)
+          bend(low, open > 0 ? 1 : -1, paper.position.z, 0, 0, t)
+        }
 
         hand.position.z =
           mix(-0.3, 0.42, ease(ramp(t, 5.5, 6.25))) -
@@ -667,15 +700,14 @@ export default function DoorIntro({
         lamp.intensity = 0.55 * ramp(t, 7.6, 8.6) * (1 - o)
 
         const gone = ease(ramp(t, 6.5, 7.6))
-        door.traverse((obj) => {
-          const mesh = obj as THREE.Mesh
-          if (mesh.material && mesh !== slit) {
-            const m = mesh.material as THREE.Material
-            m.opacity = 1 - gone
+        if (gone !== lastDoorGone) {
+          lastDoorGone = gone
+          for (let i = 0; i < doorFadeMaterials.length; i++) {
+            doorFadeMaterials[i].opacity = 1 - gone
           }
-        })
-        door.visible = gone < 1
-        poolMat.opacity = gone
+          door.visible = gone < 1
+          poolMat.opacity = gone
+        }
 
         const shake = t > 7.35 ? Math.exp(-(t - 7.35) * 8) * 0.05 : 0
         C.position.set(
@@ -730,6 +762,7 @@ export default function DoorIntro({
       if (onResize) window.removeEventListener('resize', onResize)
       if (onPointerMove) window.removeEventListener('pointermove', onPointerMove)
       if (onKeyDown) window.removeEventListener('keydown', onKeyDown)
+      if (onVisibility) document.removeEventListener('visibilitychange', onVisibility)
       audioRef.current?.dispose()
       audioRef.current = null
       if (renderer) {
@@ -749,7 +782,11 @@ export default function DoorIntro({
     >
       <div ref={hostRef} className="door-intro-canvas-host" />
       <div className="door-intro-vignette" aria-hidden="true" />
-      <canvas ref={grainRef} className="door-intro-grain" aria-hidden="true" />
+      <canvas
+        ref={grainRef}
+        className={`door-intro-grain ${tabHidden ? 'door-intro-grain-paused' : ''}`}
+        aria-hidden="true"
+      />
       <div className="door-intro-bar door-intro-bar-top" aria-hidden="true" />
       <div
         className="door-intro-bar door-intro-bar-bottom"

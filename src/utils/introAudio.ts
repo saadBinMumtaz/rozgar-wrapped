@@ -1,7 +1,9 @@
 /**
- * Exact Web Audio score & physical foley ported from intro__1.html reference:
- * compressor, room ambience, 3.5s concert-hall convolver reverb, harmonic piano,
- * vibrato strings, delivery timeline cues, and unfold finale arpeggio.
+ * Smooth, stutter-free Web Audio score & physical foley for DoorIntro:
+ * - AudioContext with latencyHint: 'playback'
+ * - Precomputed & cached hall impulse response
+ * - Reused noise buffers (zero allocations during playback cues)
+ * - Active voice cap + shared vibrato LFO per string chord
  */
 
 export interface IntroAudioEngine {
@@ -19,8 +21,37 @@ export interface IntroAudioEngine {
 }
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
+const MAX_ACTIVE_VOICES = 28
 
-export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null {
+// Precomputed IR samples cached once per sampleRate
+let cachedIrRate = 0
+let cachedIrL: Float32Array | null = null
+let cachedIrR: Float32Array | null = null
+
+function getHallImpulseData(sampleRate: number): {
+  left: Float32Array
+  right: Float32Array
+} {
+  if (cachedIrRate === sampleRate && cachedIrL && cachedIrR) {
+    return { left: cachedIrL, right: cachedIrR }
+  }
+  const len = (sampleRate * 2.4) | 0
+  const left = new Float32Array(len)
+  const right = new Float32Array(len)
+  for (let i = 0; i < len; i++) {
+    const env = Math.pow(1 - i / len, 3)
+    left[i] = (Math.random() * 2 - 1) * env
+    right[i] = (Math.random() * 2 - 1) * env
+  }
+  cachedIrRate = sampleRate
+  cachedIrL = left
+  cachedIrR = right
+  return { left, right }
+}
+
+export function createIntroAudio(
+  initialMuted: boolean,
+): IntroAudioEngine | null {
   if (typeof window === 'undefined') return null
   const AC =
     window.AudioContext ||
@@ -30,9 +61,13 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
 
   let ac: AudioContext
   try {
-    ac = new AC()
+    ac = new AC({ latencyHint: 'playback' })
   } catch {
-    return null
+    try {
+      ac = new AC()
+    } catch {
+      return null
+    }
   }
 
   const out = ac.createDynamicsCompressor()
@@ -41,27 +76,50 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
   master.connect(out)
   out.connect(ac.destination)
 
-  // Generated 3.5s concert hall impulse response
+  // Build convolver from cached IR arrays (precomputed once)
   const hall = ac.createConvolver()
   const wet = ac.createGain()
-  {
-    const n = (ac.sampleRate * 3.5) | 0
-    const b = ac.createBuffer(2, n, ac.sampleRate)
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c)
-      for (let i = 0; i < n; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3)
-      }
-    }
-    hall.buffer = b
-  }
-  wet.gain.value = 0.4
+  const irData = getHallImpulseData(ac.sampleRate)
+  const irBuf = ac.createBuffer(2, irData.left.length, ac.sampleRate)
+  irBuf.copyToChannel(irData.left as Float32Array<ArrayBuffer>, 0)
+  irBuf.copyToChannel(irData.right as Float32Array<ArrayBuffer>, 1)
+  hall.buffer = irBuf
+  wet.gain.value = 0.38
   hall.connect(wet)
   wet.connect(master)
+
+  // Pre-allocated reusable noise buffers (zero runtime allocations in frame cues)
+  const whiteLen = (ac.sampleRate * 1.2) | 0
+  const whiteBuf = ac.createBuffer(1, whiteLen, ac.sampleRate)
+  {
+    const d = whiteBuf.getChannelData(0)
+    for (let i = 0; i < whiteLen; i++) {
+      d[i] = Math.random() * 2 - 1
+    }
+  }
+
+  const brownLen = (ac.sampleRate * 4) | 0
+  const brownBuf = ac.createBuffer(1, brownLen, ac.sampleRate)
+  {
+    const d = brownBuf.getChannelData(0)
+    let l = 0
+    for (let i = 0; i < brownLen; i++) {
+      l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02
+      d[i] = l * 3.5
+    }
+  }
 
   let ambienceSrc: AudioBufferSourceNode | null = null
   let scoreStarted = false
   let disposed = false
+  let activeVoices = 0
+
+  const trackVoice = (node: AudioScheduledSourceNode) => {
+    activeVoices++
+    node.onended = () => {
+      activeVoices = Math.max(0, activeVoices - 1)
+    }
+  }
 
   const tone = (
     f: number,
@@ -70,10 +128,12 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
     v: number,
     type: OscillatorType = 'sine',
   ) => {
-    if (disposed || ac.state !== 'running') return
+    if (disposed || ac.state !== 'running' || activeVoices >= MAX_ACTIVE_VOICES) {
+      return
+    }
     const o = ac.createOscillator()
     const g = ac.createGain()
-    const n = ac.currentTime
+    const n = ac.currentTime + 0.015
     o.type = type
     o.frequency.setValueAtTime(f, n)
     o.frequency.exponentialRampToValueAtTime(Math.max(1, end), n + dur)
@@ -81,8 +141,9 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
     g.gain.exponentialRampToValueAtTime(0.001, n + dur)
     o.connect(g)
     g.connect(master)
+    trackVoice(o)
     o.start(n)
-    o.stop(n + dur)
+    o.stop(n + dur + 0.02)
   }
 
   const noise = (
@@ -91,23 +152,25 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
     vol: number,
     type: BiquadFilterType = 'lowpass',
   ) => {
-    if (disposed || ac.state !== 'running') return
-    const buf = ac.createBuffer(1, Math.max(1, (ac.sampleRate * dur) | 0), ac.sampleRate)
-    const d = buf.getChannelData(0)
-    for (let i = 0; i < d.length; i++) {
-      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2)
+    if (disposed || ac.state !== 'running' || activeVoices >= MAX_ACTIVE_VOICES) {
+      return
     }
+    const n = ac.currentTime + 0.015
     const s = ac.createBufferSource()
+    s.buffer = whiteBuf
+    s.loop = true
     const f = ac.createBiquadFilter()
     const g = ac.createGain()
-    s.buffer = buf
     f.type = type
     f.frequency.value = freq
-    g.gain.value = vol
+    g.gain.setValueAtTime(vol, n)
+    g.gain.exponentialRampToValueAtTime(0.001, n + dur)
     s.connect(f)
     f.connect(g)
     g.connect(master)
-    s.start()
+    trackVoice(s)
+    s.start(n)
+    s.stop(n + dur + 0.02)
   }
 
   const voice = (
@@ -120,8 +183,9 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
     release: number,
     cut: number,
     detune = 0,
+    vibratoNode?: GainNode,
   ) => {
-    if (disposed) return
+    if (disposed || activeVoices >= MAX_ACTIVE_VOICES) return
     const o = ac.createOscillator()
     const f = ac.createBiquadFilter()
     const g = ac.createGain()
@@ -139,36 +203,49 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
     f.connect(g)
     g.connect(master)
     g.connect(hall)
-    if (type === 'sawtooth') {
-      const l = ac.createOscillator()
-      const depth = ac.createGain()
-      l.frequency.value = 5.2
-      depth.gain.value = 7
-      l.connect(depth)
-      depth.connect(o.detune)
-      l.start(when)
-      l.stop(end)
+    if (vibratoNode) {
+      vibratoNode.connect(o.detune)
     }
+    trackVoice(o)
     o.start(when)
-    o.stop(end)
+    o.stop(end + 0.02)
   }
 
   const piano = (m: number, when: number, v: number) => {
     ;(
       [
-        [1, 1, 3.2],
-        [2, 0.35, 1.8],
-        [3, 0.15, 1.1],
-        [4, 0.06, 0.7],
+        [1, 1, 3.0],
+        [2, 0.35, 1.7],
+        [3, 0.14, 1.0],
       ] as const
     ).forEach(([h, a, len]) =>
-      voice('sine', hz(m) * h * (1 + h * h * 0.0004), when, v * a, 0.006, 0, len, 6000),
+      voice(
+        'sine',
+        hz(m) * h * (1 + h * h * 0.0004),
+        when,
+        v * a,
+        0.006,
+        0,
+        len,
+        5600,
+      ),
     )
   }
 
   const strings = (notes: number[], when: number, dur: number, v: number) => {
+    if (disposed) return
+    const end = when + dur + 0.7
+    // Single shared vibrato LFO for the whole string chord
+    const lfo = ac.createOscillator()
+    const depth = ac.createGain()
+    lfo.frequency.value = 5.2
+    depth.gain.value = 7
+    lfo.connect(depth)
+    lfo.start(when)
+    lfo.stop(end)
+
     notes.forEach((m) =>
-      [-9, 8].forEach((d) =>
+      [-8, 8].forEach((d) =>
         voice(
           'sawtooth',
           hz(m),
@@ -176,9 +253,10 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
           v,
           dur * 0.45,
           dur * 0.25,
-          dur * 0.3 + 0.6,
+          dur * 0.3 + 0.55,
           1100,
           d,
+          depth,
         ),
       ),
     )
@@ -186,16 +264,9 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
 
   const startAmbience = () => {
     if (ambienceSrc || disposed || ac.state !== 'running') return
-    const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate)
-    const d = b.getChannelData(0)
-    let l = 0
-    for (let i = 0; i < d.length; i++) {
-      l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02
-      d[i] = l * 3.5
-    }
     const n = ac.createBufferSource()
     const g = ac.createGain()
-    n.buffer = b
+    n.buffer = brownBuf
     n.loop = true
     g.gain.value = 0.05
     n.connect(g)
@@ -207,8 +278,8 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
   const startScore = () => {
     if (scoreStarted || disposed || ac.state !== 'running') return
     scoreStarted = true
-    const n = ac.currentTime + 0.05
-    // Low D drone: waiting
+    // Schedule cleanly ahead of WebGL frames
+    const n = ac.currentTime + 0.12
     strings([38, 45], n, 6.6, 0.028)
     ;(
       [
@@ -218,16 +289,13 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
         [76, 3.4],
       ] as const
     ).forEach(([m, t]) => piano(m, n + t, 0.11))
-    // Rising strings with each shove
     strings([50, 57, 62, 65], n + 3.5, 1.5, 0.016)
     strings([46, 58, 65, 69], n + 4.6, 1.5, 0.02)
     strings([45, 57, 64, 73], n + 5.5, 1.6, 0.027)
-    // Landing chord
     ;[38, 50, 62, 65, 69, 74].forEach((m, i) =>
       piano(m, n + 7.35 + i * 0.025, 0.13),
     )
     strings([38, 50, 57, 65], n + 7.4, 6, 0.022)
-    // Melody after landing
     ;(
       [
         [77, 8.4],
@@ -291,7 +359,7 @@ export function createIntroAudio(initialMuted: boolean): IntroAudioEngine | null
     playUnfoldFinale: () => {
       if (disposed || ac.state !== 'running') return
       noise(0.9, 1500, 0.5, 'bandpass')
-      const n = ac.currentTime
+      const n = ac.currentTime + 0.02
       ;[50, 57, 62, 66, 69, 74, 78, 81].forEach((m, i) =>
         piano(m, n + i * 0.09, 0.12),
       )
