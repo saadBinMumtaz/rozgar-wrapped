@@ -529,7 +529,7 @@ export default function LandingHero({
             <div className="times-press-box times-tally-box">
               <div className="times-box-kicker mono-label">
                 <span>DAILY PRESS LEDGER</span>
-                <span>SAVED ON DEVICE</span>
+                <span>KEPT IN THIS BROWSER</span>
               </div>
               <h2 className="times-col-heading">
                 Sent an application today? Mark it.

@@ -88,28 +88,98 @@ function tallyPath(count: number, x: number, y: number): string {
   return parts.join(' ')
 }
 
+function pickUnique(candidates: string[], used: Set<string>): string {
+  for (const line of candidates) {
+    if (!used.has(line)) {
+      used.add(line)
+      return line
+    }
+  }
+  return candidates[0] ?? 'On the record.'
+}
+
 function monthSubtitle(
   p: number,
   q: number,
   n: number,
   model: TimesModel,
+  used: Set<string>,
 ): string {
-  if (model.best === n) return 'Best return of the year.'
-  if (model.hardest === n) return 'Held the line through silence.'
-  if (q >= 3) return 'Momentum built fast.'
-  if (q >= 1) return 'The door cracked open.'
-  if (p >= 15) return 'Heavy outreach, steady nerve.'
-  if (p >= 1) return 'Letters dispatched.'
-  return 'Quiet month at the desk.'
+  if (model.best === n) {
+    return pickUnique(['Best return of the year.', 'Peak month on the desk.'], used)
+  }
+  if (model.hardest === n) {
+    return pickUnique(['Held the line through silence.', 'Toughest stretch of the year.'], used)
+  }
+  if (q >= 3) {
+    return pickUnique(
+      [
+        'Momentum built fast.',
+        'Callbacks arrived in bunches.',
+        'The phone kept ringing.',
+      ],
+      used,
+    )
+  }
+  if (q === 2) {
+    return pickUnique(
+      [
+        'Two rooms opened up.',
+        'Second call confirmed the pace.',
+        'Steady follow-through paid off.',
+        'Two interviews on the ledger.',
+      ],
+      used,
+    )
+  }
+  if (q === 1) {
+    return pickUnique(
+      [
+        'The door cracked open.',
+        'Back on the board with a call.',
+        'One reply broke the quiet.',
+        'Mid-year grit earned a seat.',
+        'Closed the ledger with a call.',
+        'Persistence drew an answer.',
+      ],
+      used,
+    )
+  }
+  if (p >= 15) {
+    return pickUnique(
+      ['Heavy outreach, steady nerve.', 'High volume, no flinching.'],
+      used,
+    )
+  }
+  if (p >= 1) {
+    return pickUnique(
+      [
+        'First dispatches out the door.',
+        'Letters posted into the wind.',
+        'Quiet inbox, steady hand.',
+      ],
+      used,
+    )
+  }
+  return pickUnique(
+    [
+      'Quiet month at the desk.',
+      'Paused to regroup.',
+      'Between dispatches.',
+    ],
+    used,
+  )
 }
 
 function MonthlyAds({ model }: { model: TimesModel }) {
   const monthly = model.monthly
   if (!monthly) return null
+  const usedSubtitles = new Set<string>()
   return (
     <>
       {monthly.map(([p, q], n) => {
         const c = gridCell(n)
+        const subtitle = monthSubtitle(p, q, n, model, usedSubtitles)
         return (
           <g key={n} data-month={n}>
             <rect
@@ -124,7 +194,7 @@ function MonthlyAds({ model }: { model: TimesModel }) {
               {MONTHS_FULL[n]}
             </T>
             <T x={c.x + 135} y={c.y + 72} size={16} italic>
-              {monthSubtitle(p, q, n, model)}
+              {subtitle}
             </T>
             <T x={c.x + 135} y={c.y + 100} size={17}>
               {fmt(p)} {plural(p, 'application', 'applications')} sent
