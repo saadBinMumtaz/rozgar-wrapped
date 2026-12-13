@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useVoiceInput } from '../hooks/useVoiceInput'
 import type { PressStageEvent, WrappedFormInput } from '../types/wrapped'
 import { indefiniteArticle, pluralLabel } from '../utils/format'
+import { MONTHLY_CSV_TEMPLATE, parseMonthlyCsv } from '../utils/monthlyCsv'
 import {
   clearStoredPhoto,
   getStoredPhoto,
@@ -146,9 +147,12 @@ export default function CreateForm({
   const [photoFilename, setPhotoFilename] = useState<string>('')
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [csvErrors, setCsvErrors] = useState<string[]>([])
+  const [csvStatus, setCsvStatus] = useState<string | null>(null)
   const [elapsedSec, setElapsedSec] = useState(0)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const csvInputRef = useRef<HTMLInputElement | null>(null)
 
   const {
     transcript,
@@ -225,11 +229,79 @@ export default function CreateForm({
   }
 
   const updateMonthly = (month: number, col: 0 | 1, value: string) => {
-    setMonthlyRows((prev) =>
-      prev.map((row, n) =>
+    setMonthlyRows((prev) => {
+      const next = prev.map((row, n) =>
         n === month ? (col === 0 ? [value, row[1]] : [row[0], value]) : row,
-      ),
-    )
+      ) as Array<[string, string]>
+      const anyEntered = next.some(
+        (r) => r[0].trim() !== '' || r[1].trim() !== '',
+      )
+      if (anyEntered) {
+        const sumCol = (c: 0 | 1) =>
+          next.reduce((acc, r) => {
+            const n = Math.trunc(Number(r[c]))
+            return acc + (Number.isFinite(n) && n > 0 ? Math.min(100000, n) : 0)
+          }, 0)
+        setForm((f) => ({
+          ...f,
+          applications: String(sumCol(0)),
+          interviews: String(sumCol(1)),
+        }))
+        setErrors((errPrev) => ({
+          ...errPrev,
+          applications: undefined,
+          interviews: undefined,
+        }))
+      }
+      return next
+    })
+  }
+
+  const handleDownloadCsvTemplate = () => {
+    const blob = new Blob([MONTHLY_CSV_TEMPLATE], {
+      type: 'text/csv;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'rozgar-times-monthly-template.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleCsvUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setCsvErrors([])
+    setCsvStatus(null)
+    try {
+      const text = await file.text()
+      const parsed = parseMonthlyCsv(text)
+      if (!parsed.ok) {
+        setCsvErrors(parsed.errors)
+        return
+      }
+      setMonthlyRows(parsed.rows)
+      setForm((prev) => ({
+        ...prev,
+        applications: String(parsed.totalApplications),
+        interviews: String(parsed.totalInterviews),
+        offers:
+          parsed.totalOffers !== null ? String(parsed.totalOffers) : prev.offers,
+      }))
+      setErrors((prev) => ({
+        ...prev,
+        applications: undefined,
+        interviews: undefined,
+        offers: parsed.totalOffers !== null ? undefined : prev.offers,
+      }))
+      setCsvStatus(
+        `Loaded ${parsed.rowsLoaded} ${pluralLabel(parsed.rowsLoaded, 'month', 'months')} from ${file.name}. Totals updated — you can still edit any row below.`,
+      )
+    } catch {
+      setCsvErrors(['Could not read that CSV file. Please try again.'])
+    }
   }
 
   const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -655,8 +727,59 @@ export default function CreateForm({
                   MONTHLY NUMBERS TABLE (12 MONTHS)
                 </summary>
                 <p className="letter-enclosure-note">
-                  Enter the months you remember. Blank months count as zero.
+                  Enter the months you remember, or upload a CSV (parsed in your
+                  browser). Blank months count as zero; editing monthly rows
+                  updates your totals live.
                 </p>
+
+                <div className="monthly-csv-bar">
+                  <input
+                    ref={csvInputRef}
+                    id="monthlyCsv"
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="sr-only-file"
+                    onChange={(e) => void handleCsvUpload(e)}
+                    disabled={isGenerating}
+                  />
+                  <button
+                    type="button"
+                    className="times-sheet-btn times-sheet-btn-compact"
+                    onClick={() => csvInputRef.current?.click()}
+                    disabled={isGenerating}
+                  >
+                    Upload monthly CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="times-sheet-btn times-sheet-btn-compact"
+                    onClick={handleDownloadCsvTemplate}
+                    disabled={isGenerating}
+                  >
+                    Download CSV template
+                  </button>
+                </div>
+
+                <p className="monthly-csv-help">
+                  Columns: <code>month, applications, interviews</code> (
+                  <code>offers</code>, <code>replies</code> optional). Example:{' '}
+                  <code>October,31,5,1,8</code>
+                </p>
+
+                {csvStatus && (
+                  <p className="monthly-csv-status" role="status">
+                    {csvStatus}
+                  </p>
+                )}
+
+                {csvErrors.length > 0 && (
+                  <div className="monthly-csv-errors" role="alert">
+                    {csvErrors.map((errMsg) => (
+                      <p key={errMsg}>{errMsg}</p>
+                    ))}
+                  </div>
+                )}
+
                 <div
                   className="monthly-grid"
                   role="group"
