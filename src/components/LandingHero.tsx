@@ -575,12 +575,9 @@ export default function LandingHero({
                 )}
               </div>
             ) : !hasLiveFigures && gallery.length === 0 ? (
-              <div className="broadsheet-weather-box" aria-live="polite">
-                <h2 className="broadsheet-col-head">Archive ledger</h2>
-                <p className="broadsheet-status">
-                  No editions filed yet. Print the first.
-                </p>
-              </div>
+              <p className="broadsheet-status broadsheet-archive-empty-line" aria-live="polite">
+                Archive: no editions filed yet.
+              </p>
             ) : (
               <>
                 {hasLiveFigures && (

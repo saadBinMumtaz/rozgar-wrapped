@@ -565,6 +565,15 @@ function MarketReport({ model }: { model: TimesModel }) {
         Market Report
       </T>
       {grid}
+      <T x={72} y={base + 5} size={14} anchor="end">
+        0
+      </T>
+      <T x={72} y={base - H / 2 + 5} size={14} anchor="end">
+        {fmt(Math.round(top / 2))}
+      </T>
+      <T x={72} y={base - H + 5} size={14} anchor="end">
+        {fmt(top)}
+      </T>
       <path d={`M80 ${base}H1140`} stroke={INK} strokeWidth={2} fill="none" />
       {bars.map((b, k) => {
         const h = Math.max(b.n > 0 ? 4 : 0, (b.n / top) * H)

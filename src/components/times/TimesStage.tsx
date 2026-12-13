@@ -919,11 +919,27 @@ export default function TimesStage({
     }
   }, [])
 
-  // Initial scene once fonts are ready
+  // Autoplay muted visuals on mount (or land on initial scene immediately under reduced motion)
   useEffect(() => {
     let cancelled = false
-    const start = () => {
-      if (!cancelled) void runScene(initialScene)
+    const start = async () => {
+      if (cancelled) return
+      if (isReducedMotion()) {
+        await runScene(initialScene)
+        return
+      }
+      playingRef.current = true
+      setIsPlaying(true)
+      for (let idx = initialScene; playingRef.current && idx < totalScenes; idx++) {
+        const completed = await runScene(idx)
+        if (!completed || !playingRef.current || cancelled) return
+        if (idx < totalScenes - 1) {
+          const pauseId = runRef.current
+          const ok = await tween(1100, () => {}, pauseId)
+          if (!ok || !playingRef.current || cancelled) return
+        }
+      }
+      if (!cancelled) stopAutoPlay()
     }
     if (document.fonts) {
       void Promise.all([
@@ -932,16 +948,16 @@ export default function TimesStage({
         document.fonts.load('60px "Reenie Beanie"'),
       ])
         .catch(() => undefined)
-        .then(start)
+        .then(() => void start())
     } else {
-      start()
+      void start()
     }
     return () => {
       cancelled = true
       runRef.current++
       playingRef.current = false
     }
-  }, [initialScene, runScene])
+  }, [initialScene, runScene, stopAutoPlay, totalScenes, tween])
 
   // Generate QR data URL once for the dedicated A4 print view
   useEffect(() => {
@@ -1163,18 +1179,7 @@ export default function TimesStage({
               <header className="times-classified-header">
                 <div className="times-classified-meta-row">
                   <span>The Rozgar Times</span>
-                  <span className="times-classified-meta-right">
-                    <span>{editionBadge ?? 'Year-end edition'}</span>
-                    <button
-                      type="button"
-                      className="broadsheet-sound-notice broadsheet-sound-boxed times-end-sound-btn"
-                      onClick={onToggleMute}
-                      aria-pressed={muted}
-                      aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-                    >
-                      {muted ? 'Sound: Off' : 'Sound: On'}
-                    </button>
-                  </span>
+                  <span>{editionBadge ?? 'Year-end edition'}</span>
                 </div>
                 <div className="times-classified-head-main">
                   <div className="times-classified-title-block">
@@ -1284,11 +1289,6 @@ export default function TimesStage({
                       />
                       {!qrRendered && (
                         <p className="times-share-qr-fallback">{scanUrl}</p>
-                      )}
-                      {isLocalDev && (
-                        <p className="times-qr-dev-note">
-                          Dev preview: QR points to production URL.
-                        </p>
                       )}
                     </div>
                     <div className="times-share-actions-grid">
