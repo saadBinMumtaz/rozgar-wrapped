@@ -95,6 +95,7 @@ export default function LandingHero({
 
   const handleOpenPaper = useCallback(() => {
     if (paperState !== 'folded') return
+    window.scrollTo({ top: 0, behavior: 'auto' })
     unlockAudio()
     try {
       window.localStorage.setItem(OPENED_STORAGE_KEY, '1')
@@ -134,6 +135,7 @@ export default function LandingHero({
       }, 1020),
       window.setTimeout(() => {
         setPaperState('settled')
+        window.scrollTo({ top: 0, behavior: 'auto' })
         startPressAmbience()
       }, 1600),
     )
@@ -339,15 +341,39 @@ export default function LandingHero({
       : 0
   const hasLiveFigures = editionsPrinted > 0 || totalAppsCounted > 0
 
+  const paperOverlays = (
+    <>
+      <svg className="broadsheet-grain-svg" aria-hidden="true">
+        <filter id="newsprint-grain-filter">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.82"
+            numOctaves="3"
+            stitchTiles="stitch"
+          />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#newsprint-grain-filter)" />
+      </svg>
+      <div className="broadsheet-showthrough" aria-hidden="true">
+        <span>SITUATIONS SOUGHT &middot; MARKET REPORT &middot; LAHORE 2026</span>
+        <span>CORRESPONDENCE FROM THE ARCHIVE &middot; EDITION LEDGER</span>
+      </div>
+      <div className="broadsheet-centre-crease" aria-hidden="true" />
+      <div className="broadsheet-corner-curl" aria-hidden="true" />
+    </>
+  )
+
   if (paperState === 'folded') {
     return (
       <div className="broadsheet-stage broadsheet-stage-folded">
         <article
-          className="broadsheet-folded-paper"
+          className="broadsheet-folded-paper broadsheet-paper-surface"
           onClick={handleOpenPaper}
           role="region"
           aria-label="Folded edition of The Rozgar Times"
         >
+          {paperOverlays}
           <div className="broadsheet-ear-row">
             <button
               type="button"
@@ -397,10 +423,11 @@ export default function LandingHero({
   return (
     <div className="broadsheet-stage">
       <article
-        className={`broadsheet-sheet ${
+        className={`broadsheet-sheet broadsheet-paper-surface ${
           paperState === 'unfolding' ? 'broadsheet-sheet-unfolding' : 'broadsheet-sheet-settled'
         }`}
       >
+        {paperOverlays}
         {/* Masthead & dateline */}
         <header className="broadsheet-masthead">
           <div className="broadsheet-ear-row">
