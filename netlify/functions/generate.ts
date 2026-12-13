@@ -429,41 +429,53 @@ export default async function handler(req: Request): Promise<Response> {
         const saved = rows[0] as
           | { id?: string; created_at?: string }
           | undefined
-        if (saved?.id && saved?.created_at) {
+        if (saved?.id) {
           try {
-            const serialRows = await sql`
-              SELECT COUNT(*)::int AS edition_number
-              FROM wrapped_entries
-              WHERE slug IS DISTINCT FROM 'demo'
-                AND (
-                  created_at < ${saved.created_at}
-                  OR (created_at = ${saved.created_at} AND id <= ${saved.id})
-                )
-            `
-            const raw = (
-              serialRows[0] as { edition_number?: number } | undefined
-            )?.edition_number
-            if (typeof raw === 'number' && raw > 0) {
-              editionNumber = raw
-            }
-          } catch {
-            editionNumber = null
-          }
-
-          try {
-            const cohortRows = await sql`
+            const statsRows = await sql`
+              WITH target AS (
+                SELECT id, created_at, applications
+                FROM wrapped_entries
+                WHERE slug = ${slug}
+                LIMIT 1
+              )
               SELECT
-                COUNT(*)::int AS archive_total,
-                COUNT(*) FILTER (WHERE applications < ${input.applications})::int AS less_count
-              FROM wrapped_entries
-              WHERE is_public = true
-                AND slug IS DISTINCT FROM 'demo'
+                (
+                  SELECT COUNT(*)::int
+                  FROM wrapped_entries w, target t
+                  WHERE w.is_public = true
+                    AND w.slug IS DISTINCT FROM 'demo'
+                    AND (
+                      w.created_at < t.created_at
+                      OR (w.created_at = t.created_at AND w.id <= t.id)
+                    )
+                ) AS edition_number,
+                (
+                  SELECT COUNT(*)::int
+                  FROM wrapped_entries w
+                  WHERE w.is_public = true
+                    AND w.slug IS DISTINCT FROM 'demo'
+                ) AS archive_total,
+                (
+                  SELECT COUNT(*)::int
+                  FROM wrapped_entries w, target t
+                  WHERE w.is_public = true
+                    AND w.slug IS DISTINCT FROM 'demo'
+                    AND w.applications < t.applications
+                ) AS less_count
             `
-            const cohort = cohortRows[0] as
-              | { archive_total?: number; less_count?: number }
+            const row = statsRows[0] as
+              | {
+                  edition_number?: number
+                  archive_total?: number
+                  less_count?: number
+                }
               | undefined
-            const total = Number(cohort?.archive_total ?? 0)
-            const less = Number(cohort?.less_count ?? 0)
+            const serial = Number(row?.edition_number ?? 0)
+            const total = Number(row?.archive_total ?? 0)
+            const less = Number(row?.less_count ?? 0)
+            if (serial > 0) {
+              editionNumber = serial
+            }
             if (total > 0) {
               archiveTotal = total
               if (total >= 10) {
@@ -471,6 +483,7 @@ export default async function handler(req: Request): Promise<Response> {
               }
             }
           } catch {
+            editionNumber = null
             archiveTotal = null
             archivePercentile = null
           }

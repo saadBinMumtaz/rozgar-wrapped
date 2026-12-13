@@ -1380,7 +1380,7 @@ export default function TimesStage({
                         disabled={isDownloading}
                         onClick={() => void handleDownloadFrontPage()}
                       >
-                        {isDownloading ? 'Saving…' : 'Download'}
+                        {isDownloading ? 'Saving…' : 'Download front page PNG'}
                       </button>
                       <button
                         type="button"
@@ -1470,7 +1470,7 @@ export default function TimesStage({
               disabled={isDownloading}
               onClick={() => void handleDownloadFrontPage()}
             >
-              {isDownloading ? 'Saving' : 'Download image'}
+              {isDownloading ? 'Saving…' : 'Download front page PNG'}
             </button>
             <button type="button" className="times-btn" onClick={handlePrint}>
               Print this edition

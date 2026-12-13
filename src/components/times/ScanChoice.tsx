@@ -154,7 +154,7 @@ export default function ScanChoice({
               disabled={isDownloading}
               onClick={() => void handleDownload()}
             >
-              {isDownloading ? 'Saving front page…' : 'Download front page'}
+              {isDownloading ? 'Saving front page…' : 'Download front page PNG'}
             </button>
           </div>
           <p className="scan-choice-colophon">
