@@ -104,6 +104,7 @@ function monthSubtitle(
   n: number,
   model: TimesModel,
   used: Set<string>,
+  isFirstCallback: boolean,
 ): string {
   const rate = p > 0 ? Math.round((q / p) * 100) : 0
   if (model.best === n) {
@@ -118,6 +119,12 @@ function monthSubtitle(
         q === 0 ? `${fmt(p)} sent, zero replies.` : `Slowest month (${fmt(p)} sent).`,
         'Lowest return on the ledger.',
       ],
+      used,
+    )
+  }
+  if (isFirstCallback) {
+    return pickUnique(
+      [`First callback (${fmt(p)} sent).`, `First interview call of 2026.`],
       used,
     )
   }
@@ -144,7 +151,6 @@ function monthSubtitle(
   if (q === 1) {
     return pickUnique(
       [
-        `First callback (${fmt(p)} sent).`,
         `1 interview from ${fmt(p)} filed.`,
         `${rate}% callback rate.`,
         `One reply on ${fmt(p)} sent.`,
@@ -171,11 +177,19 @@ function MonthlyAds({ model }: { model: TimesModel }) {
   const monthly = model.monthly
   if (!monthly) return null
   const usedSubtitles = new Set<string>()
+  const firstInterviewMonth = monthly.findIndex(([, q]) => q > 0)
   return (
     <>
       {monthly.map(([p, q], n) => {
         const c = gridCell(n)
-        const subtitle = monthSubtitle(p, q, n, model, usedSubtitles)
+        const subtitle = monthSubtitle(
+          p,
+          q,
+          n,
+          model,
+          usedSubtitles,
+          n === firstInterviewMonth,
+        )
         return (
           <g key={n} data-month={n}>
             <rect

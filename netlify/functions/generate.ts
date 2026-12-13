@@ -117,20 +117,24 @@ function buildFallbackNarrative(input: GenerateInput): Narrative {
   const role = input.role || 'Candidate'
   const dream = input.dreamRole || role
   const skill = input.topSkill || 'core craft'
-  const hardest = input.hardestMonth || 'mid-year'
-  const peak = input.peakMonth || 'year-end'
+  const hardest = input.hardestMonth || ''
+  const peak = input.peakMonth || ''
+  const hasMonthly = Boolean(input.monthly)
   const callbackRate =
     input.applications > 0
       ? Math.round((input.interviews / input.applications) * 100)
       : 0
 
-  let persona = 'Steady Correspondent'
+  const skillWord = skill.split(/\s+/)[0] || 'Craft'
+  const roleWord = role.split(/\s+/).slice(-1)[0] || 'Candidate'
+
+  let persona = `${roleWord} on Record`
   if (input.offers > 0) {
-    persona = 'Offer on the Record'
+    persona = `${skillWord} Closer`
   } else if (input.applications >= 100) {
-    persona = 'High-Volume Desk'
+    persona = `${input.applications}-Dispatch ${roleWord}`
   } else if (input.interviews >= 10) {
-    persona = 'Shortlist Regular'
+    persona = `${skillWord} Shortlister`
   }
 
   const personaLine =
@@ -146,8 +150,31 @@ function buildFallbackNarrative(input: GenerateInput): Narrative {
     input.rejections > 0
       ? `${input.rejections} rejections logged alongside ${input.interviews} live interviews.`
       : `${input.interviews} interviews recorded with zero formal rejections logged.`
-  const peakLine = `Low point: ${hardest}. Strongest return: ${peak}.`
-  const letter = `Dear ${input.displayName}, from the ${dream} desk in 2027: the 2026 ledger shows ${input.applications} applications, ${input.interviews} interviews, and ${input.rejections} rejections. ${hardest} was the slowest stretch; ${peak} brought the highest return. The work you put into ${skill} is what carried those ${input.interviews} conversations. Keep the numbers visible and the pitches direct.`
+
+  let peakLine: string
+  if (hardest && peak) {
+    peakLine = hasMonthly
+      ? `Monthly ledger low: ${hardest}. Peak return: ${peak}.`
+      : `You marked ${hardest} as the hardest month and ${peak} as the best.`
+  } else if (hardest) {
+    peakLine = `You marked ${hardest} as the hardest month.`
+  } else if (peak) {
+    peakLine = `You marked ${peak} as the best month.`
+  } else {
+    peakLine = `${input.applications} applications logged across 2026.`
+  }
+
+  const monthSentence =
+    hardest && peak
+      ? hasMonthly
+        ? `${hardest} was the slowest stretch; ${peak} brought the highest return.`
+        : `You marked ${hardest} as hardest and ${peak} as best.`
+      : ''
+
+  const letter = `Dear ${input.displayName}, from the ${dream} desk in 2027: the 2026 ledger shows ${input.applications} applications, ${input.interviews} interviews, and ${input.rejections} rejections. ${monthSentence} The work you put into ${skill} carried those ${input.interviews} conversations. Keep the numbers visible and the pitches direct.`.replace(
+    /\s+/g,
+    ' ',
+  )
   const nextMove =
     input.interviews > 0
       ? `Use your ${input.interviews} interview notes to sharpen one ${skill} case study and apply directly to 5 ${dream} teams in Q1 2027.`
@@ -210,8 +237,9 @@ async function generateNarrativeWithAI(
     `Interviews: ${input.interviews}`,
     `Rejections: ${input.rejections}`,
     `Offers: ${input.offers}`,
-    input.hardestMonth ? `Hardest month: ${input.hardestMonth}` : null,
-    input.peakMonth ? `Peak month: ${input.peakMonth}` : null,
+    input.hardestMonth ? `Hardest month (user marked): ${input.hardestMonth}` : null,
+    input.peakMonth ? `Peak month (user marked): ${input.peakMonth}` : null,
+    `Monthly breakdown provided: ${input.monthly ? 'yes' : 'no'}`,
     input.topSkill ? `Top skill: ${input.topSkill}` : null,
     input.storyText ? `User story (may be in Urdu or English): ${input.storyText}` : null,
   ]
@@ -219,20 +247,20 @@ async function generateNarrativeWithAI(
     .join('\n')
 
   const systemPrompt = [
-    'You are the writer for Rozgar Wrapped 2026, a celebratory year-in-review for job seekers.',
+    'You are the editor for The Rozgar Times (2026 year-end edition). Write in crisp, specific newspaper voice with short sentences grounded strictly in the user figures.',
     'The user story may be written in Urdu (Arabic script or Roman Urdu) or English. All fields except urduLine MUST be in English. urduLine MUST be in natural Urdu script.',
-    'Tone: celebratory, honest, warm, witty, specific, never pitying, never generic.',
+    'Truth rules: never invent data. If Monthly breakdown provided is "no", phrase hardest/best month as "you marked <month>" rather than claiming monthly numbers proved it. Never write generic motivational filler. Match hired state (offers > 0) vs seeking state (offers === 0) consistently.',
     'Return STRICT JSON ONLY with NO markdown, NO code fences, and NO extra keys.',
     'Exact required JSON shape:',
     '{',
-    '  "persona": "short persona title, 2 to 4 words",',
-    '  "personaLine": "one warm, witty line explaining the persona",',
-    '  "urduLine": "one warm, encouraging line in Urdu script summarising their 2026 job hunt year, written for a Pakistani job seeker",',
-    '  "numbersLine": "one line about their application and interview numbers",',
-    '  "ratioLine": "one line about rejections versus interviews, kind, never mocking",',
-    '  "peakLine": "one line about their peak month and hardest month",',
-    '  "letter": "a short letter from their future self, 60 to 90 words, warm and specific to their dream role and top skill",',
-    '  "nextMove": "one concrete, encouraging next move for 2027 based on their numbers"',
+    '  "persona": "specific 2 to 4 word persona title anchored to their role, top skill, or numbers",',
+    '  "personaLine": "one sharp newspaper line citing their real figures and role",',
+    '  "urduLine": "one factual, warm line in Urdu script summarising their 2026 ledger",',
+    '  "numbersLine": "one data-driven line about their applications, interviews, and offers",',
+    '  "ratioLine": "one factual line comparing rejections and interviews",',
+    '  "peakLine": "one line about their hardest and best month (say you marked if no monthly breakdown)",',
+    '  "letter": "a short letter from their 2027 desk, 60 to 85 words, citing their real numbers, dream role, and top skill",',
+    '  "nextMove": "one concrete, actionable next move for Q1 2027 based on their numbers"',
     '}',
   ].join('\n')
 
