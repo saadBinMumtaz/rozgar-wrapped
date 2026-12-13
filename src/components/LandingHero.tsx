@@ -146,7 +146,6 @@ export default function LandingHero({
         {/* Masthead & dateline */}
         <header className="broadsheet-masthead">
           <div className="broadsheet-ear-row">
-            <span className="broadsheet-ear-note">Job Hunt Year-in-Review</span>
             <button
               type="button"
               className="broadsheet-sound-notice"
@@ -175,10 +174,6 @@ export default function LandingHero({
             aria-label="How it is printed"
           >
             <h2 className="broadsheet-col-head">How it is printed</h2>
-            <p className="broadsheet-lead-note">
-              Every job hunt leaves a paper trail. Set yours in newsprint in
-              sixty seconds.
-            </p>
             <ol className="broadsheet-steps">
               <li>
                 <span className="broadsheet-step-num">1.</span>
@@ -309,7 +304,7 @@ export default function LandingHero({
 
             <p className="broadsheet-standfirst">
               Your applications, interviews, comebacks, and a letter from your
-              future self, printed as a shareable front page.
+              future self, set in print.
             </p>
 
             <div className="broadsheet-actions">
