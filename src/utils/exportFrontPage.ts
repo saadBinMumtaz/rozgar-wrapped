@@ -108,24 +108,32 @@ function buildFinalAnnotationsMarkup(
     )
   }
 
-  // WANTED handwritten ad inside dashed box using exact Reenie Beanie weight 400
+  // Handwritten classified lines inside dashed box using exact Reenie Beanie weight 400
+  const isHired = model.entry.offers > 0
   const handStyle = `font-family:'Reenie Beanie',cursive;font-weight:400;fill:#0a0a0a;`
-  const applyLine = `Apply to ${model.firstName}.`
+  const line1 = isHired ? 'OFFER SECURED IN 2026' : 'WANTED: an employer'
+  const line2 = isHired ? 'Persistence paid off.' : 'ready to take a chance.'
+  const line3 = isHired
+    ? `Onward, ${model.firstName}.`
+    : `Apply to ${model.firstName}.`
+  const stampText = isHired ? 'OFFER LANDED' : 'AVAILABLE FOR HIRE'
+
   parts.push(
-    `<text x="${L.adBox.x + 36}" y="${L.adBox.y + 68}" font-size="54" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">WANTED: an employer</text>`,
-    `<text x="${L.adBox.x + 36}" y="${L.adBox.y + 132}" font-size="54" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">ready to take a chance.</text>`,
-    `<text x="${L.adBox.x + 120}" y="${L.adBox.y + 196}" font-size="54" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">${escapeXml(applyLine)}</text>`,
+    `<text x="${L.adBox.x + 36}" y="${L.adBox.y + 68}" font-size="50" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">${escapeXml(line1)}</text>`,
+    `<text x="${L.adBox.x + 36}" y="${L.adBox.y + 132}" font-size="50" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">${escapeXml(line2)}</text>`,
+    `<text x="${L.adBox.x + 80}" y="${L.adBox.y + 194}" font-size="50" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">${escapeXml(line3)}</text>`,
   )
 
-  // Red AVAILABLE FOR HIRE stamp over WANTED box area — smaller, slightly distressed & translucent so print beneath stays readable
-  const stampY = L.adBox.y + 114
+  // Red stamp offset to lower-right of classified box so handwriting stays unobstructed
+  const stampX = L.adBox.x + L.adBox.w - 70
+  const stampY = L.adBox.y + L.adBox.h - 24
   parts.push(
-    `<g transform="translate(600 ${stampY}) rotate(-12) scale(0.68)" opacity="0.84">` +
+    `<g transform="translate(${stampX} ${stampY}) rotate(-11) scale(0.54)" opacity="0.88">` +
       `<g fill="none" stroke="#c4161c">` +
       `<rect x="-390" y="-82" width="780" height="164" stroke-width="14" stroke-dasharray="260 5 180 4 210 5 140 4"/>` +
       `<rect x="-368" y="-60" width="736" height="120" stroke-width="4" stroke-dasharray="190 4 240 3 170 4"/>` +
       `</g>` +
-      `<text y="24" text-anchor="middle" font-size="68" font-weight="700" font-family="'Old Standard TT', Georgia, serif" fill="#c4161c" style="fill:#c4161c;font-family:'Old Standard TT',Georgia,serif;font-weight:700;">AVAILABLE FOR HIRE</text>` +
+      `<text y="24" text-anchor="middle" font-size="66" font-weight="700" font-family="'Old Standard TT', Georgia, serif" fill="#c4161c" style="fill:#c4161c;font-family:'Old Standard TT',Georgia,serif;font-weight:700;">${escapeXml(stampText)}</text>` +
       `</g>`,
   )
 
