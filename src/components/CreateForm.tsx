@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVoiceInput } from '../hooks/useVoiceInput'
 import type { PressStageEvent, WrappedFormInput } from '../types/wrapped'
-import { pluralLabel } from '../utils/format'
+import { indefiniteArticle, pluralLabel } from '../utils/format'
 import {
   clearStoredPhoto,
   getStoredPhoto,
@@ -327,8 +327,14 @@ export default function CreateForm({
   const proofRejs = Number(form.rejections) || 0
   const proofOffers = Number(form.offers) || 0
   const proofName = form.displayName.trim() || 'Your Name'
-  const proofDream = form.dreamRole.trim() || 'your next role'
+  const trimmedRole = form.role.trim()
+  const trimmedDream = form.dreamRole.trim()
+  const roleArticle = indefiniteArticle(trimmedRole)
+  const dreamArticle = indefiniteArticle(trimmedDream)
   const proofSkill = form.topSkill.trim() || 'steady persistence'
+  const proofWantedLine = trimmedDream
+    ? `Wanted: a chance as ${dreamArticle} ${trimmedDream}. Brings ${proofSkill}. Still knocking.`
+    : `Wanted: a chance in the next role. Brings ${proofSkill}. Still knocking.`
 
   const errorList = Object.values(errors).filter(Boolean)
 
@@ -397,7 +403,7 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.displayName)}
                 disabled={isGenerating}
               />
-              . I am a{' '}
+              {'. '}I am {roleArticle}{' '}
               <input
                 id="role"
                 name="role"
@@ -410,7 +416,7 @@ export default function CreateForm({
                 onChange={(e) => updateField('role', e.target.value)}
                 disabled={isGenerating}
               />{' '}
-              and I want to become a{' '}
+              and I want to become {dreamArticle}{' '}
               <input
                 id="dreamRole"
                 name="dreamRole"
@@ -444,7 +450,8 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.applications)}
                 disabled={isGenerating}
               />{' '}
-              applications. They brought{' '}
+              {pluralLabel(proofApps, 'application', 'applications')}. They
+              brought{' '}
               <input
                 id="interviews"
                 name="interviews"
@@ -461,7 +468,7 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.interviews)}
                 disabled={isGenerating}
               />{' '}
-              interviews,{' '}
+              {pluralLabel(proofInts, 'interview', 'interviews')},{' '}
               <input
                 id="rejections"
                 name="rejections"
@@ -478,7 +485,7 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.rejections)}
                 disabled={isGenerating}
               />{' '}
-              rejections and{' '}
+              {pluralLabel(proofRejs, 'rejection', 'rejections')} and{' '}
               <input
                 id="offers"
                 name="offers"
@@ -495,7 +502,7 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.offers)}
                 disabled={isGenerating}
               />{' '}
-              offers.
+              {pluralLabel(proofOffers, 'offer', 'offers')}.
             </p>
 
             <p className="letter-para">
@@ -763,10 +770,7 @@ export default function CreateForm({
               {form.role.trim() && (
                 <p className="ad-proof-role">{form.role.trim()}</p>
               )}
-              <p className="ad-proof-hand">
-                Wanted: a chance as a {proofDream}. Brings {proofSkill}. Still
-                knocking.
-              </p>
+              <p className="ad-proof-hand">{proofWantedLine}</p>
               <div className="times-hairline" aria-hidden="true" />
               <p className="ad-proof-numbers">
                 {proofApps.toLocaleString()}{' '}
