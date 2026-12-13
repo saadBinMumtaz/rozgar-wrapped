@@ -7915,3 +7915,77 @@ body {
   opacity: 0.38;
   cursor: not-allowed;
 }
+
+/* ==========================================================================
+   Step 5: Folded Paper Object Proportions & Unified Newsprint Across Routes
+   ========================================================================== */
+
+.broadsheet-folded-paper {
+  max-width: min(92vw, 980px);
+  width: 100%;
+  margin: auto;
+  border: 1px solid rgba(21, 21, 21, 0.14);
+}
+
+/* Keep the centre fold crease off headline descenders on the folded cover */
+.broadsheet-folded-paper .broadsheet-centre-crease {
+  top: auto;
+  bottom: 18px;
+  transform: none;
+  height: 12px;
+}
+
+.broadsheet-paper-surface {
+  background-image:
+    radial-gradient(
+      ellipse 95% 75% at 22% 10%,
+      rgba(255, 253, 246, 0.45) 0%,
+      rgba(230, 228, 223, 0) 58%
+    ),
+    radial-gradient(
+      ellipse 85% 70% at 86% 92%,
+      rgba(138, 128, 112, 0.18) 0%,
+      rgba(230, 228, 223, 0) 64%
+    ),
+    radial-gradient(rgba(21, 21, 21, 0.075) 0.6px, transparent 0.7px),
+    radial-gradient(rgba(96, 84, 66, 0.065) 0.55px, transparent 0.65px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    17px 17px,
+    27px 27px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    8px 11px;
+}
+
+.broadsheet-grain-svg {
+  opacity: 0.055;
+}
+
+.broadsheet-desk-light {
+  background: radial-gradient(
+    ellipse 64% 52% at 50% 22%,
+    rgba(244, 236, 218, 0.1) 0%,
+    rgba(244, 236, 218, 0.03) 40%,
+    rgba(12, 12, 12, 0) 74%
+  );
+}
+
+.broadsheet-desk-dust span {
+  opacity: 0.22;
+}
+
+.scan-choice-sheet {
+  background-color: #e6e4df;
+  background-image:
+    radial-gradient(
+      ellipse 90% 70% at 20% 12%,
+      rgba(255, 253, 246, 0.4) 0%,
+      rgba(230, 228, 223, 0) 60%
+    ),
+    radial-gradient(rgba(21, 21, 21, 0.065) 0.6px, transparent 0.7px);
+  background-size: 100% 100%, 19px 19px;
+}

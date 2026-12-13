@@ -370,7 +370,29 @@ export default function LandingHero({
           aria-label="Folded edition of The Rozgar Times"
         >
           {paperOverlays}
+          <div className="broadsheet-ear-row">
+            <span className="broadsheet-press-stamp" aria-label="2026 Edition">
+              2026 EDITION
+            </span>
+            <button
+              type="button"
+              className="broadsheet-sound-notice broadsheet-sound-boxed"
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleMute()
+              }}
+              aria-pressed={muted}
+              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            >
+              {muted ? 'Sound: Off' : 'Sound: On'}
+            </button>
+          </div>
           <div className="broadsheet-title">The Rozgar Times</div>
+          <div className="broadsheet-dateline">
+            <span>Lahore, December 2026</span>
+            <span>VOL. I, NO. 2026</span>
+            <span>Price: Free</span>
+          </div>
           <div className="broadsheet-folded-lead">
             <h1 className="broadsheet-headline">
               You looked for work all year. That is front-page&nbsp;news.

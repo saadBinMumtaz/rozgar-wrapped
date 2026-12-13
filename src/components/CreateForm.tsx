@@ -519,7 +519,7 @@ export default function CreateForm({
 
   return (
     <section className="letter-create-wrap">
-      <div className="letter-paper-sheet">
+      <div className="letter-paper-sheet broadsheet-paper-surface">
         {/* Masthead linking home */}
         <header className="letter-sheet-header">
           <div className="times-dateline-bar">
