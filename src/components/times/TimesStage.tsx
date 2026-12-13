@@ -18,6 +18,7 @@ import { DEMO_SAMPLE_JOBS } from '../../data/demoEdition'
 import { resolveCareerReport } from '../../utils/careerAnalytics'
 import {
   ApplicationAutopsyPage,
+  CareerPrescriptionPage,
   CareerXrayPage,
 } from './CareerIntelPages'
 
@@ -93,8 +94,8 @@ export default function TimesStage({
   const activeScenes = useMemo(
     () =>
       model.monthly
-        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 8]
-        : [0, 1, 2, 5, 6, 7, 10, 11, 8],
+        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 8]
+        : [0, 1, 2, 5, 6, 7, 10, 11, 12, 8],
     [model.monthly],
   )
   const totalScenes = activeScenes.length
@@ -1265,6 +1266,15 @@ export default function TimesStage({
 
         {activeIntelScene === 11 && (
           <ApplicationAutopsyPage
+            entry={entry}
+            report={careerReport}
+            editionBadge={editionBadge}
+            usedFallback={usedFallback}
+          />
+        )}
+
+        {activeIntelScene === 12 && (
+          <CareerPrescriptionPage
             entry={entry}
             report={careerReport}
             editionBadge={editionBadge}

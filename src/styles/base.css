@@ -8525,6 +8525,53 @@ body {
   background: #151515;
 }
 
+.times-intel-three-cols {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0 0;
+  border-top: 1px solid #151515;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.times-intel-col-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.times-intel-col-item + .times-intel-col-item {
+  border-left: 1px solid rgba(21, 21, 21, 0.3);
+  padding-left: 0.9rem;
+}
+
+.times-intel-col-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #151515;
+  border-bottom: 1px solid rgba(21, 21, 21, 0.35);
+  padding-bottom: 0.25rem;
+}
+
+@media (max-width: 780px) {
+  .times-intel-three-cols {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .times-intel-col-item + .times-intel-col-item {
+    border-left: 0;
+    border-top: 1px solid rgba(21, 21, 21, 0.35);
+    padding-left: 0;
+    padding-top: 0.5rem;
+  }
+}
+
 @media (max-width: 780px) {
   .times-intel-grid {
     grid-template-columns: 1fr;

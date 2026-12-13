@@ -269,3 +269,58 @@ export function ApplicationAutopsyPage({
     </div>
   )
 }
+
+export function CareerPrescriptionPage({
+  entry,
+  report,
+  editionBadge,
+  usedFallback,
+}: CareerIntelPageProps) {
+  const sourceLabel =
+    usedFallback || !report.validatedByModel
+      ? 'House-style prescription (computed from your 2026 ledger)'
+      : 'Evidence-validated prescription (gpt-5.4-mini · archived in Netlify Database)'
+
+  return (
+    <div
+      className="times-contact times-contact-paper-wrap times-intel-wrap"
+      role="region"
+      aria-label="2027 Career Prescription newspaper page"
+    >
+      <article className="times-classified-sheet broadsheet-paper-surface times-intel-sheet">
+        <header className="times-classified-header times-intel-header">
+          <div className="times-classified-meta-row">
+            <span>The Rozgar Times · 2027 Editorial Desk</span>
+            <span>{editionBadge ?? 'Year-end edition'}</span>
+          </div>
+          <div className="times-intel-title-row">
+            <h2 className="times-classified-headline">
+              2027 Career Prescription: Three Moves From Your Ledger
+            </h2>
+            <p className="times-classified-byline">
+              <strong>{entry.display_name}</strong>
+              {entry.dream_role ? ` · Target: ${entry.dream_role}` : ''}
+              {entry.top_skill ? ` · Anchored on ${entry.top_skill}` : ''}
+            </p>
+          </div>
+        </header>
+
+        <ol className="times-intel-three-cols" aria-label="Three next moves">
+          {report.prescriptions.slice(0, 3).map((item, idx) => (
+            <li key={item.category} className="times-intel-col-item">
+              <span className="times-intel-col-num">
+                Move 0{idx + 1} · {item.title}
+              </span>
+              <p className="times-intel-prose">{item.action}</p>
+              <p className="times-intel-evidence">{item.evidenceMetric}</p>
+            </li>
+          ))}
+        </ol>
+
+        <footer className="times-classified-colophon">
+          {sourceLabel} · Revisit anytime via this edition&apos;s share link.
+        </footer>
+      </article>
+    </div>
+  )
+}
