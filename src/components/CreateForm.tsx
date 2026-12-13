@@ -834,8 +834,9 @@ export default function CreateForm({
               )}
 
               <p className="letter-privacy">
-                Your voice is transcribed in your browser. Only the text you
-                keep is saved with your edition.
+                Speech-to-text runs in your browser. Any story text you keep
+                here is sent with your edition when you print; your story is
+                never shown in the public gallery.
               </p>
             </div>
 
@@ -1084,6 +1085,13 @@ export default function CreateForm({
                 ))}
               </div>
             )}
+
+            <p className="letter-consent-notice">
+              Printing sends your figures and story to Netlify AI Gateway
+              (gpt-5.4-mini) to write your persona and letter, and archives your
+              edition in Netlify Database. Your share link is public to anyone
+              with the link. Optional photos stay on this device only.
+            </p>
 
             <button
               type="submit"
