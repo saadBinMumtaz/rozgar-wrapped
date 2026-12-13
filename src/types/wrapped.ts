@@ -79,3 +79,17 @@ export interface WrappedStats {
   avgApplications: number
   avgInterviews: number
 }
+
+export interface JobListing {
+  title: string
+  company: string
+  location: string
+  url: string
+  source: string
+}
+
+export interface JobClassifiedsResponse {
+  source: string | null
+  cachedAt: string | null
+  listings: JobListing[]
+}

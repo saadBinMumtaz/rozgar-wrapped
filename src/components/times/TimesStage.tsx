@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { WrappedEntry, WrappedNarrative } from '../../types/wrapped'
+import type {
+  JobClassifiedsResponse,
+  WrappedEntry,
+  WrappedNarrative,
+} from '../../types/wrapped'
 import {
   playButtonClick,
   playPaperWhoosh,
@@ -96,6 +100,7 @@ export default function TimesStage({
   const [showContact, setShowContact] = useState(false)
   const [qrRendered, setQrRendered] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
+  const [jobs, setJobs] = useState<JobClassifiedsResponse | null>(null)
 
   const shareUrl =
     typeof window !== 'undefined'
@@ -852,6 +857,24 @@ export default function TimesStage({
     [annotateMonth, model.monthly, runScene, setPen, stopAutoPlay],
   )
 
+  // Fetch cached live junior remote classifieds silently (hide section if unavailable)
+  useEffect(() => {
+    let active = true
+    fetch('/.netlify/functions/jobs')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: JobClassifiedsResponse | null) => {
+        if (active && data && Array.isArray(data.listings) && data.listings.length > 0) {
+          setJobs(data)
+        }
+      })
+      .catch(() => {
+        // Silent fallback: hide section if unavailable
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
   // Lock page scroll while the newspaper is open
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -1061,6 +1084,44 @@ export default function TimesStage({
               <p className="times-contact-dream">
                 Seeking: {entry.dream_role}
               </p>
+            )}
+
+            {jobs && jobs.listings.length > 0 && (
+              <section
+                className="times-jobs-classifieds"
+                aria-label="Open remote roles answering your WANTED ad"
+              >
+                <div className="times-jobs-kicker">
+                  SITUATIONS VACANT &middot; ANSWERING YOUR WANTED AD
+                </div>
+                <ul className="times-jobs-list">
+                  {jobs.listings.slice(0, 3).map((job) => (
+                    <li key={`${job.company}-${job.title}`} className="times-jobs-item">
+                      <a
+                        href={job.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="times-jobs-link"
+                      >
+                        <span className="times-jobs-title">{job.title}</span>
+                        <span className="times-jobs-meta">
+                          {job.company} &middot; {job.location} &rarr;
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="times-jobs-source">
+                  Source: {jobs.source ?? 'Remote job board'}
+                  {jobs.cachedAt
+                    ? ` · Cached ${new Date(jobs.cachedAt).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}`
+                    : ''}
+                </p>
+              </section>
             )}
 
             <div className="times-qr-block">

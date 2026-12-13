@@ -5961,3 +5961,92 @@ body {
     min-width: 0;
   }
 }
+
+/* ==========================================================================
+   Live job classifieds answering the WANTED ad
+   ========================================================================== */
+
+.times-contact {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.times-jobs-classifieds {
+  width: min(100%, 540px);
+  margin: 0.55rem auto 0.7rem;
+  border: 1px solid rgba(230, 228, 223, 0.42);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  background: rgba(230, 228, 223, 0.04);
+}
+
+.times-jobs-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(230, 228, 223, 0.78);
+  border-bottom: 1px solid rgba(230, 228, 223, 0.25);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.times-jobs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.times-jobs-item {
+  border-bottom: 1px dotted rgba(230, 228, 223, 0.22);
+  padding-bottom: 0.35rem;
+}
+
+.times-jobs-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.times-jobs-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.times-jobs-link:hover .times-jobs-title,
+.times-jobs-link:focus-visible .times-jobs-title {
+  text-decoration: underline;
+}
+
+.times-jobs-title {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--paper);
+}
+
+.times-jobs-meta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: rgba(230, 228, 223, 0.72);
+}
+
+.times-jobs-source {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(230, 228, 223, 0.62);
+  border-top: 1px solid rgba(230, 228, 223, 0.2);
+  padding-top: 0.35rem;
+}
