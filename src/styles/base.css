@@ -7833,3 +7833,13 @@ body {
     transform: rotate(-4deg) !important;
   }
 }
+
+.times-vacant-fit {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: #151515;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

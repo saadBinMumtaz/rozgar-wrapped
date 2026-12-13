@@ -866,14 +866,20 @@ export default function TimesStage({
     [annotateMonth, model.monthly, runScene, setPen, stopAutoPlay],
   )
 
-  // Fetch cached live junior remote classifieds silently (hide section if unavailable)
+  // Fetch cached live remote classifieds filtered to this edition's role & skill (hide if no real fit)
   useEffect(() => {
     let active = true
-    fetch('/.netlify/functions/jobs')
+    const params = new URLSearchParams()
+    if (entry.role) params.set('role', entry.role)
+    if (entry.dream_role) params.set('dreamRole', entry.dream_role)
+    if (entry.top_skill) params.set('skill', entry.top_skill)
+    fetch(`/.netlify/functions/jobs?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: JobClassifiedsResponse | null) => {
         if (active && data && Array.isArray(data.listings) && data.listings.length > 0) {
           setJobs(data)
+        } else if (active) {
+          setJobs(null)
         }
       })
       .catch(() => {
@@ -882,7 +888,7 @@ export default function TimesStage({
     return () => {
       active = false
     }
-  }, [])
+  }, [entry.role, entry.dream_role, entry.top_skill])
 
   // Lock page scroll while the newspaper is open
   useEffect(() => {
@@ -1189,6 +1195,11 @@ export default function TimesStage({
                             <span className="times-vacant-company">
                               {job.company} &middot; {job.location}
                             </span>
+                            {job.fitReason && (
+                              <span className="times-vacant-fit">
+                                {job.fitReason}
+                              </span>
+                            )}
                           </div>
                           <a
                             href={job.url}

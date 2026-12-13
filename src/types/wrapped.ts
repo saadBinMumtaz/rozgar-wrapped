@@ -86,6 +86,7 @@ export interface JobListing {
   location: string
   url: string
   source: string
+  fitReason?: string
 }
 
 export interface JobClassifiedsResponse {
