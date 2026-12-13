@@ -52,7 +52,8 @@ interface LandingHeroProps {
   onOpenWrapped: (slug: string) => void
 }
 
-const UNDERLINE_D = 'M28 22 Q450 36 872 18'
+const UNDERLINE_D =
+  'M185 26 C315 17, 435 35, 565 22 C635 16, 685 25, 715 19'
 
 export default function LandingHero({
   stats,
@@ -263,14 +264,14 @@ export default function LandingHero({
     let scratchPlayed = false
 
     const setPen = (x: number, y: number, op: number, lift = 0, tilt = 0) => {
-      pen.setAttribute('transform', `translate(${x} ${y - lift}) scale(0.55)`)
+      pen.setAttribute('transform', `translate(${x} ${y - lift}) scale(0.34)`)
       pen.setAttribute('opacity', String(op))
       penBody.setAttribute('transform', `rotate(${38 + tilt})`)
       penShade.setAttribute(
         'transform',
-        `translate(${lift * 0.6} ${lift * 0.9})`,
+        `translate(${lift * 0.5} ${lift * 0.75})`,
       )
-      penShade.setAttribute('opacity', String(Math.max(0.08, 0.3 - lift / 200)))
+      penShade.setAttribute('opacity', String(Math.max(0.08, 0.28 - lift / 200)))
     }
 
     const startPt = path.getPointAtLength(0)
@@ -436,22 +437,15 @@ export default function LandingHero({
             <ol className="broadsheet-steps">
               <li>
                 <span className="broadsheet-step-num">1.</span>
-                <span>
-                  You tell your year, by voice in Urdu or English, or by form.
-                </span>
+                <span>Tell us your year.</span>
               </li>
               <li>
                 <span className="broadsheet-step-num">2.</span>
-                <span>
-                  Netlify AI Gateway writes your persona, headlines and letter.
-                </span>
+                <span>Our presses set your persona, headlines and letter.</span>
               </li>
               <li>
                 <span className="broadsheet-step-num">3.</span>
-                <span>
-                  Netlify Database archives every edition, permanent share link
-                  and gallery place.
-                </span>
+                <span>Your edition is filed in the archive, ready to share.</span>
               </li>
             </ol>
 
@@ -469,8 +463,8 @@ export default function LandingHero({
                   Mark +1
                 </button>
                 <span className="broadsheet-ledger-count" aria-live="polite">
-                  {tally} {pluralLabel(tally, 'mark', 'marks')} &middot; kept in
-                  this browser
+                  {tally} {pluralLabel(tally, 'mark', 'marks')} &middot; Filed
+                  on this device
                 </span>
               </div>
             </div>
@@ -489,7 +483,7 @@ export default function LandingHero({
             <div className="broadsheet-pen-stage" aria-hidden="true">
               <svg
                 className="broadsheet-pen-svg"
-                viewBox="0 0 900 44"
+                viewBox="0 0 900 48"
                 preserveAspectRatio="xMidYMid meet"
               >
                 <defs>
@@ -508,9 +502,9 @@ export default function LandingHero({
 
                 <circle
                   ref={dropRef}
-                  cx={28}
-                  cy={22}
-                  r={4.2}
+                  cx={185}
+                  cy={26}
+                  r={3.8}
                   fill="#111"
                   opacity={0}
                 />
@@ -519,7 +513,7 @@ export default function LandingHero({
                   d={UNDERLINE_D}
                   fill="none"
                   stroke="#111"
-                  strokeWidth={6}
+                  strokeWidth={5.2}
                   strokeLinecap="round"
                 />
 
@@ -596,7 +590,7 @@ export default function LandingHero({
               </button>
               <button
                 type="button"
-                className="broadsheet-notice-btn"
+                className="broadsheet-notice-btn broadsheet-notice-btn-secondary"
                 onClick={onStartCreate}
               >
                 Print yours
