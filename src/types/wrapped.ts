@@ -16,6 +16,70 @@ export interface WrappedFormInput {
 
 export type MonthlyPair = [number, number]
 
+export interface CareerAnalytics {
+  applications: number
+  interviews: number
+  rejections: number
+  offers: number
+  noResponseCount: number
+  responseCount: number
+  responseRatePct: number | null
+  interviewRatePct: number | null
+  offerRatePct: number | null
+  offerPerAppPct: number | null
+  silenceRatePct: number | null
+  bestMonthByReturn: {
+    month: string
+    applications: number
+    interviews: number
+    returnRatePct: number
+    source: 'monthly_data' | 'user_marked'
+  } | null
+  slowestMonth: {
+    month: string
+    applications: number
+    interviews: number
+    source: 'monthly_data' | 'user_marked'
+  } | null
+  monthlyTrend: 'rising' | 'steady' | 'cooling' | 'no_monthly_data'
+  monthlyTrendDetail: string
+  funnel: {
+    applications: number
+    responses: number
+    interviews: number
+    offers: number
+    biggestDropStage:
+      | 'application_to_interview'
+      | 'interview_to_offer'
+      | 'volume'
+      | 'none'
+    biggestDropDetail: string
+  }
+}
+
+export interface CareerPrescriptionItem {
+  title: string
+  category:
+    | 'targeted_applications'
+    | 'skill_proof_project'
+    | 'referral_outreach'
+  action: string
+  evidenceMetric: string
+}
+
+export interface CareerReport {
+  analytics: CareerAnalytics
+  xrayInterpretation: string
+  xrayEvidence: string
+  skillGapNote: string
+  skillGapEvidence: string
+  autopsyHypothesis: string
+  autopsyEvidence: string
+  prescriptions: CareerPrescriptionItem[]
+  validatedByModel: boolean
+  rejectedReasons?: string[]
+}
+
 export interface WrappedNarrative {
   persona: string
   personaLine: string
@@ -25,6 +89,7 @@ export interface WrappedNarrative {
   peakLine: string
   letter: string
   nextMove: string
+  careerReport?: CareerReport
 }
 
 export interface WrappedEntry {

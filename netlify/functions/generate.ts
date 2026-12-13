@@ -5,6 +5,14 @@ import {
   getReadyDatabase,
   sanitizeDbError,
 } from './_db.js'
+import {
+  buildDeterministicCareerReport,
+  computeCareerAnalytics,
+  validateAndBuildCareerReport,
+  type CareerAnalytics,
+  type CareerReport,
+  type RawAiCareerFields,
+} from './_analytics.js'
 
 interface GenerateInput {
   displayName: string
@@ -30,9 +38,10 @@ interface Narrative {
   peakLine: string
   letter: string
   nextMove: string
+  careerReport: CareerReport
 }
 
-const REQUIRED_NARRATIVE_KEYS: Array<keyof Narrative> = [
+const REQUIRED_NARRATIVE_KEYS: Array<Exclude<keyof Narrative, 'careerReport'>> = [
   'persona',
   'personaLine',
   'urduLine',
@@ -117,7 +126,10 @@ function generateSlug(): string {
   return slug
 }
 
-function buildFallbackNarrative(input: GenerateInput): Narrative {
+function buildFallbackNarrative(
+  input: GenerateInput,
+  analytics: CareerAnalytics,
+): Narrative {
   const role = input.role || 'Candidate'
   const dream = input.dreamRole || role
   const skill = input.topSkill || 'core craft'
@@ -193,10 +205,15 @@ function buildFallbackNarrative(input: GenerateInput): Narrative {
     peakLine,
     letter,
     nextMove,
+    careerReport: buildDeterministicCareerReport(input, analytics),
   }
 }
 
-function parseNarrativeResponse(raw: string): Narrative | null {
+function parseNarrativeResponse(
+  raw: string,
+  input: GenerateInput,
+  analytics: CareerAnalytics,
+): Narrative | null {
   const stripped = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -216,6 +233,13 @@ function parseNarrativeResponse(raw: string): Narrative | null {
     }
   }
 
+  const aiCareerFields: RawAiCareerFields = {
+    xrayInterpretation: obj.xrayInterpretation,
+    skillGapNote: obj.skillGapNote,
+    autopsyHypothesis: obj.autopsyHypothesis,
+    prescriptions: obj.prescriptions,
+  }
+
   return {
     persona: (obj.persona as string).trim(),
     personaLine: (obj.personaLine as string).trim(),
@@ -225,13 +249,34 @@ function parseNarrativeResponse(raw: string): Narrative | null {
     peakLine: (obj.peakLine as string).trim(),
     letter: (obj.letter as string).trim(),
     nextMove: (obj.nextMove as string).trim(),
+    careerReport: validateAndBuildCareerReport(input, analytics, aiCareerFields),
   }
 }
 
 async function generateNarrativeWithAI(
   input: GenerateInput,
+  analytics: CareerAnalytics,
 ): Promise<{ narrative: Narrative; usedFallback: boolean }> {
   const openai = new OpenAI()
+
+  const evidenceObject = {
+    applications: analytics.applications,
+    interviews: analytics.interviews,
+    rejections: analytics.rejections,
+    offers: analytics.offers,
+    responseCount: analytics.responseCount,
+    noResponseCount: analytics.noResponseCount,
+    responseRatePct: analytics.responseRatePct,
+    interviewRatePct: analytics.interviewRatePct,
+    offerRatePct: analytics.offerRatePct,
+    offerPerAppPct: analytics.offerPerAppPct,
+    silenceRatePct: analytics.silenceRatePct,
+    bestMonthByReturn: analytics.bestMonthByReturn,
+    slowestMonth: analytics.slowestMonth,
+    monthlyTrend: analytics.monthlyTrend,
+    monthlyTrendDetail: analytics.monthlyTrendDetail,
+    funnel: analytics.funnel,
+  }
 
   const userDetails = [
     `Name: ${input.displayName}`,
@@ -246,14 +291,17 @@ async function generateNarrativeWithAI(
     `Monthly breakdown provided: ${input.monthly ? 'yes' : 'no'}`,
     input.topSkill ? `Top skill: ${input.topSkill}` : null,
     input.storyText ? `User story (may be in Urdu or English): ${input.storyText}` : null,
+    '',
+    'COMPUTED EVIDENCE OBJECT (authoritative — never invent or alter any number or percentage):',
+    JSON.stringify(evidenceObject, null, 2),
   ]
-    .filter(Boolean)
+    .filter((line) => line !== null)
     .join('\n')
 
   const systemPrompt = [
-    'You are the editor for The Rozgar Times (2026 year-end edition). Write in crisp, specific newspaper voice with short sentences grounded strictly in the user figures.',
+    'You are the editor for The Rozgar Times (2026 year-end edition). Write in crisp, specific newspaper voice with short sentences grounded strictly in the computed Evidence Object and user fields.',
     'The user story may be written in Urdu (Arabic script or Roman Urdu) or English. All fields except urduLine MUST be in English. urduLine MUST be in natural Urdu script.',
-    'Truth rules: never invent data. If Monthly breakdown provided is "no", phrase hardest/best month as "you marked <month>" rather than claiming monthly numbers proved it. Never write generic motivational filler. Match hired state (offers > 0) vs seeking state (offers === 0) consistently.',
+    'Strict honesty rules: NEVER invent rates, percentages, skills, or achievements. Every percentage you mention MUST match a number in the Evidence Object. Never blame the user. If Monthly breakdown provided is "no", phrase hardest/best month as "you marked <month>". Match hired state (offers > 0) vs seeking state (offers === 0) consistently.',
     'Return STRICT JSON ONLY with NO markdown, NO code fences, and NO extra keys.',
     'Exact required JSON shape:',
     '{',
@@ -264,7 +312,15 @@ async function generateNarrativeWithAI(
     '  "ratioLine": "one factual line comparing rejections and interviews",',
     '  "peakLine": "one line about their hardest and best month (say you marked if no monthly breakdown)",',
     '  "letter": "a short letter from their 2027 desk, 60 to 85 words, citing their real numbers, dream role, and top skill",',
-    '  "nextMove": "one concrete, actionable next move for Q1 2027 based on their numbers"',
+    '  "nextMove": "one concrete, actionable next move for Q1 2027 based on their numbers",',
+    '  "xrayInterpretation": "1 to 2 crisp sentences interpreting the computed rates in the Evidence Object without inventing any new percentage",',
+    '  "skillGapNote": "1 to 2 sentences on bridging current role to dream role using ONLY their entered topSkill and role fields, never inventing unstated skills",',
+    '  "autopsyHypothesis": "1 to 2 sentences offering one non-blaming hypothesis for where applications dropped off based on the Evidence Object funnel and silence rate",',
+    '  "prescriptions": [',
+    '    { "category": "targeted_applications", "action": "1 concrete sentence on targeted applications grounded in their role and numbers" },',
+    '    { "category": "skill_proof_project", "action": "1 concrete sentence on one proof project using ONLY their entered topSkill and dreamRole" },',
+    '    { "category": "referral_outreach", "action": "1 concrete sentence on direct outreach or referrals grounded in their silence rate and dreamRole" }',
+    '  ]',
     '}',
   ].join('\n')
 
@@ -277,9 +333,12 @@ async function generateNarrativeWithAI(
   })
 
   const content = completion.choices[0]?.message?.content ?? ''
-  const parsed = parseNarrativeResponse(content)
+  const parsed = parseNarrativeResponse(content, input, analytics)
   if (!parsed) {
-    return { narrative: buildFallbackNarrative(input), usedFallback: true }
+    return {
+      narrative: buildFallbackNarrative(input, analytics),
+      usedFallback: true,
+    }
   }
   return { narrative: parsed, usedFallback: false }
 }
@@ -307,27 +366,30 @@ export default async function handler(req: Request): Promise<Response> {
       }
 
       try {
+        const analytics = computeCareerAnalytics(input)
+
         emit({
           type: 'stage',
           stage: 'setting',
-          label: 'Setting the type',
+          label: 'Setting the type & computing career analytics',
+          detail: `${analytics.applications} apps · ${analytics.interviewRatePct ?? 0}% interview rate · ${analytics.silenceRatePct ?? 0}% silence`,
         })
 
         emit({
           type: 'stage',
           stage: 'writing',
-          label: 'The editor is writing your persona',
-          detail: 'Netlify AI Gateway · gpt-5.4-mini',
+          label: 'The editor is writing your persona & career brief',
+          detail: 'Netlify AI Gateway · gpt-5.4-mini (evidence-validated)',
         })
 
         let narrative: Narrative
         let usedFallback = false
         try {
-          const aiResult = await generateNarrativeWithAI(input)
+          const aiResult = await generateNarrativeWithAI(input, analytics)
           narrative = aiResult.narrative
           usedFallback = aiResult.usedFallback
         } catch {
-          narrative = buildFallbackNarrative(input)
+          narrative = buildFallbackNarrative(input, analytics)
           usedFallback = true
         }
 
