@@ -68,6 +68,29 @@ export async function getReadyDatabase(): Promise<DbInstance> {
   return db
 }
 
+const BASE_EXCLUDED_ARCHIVE_SLUGS = [
+  'demo',
+  'sample',
+  'test',
+  'qa',
+  'qa-test',
+  'smoke-test',
+  'dev-test',
+  'debug',
+]
+
+/**
+ * Slugs excluded server-side from archive counts, edition serials, and recent listings.
+ * Supports adding production QA slugs via the EXCLUDED_ARCHIVE_SLUGS env var (comma-separated).
+ */
+export function getExcludedArchiveSlugs(): string[] {
+  const fromEnv = (process.env.EXCLUDED_ARCHIVE_SLUGS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+  return Array.from(new Set([...BASE_EXCLUDED_ARCHIVE_SLUGS, ...fromEnv]))
+}
+
 export function sanitizeDbError(err: unknown, fallback: string): string {
   const raw = err instanceof Error ? err.message : fallback
   if (/postgres(ql)?:\/\/|password=|secret|token|key=|@/i.test(raw)) {

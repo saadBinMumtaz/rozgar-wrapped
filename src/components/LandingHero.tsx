@@ -173,19 +173,15 @@ export default function LandingHero({
     })
   }
 
-  const handleUndoLedger = () => {
+  const handleResetLedger = () => {
     unlockAudio()
     playButtonClick()
-    setTally((prev) => {
-      if (prev <= 0) return 0
-      const next = prev - 1
-      try {
-        window.localStorage.setItem(TALLY_STORAGE_KEY, String(next))
-      } catch {
-        // Ignore storage errors
-      }
-      return next
-    })
+    setTally(0)
+    try {
+      window.localStorage.setItem(TALLY_STORAGE_KEY, '0')
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   // Single fountain-pen underline moment on front page headline
@@ -392,8 +388,8 @@ export default function LandingHero({
             <div className="broadsheet-ledger-box" aria-label="Press ledger">
               <h3 className="broadsheet-col-head">Press ledger</h3>
               <p className="broadsheet-ledger-line">
-                Daily scratchpad for applications sent today. Filed on this
-                device (max {TALLY_CAP}).
+                Personal scratchpad for applications you sent today. Starts at
+                0, saved only in this browser, separate from the public archive.
               </p>
               <div className="broadsheet-ledger-row">
                 <button
@@ -408,12 +404,14 @@ export default function LandingHero({
                   type="button"
                   className="broadsheet-ledger-btn"
                   disabled={tally === 0}
-                  onClick={handleUndoLedger}
+                  onClick={handleResetLedger}
                 >
-                  Undo
+                  Reset
                 </button>
                 <span className="broadsheet-ledger-count" aria-live="polite">
-                  {tally} / {TALLY_CAP} {pluralLabel(tally, 'mark', 'marks')}
+                  {tally === 0
+                    ? '0 marks today'
+                    : `${tally} / ${TALLY_CAP} ${pluralLabel(tally, 'mark', 'marks')}`}
                 </span>
               </div>
             </div>

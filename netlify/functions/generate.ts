@@ -1,6 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import OpenAI from 'openai'
-import { getReadyDatabase, sanitizeDbError } from './_db.js'
+import {
+  getExcludedArchiveSlugs,
+  getReadyDatabase,
+  sanitizeDbError,
+} from './_db.js'
 
 interface GenerateInput {
   displayName: string
@@ -431,6 +435,7 @@ export default async function handler(req: Request): Promise<Response> {
           | undefined
         if (saved?.id) {
           try {
+            const excludedSlugs = getExcludedArchiveSlugs()
             const statsRows = await sql`
               WITH target AS (
                 SELECT id, created_at, applications
@@ -443,7 +448,8 @@ export default async function handler(req: Request): Promise<Response> {
                   SELECT COUNT(*)::int
                   FROM wrapped_entries w, target t
                   WHERE w.is_public = true
-                    AND w.slug IS DISTINCT FROM 'demo'
+                    AND w.slug IS NOT NULL
+                    AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                     AND (
                       w.created_at < t.created_at
                       OR (w.created_at = t.created_at AND w.id <= t.id)
@@ -453,13 +459,15 @@ export default async function handler(req: Request): Promise<Response> {
                   SELECT COUNT(*)::int
                   FROM wrapped_entries w
                   WHERE w.is_public = true
-                    AND w.slug IS DISTINCT FROM 'demo'
+                    AND w.slug IS NOT NULL
+                    AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                 ) AS archive_total,
                 (
                   SELECT COUNT(*)::int
                   FROM wrapped_entries w, target t
                   WHERE w.is_public = true
-                    AND w.slug IS DISTINCT FROM 'demo'
+                    AND w.slug IS NOT NULL
+                    AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                     AND w.applications < t.applications
                 ) AS less_count
             `

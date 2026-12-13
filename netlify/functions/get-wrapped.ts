@@ -1,4 +1,8 @@
-import { getReadyDatabase, sanitizeDbError } from './_db.js'
+import {
+  getExcludedArchiveSlugs,
+  getReadyDatabase,
+  sanitizeDbError,
+} from './_db.js'
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') {
@@ -52,7 +56,10 @@ export default async function handler(req: Request): Promise<Response> {
     let archiveTotal: number | null = null
     let archivePercentile: number | null = null
 
-    if (entry.slug !== 'demo' && entry.id) {
+    const excludedSlugs = getExcludedArchiveSlugs()
+    const isExcludedSlug = excludedSlugs.includes(String(entry.slug ?? '').toLowerCase())
+
+    if (!isExcludedSlug && entry.id) {
       try {
         const statsRows = await sql`
           WITH target AS (
@@ -66,7 +73,8 @@ export default async function handler(req: Request): Promise<Response> {
               SELECT COUNT(*)::int
               FROM wrapped_entries w, target t
               WHERE w.is_public = true
-                AND w.slug IS DISTINCT FROM 'demo'
+                AND w.slug IS NOT NULL
+                AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                 AND (
                   w.created_at < t.created_at
                   OR (w.created_at = t.created_at AND w.id <= t.id)
@@ -76,13 +84,15 @@ export default async function handler(req: Request): Promise<Response> {
               SELECT COUNT(*)::int
               FROM wrapped_entries w
               WHERE w.is_public = true
-                AND w.slug IS DISTINCT FROM 'demo'
+                AND w.slug IS NOT NULL
+                AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
             ) AS archive_total,
             (
               SELECT COUNT(*)::int
               FROM wrapped_entries w, target t
               WHERE w.is_public = true
-                AND w.slug IS DISTINCT FROM 'demo'
+                AND w.slug IS NOT NULL
+                AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                 AND w.applications < t.applications
             ) AS less_count
         `

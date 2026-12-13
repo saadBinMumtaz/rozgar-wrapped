@@ -1,4 +1,8 @@
-import { getReadyDatabase, sanitizeDbError } from './_db.js'
+import {
+  getExcludedArchiveSlugs,
+  getReadyDatabase,
+  sanitizeDbError,
+} from './_db.js'
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') {
@@ -7,6 +11,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   try {
     const { sql } = await getReadyDatabase()
+    const excludedSlugs = getExcludedArchiveSlugs()
     const rows = await sql`
       SELECT
         COUNT(*)::int AS total,
@@ -15,7 +20,8 @@ export default async function handler(req: Request): Promise<Response> {
         COALESCE(ROUND(AVG(interviews)), 0)::int AS avg_interviews
       FROM wrapped_entries
       WHERE is_public = true
-        AND slug IS DISTINCT FROM 'demo'
+        AND slug IS NOT NULL
+        AND NOT (LOWER(slug) = ANY(${excludedSlugs}))
     `
 
     const row = rows[0] as
