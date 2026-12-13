@@ -3,6 +3,7 @@ import { useVoiceInput } from '../hooks/useVoiceInput'
 import type { PressStageEvent, WrappedFormInput } from '../types/wrapped'
 import { indefiniteArticle, pluralLabel } from '../utils/format'
 import { MONTHLY_CSV_TEMPLATE, parseMonthlyCsv } from '../utils/monthlyCsv'
+import WantedPenPrelude from './WantedPenPrelude'
 import {
   clearStoredPhoto,
   getStoredPhoto,
@@ -163,6 +164,16 @@ export default function CreateForm({
   const [confirmUnusualCounts, setConfirmUnusualCounts] = useState(false)
   const [confirmSameMonth, setConfirmSameMonth] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
+  const [showPrelude, setShowPrelude] = useState<boolean>(() => {
+    if (initialValues?.displayName || submitError) return false
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return false
+    }
+    return true
+  })
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const csvInputRef = useRef<HTMLInputElement | null>(null)
@@ -567,6 +578,9 @@ export default function CreateForm({
           </div>
         )}
 
+        {showPrelude ? (
+          <WantedPenPrelude onDone={() => setShowPrelude(false)} />
+        ) : (
         <div className="letter-two-col">
           {/* Left column: Letter to the Editor */}
           <form className="letter-form" onSubmit={handleSubmit} noValidate>
@@ -1144,6 +1158,7 @@ export default function CreateForm({
             )}
           </aside>
         </div>
+        )}
       </div>
     </section>
   )

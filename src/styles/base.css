@@ -8239,3 +8239,59 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Step 2: Live Fountain-Pen WANTED Ad Prelude Before Create Form
+   ========================================================================== */
+
+.wanted-prelude-wrap {
+  padding: clamp(1rem, 3vw, 2.25rem) 0;
+  display: flex;
+  justify-content: center;
+}
+
+.wanted-prelude-box {
+  width: 100%;
+  max-width: 760px;
+}
+
+.wanted-prelude-kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.8rem;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  color: #151515;
+  margin-bottom: 0.35rem;
+}
+
+.wanted-prelude-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wanted-prelude-stamp {
+  animation: wanted-stamp-slam 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes wanted-stamp-slam {
+  from {
+    opacity: 0;
+    transform: translate(595px, 212px) rotate(-14deg) scale(1.6);
+  }
+  to {
+    opacity: 0.88;
+    transform: translate(595px, 212px) rotate(-10deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wanted-prelude-stamp {
+    animation: none !important;
+  }
+}
