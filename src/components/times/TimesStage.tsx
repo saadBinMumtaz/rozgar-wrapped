@@ -509,10 +509,10 @@ export default function TimesStage({
         '</g>' +
         `<text y="24" text-anchor="middle" font-size="66" font-weight="700" font-family="'Old Standard TT', Georgia, serif" fill="#c4161c">${stampText}</text>`
 
-      // Offset stamp to the lower-right corner of the classified box so it never erases handwriting
-      const stampX = L.adBox.x + L.adBox.w - 70
-      const stampY = L.adBox.y + L.adBox.h - 24
-      const targetScale = 0.54
+      // Offset stamp to the right edge of the classified box, clear of both handwriting and bottom colophon credits
+      const stampX = L.adBox.x + L.adBox.w - 84
+      const stampY = L.adBox.y + L.adBox.h - 54
+      const targetScale = 0.5
 
       if (!isReducedMotion()) {
         if (!(await tween(500, () => {}, runId))) return false
@@ -522,7 +522,7 @@ export default function TimesStage({
       if (isReducedMotion()) {
         g.setAttribute(
           'transform',
-          `translate(${stampX} ${stampY}) rotate(-11) scale(${targetScale})`,
+          `translate(${stampX} ${stampY}) rotate(-10) scale(${targetScale})`,
         )
         g.setAttribute('opacity', '0.88')
         playStampThud()
@@ -535,7 +535,7 @@ export default function TimesStage({
           const s = targetScale * (3.2 - 2.2 * k * k)
           g.setAttribute(
             'transform',
-            `translate(${stampX} ${stampY}) rotate(-11) scale(${s})`,
+            `translate(${stampX} ${stampY}) rotate(-10) scale(${s})`,
           )
           g.setAttribute('opacity', String(0.88 * k))
         },
@@ -630,6 +630,7 @@ export default function TimesStage({
       // Stepping backwards or restarting rewinds stamp, ink, and chart cleanly
       if (normalizedPos <= prevPos || normalizedPos === 0) {
         inkRef.current?.replaceChildren()
+        inkRef.current?.removeAttribute('data-ad-filled')
         if (normalized < 5) {
           setChartStage('idle')
         }
@@ -751,9 +752,31 @@ export default function TimesStage({
           !(await writeHand(L.adBox.x + 80, L.adBox.y + 194, adLine3, id, 50))
         )
           return false
+        if (inkRef.current) {
+          inkRef.current.setAttribute('data-ad-filled', '1')
+        }
         setPen(1500, L.adBox.y - 240, 0)
       } else if (normalized === 7) {
         setPen(0, 0, 0)
+        // Ensure the dashed classified box is never empty if jumped to directly or stepped back into
+        const ink = inkRef.current
+        if (ink && ink.getAttribute('data-ad-filled') !== '1') {
+          const makeLine = (x: number, y: number, txt: string) => {
+            const el = createSvgEl('text', {
+              x,
+              y,
+              'font-size': 50,
+              'font-family': "'Reenie Beanie', cursive",
+              fill: '#0a0a0a',
+            })
+            el.textContent = txt
+            ink.appendChild(el)
+          }
+          makeLine(L.adBox.x + 36, L.adBox.y + 68, adLine1)
+          makeLine(L.adBox.x + 36, L.adBox.y + 132, adLine2)
+          makeLine(L.adBox.x + 80, L.adBox.y + 194, adLine3)
+          ink.setAttribute('data-ad-filled', '1')
+        }
         if (!(await fly(600, L.adBox.y + 95, 1080, 520, id, 1750, 0)))
           return false
         return slamStamp(id)
@@ -1465,9 +1488,9 @@ export default function TimesStage({
             {adLine3}
           </text>
 
-          {/* Offset red stamp (never erases handwritten lines) */}
+          {/* Offset red stamp (clear of both handwritten lines and bottom colophon) */}
           <g
-            transform={`translate(${L.adBox.x + L.adBox.w - 70} ${L.adBox.y + L.adBox.h - 24}) rotate(-11) scale(0.54)`}
+            transform={`translate(${L.adBox.x + L.adBox.w - 84} ${L.adBox.y + L.adBox.h - 54}) rotate(-10) scale(0.5)`}
             opacity={0.86}
           >
             <rect

@@ -124,11 +124,11 @@ function buildFinalAnnotationsMarkup(
     `<text x="${L.adBox.x + 80}" y="${L.adBox.y + 194}" font-size="50" font-family="'Reenie Beanie', cursive" font-weight="400" fill="#0a0a0a" style="${handStyle}">${escapeXml(line3)}</text>`,
   )
 
-  // Red stamp offset to lower-right of classified box so handwriting stays unobstructed
-  const stampX = L.adBox.x + L.adBox.w - 70
-  const stampY = L.adBox.y + L.adBox.h - 24
+  // Red stamp offset clear of both handwritten lines and bottom colophon credits
+  const stampX = L.adBox.x + L.adBox.w - 84
+  const stampY = L.adBox.y + L.adBox.h - 54
   parts.push(
-    `<g transform="translate(${stampX} ${stampY}) rotate(-11) scale(0.54)" opacity="0.88">` +
+    `<g transform="translate(${stampX} ${stampY}) rotate(-10) scale(0.5)" opacity="0.88">` +
       `<g fill="none" stroke="#c4161c">` +
       `<rect x="-390" y="-82" width="780" height="164" stroke-width="14" stroke-dasharray="260 5 180 4 210 5 140 4"/>` +
       `<rect x="-368" y="-60" width="736" height="120" stroke-width="4" stroke-dasharray="190 4 240 3 170 4"/>` +
