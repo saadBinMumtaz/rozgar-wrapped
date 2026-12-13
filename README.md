@@ -9,10 +9,10 @@ Speak or write your 2026 job hunt in Urdu or English and receive a front-page br
 
 ## 30-Second Judge Path
 
-1. **Open the paper** — Click, tap, or press `Enter` / `Space` on the folded front page. The broadsheet unfolds with Web Audio paper sound and a single fountain-pen underline.
-2. **Read the sample edition** — Click **Read the sample edition** (`/w/demo`). It loads immediately from bundled sample data (zero Database dependency), opens on the headline with `Skip` and `Replay`, runs the fountain-pen annotations and red `AVAILABLE FOR HIRE` stamp, folds into a paper plane, and lands on the share screen with live remote job classifieds.
-3. **Print yours** — Click **Print yours** (`/create`). Fill the Letter to the Editor by typing, speaking in English or Urdu (`اردو میں بولیں`), or uploading a 12-month CSV. Submit to watch the real streamed Press Room steps (`Setting the type` → `Netlify AI Gateway` → `Netlify Database` → `Off the press`).
-4. **Share & QR** — Copy the permanent `/w/<slug>` link, download the 2480px PNG front page (with embedded fonts), or scan the QR code (`/w/<slug>?scan=1`) to open the phone-first choice screen.
+1. **Wait by the door (3D intro)** — On first visit (or via **Refold** in the footer), a bundled Three.js door scene plays: footsteps approach, the brass `LETTERS` flap lifts, three shoves push *The Rozgar Times* through the slot, it lands with a dust puff, and clicking the paper unfolds it into the settled broadsheet (with **Skip intro** and **Mute** in the corners).
+2. **Read the sample edition** — Click **Read the sample edition** (`/w/demo`). It loads immediately from bundled sample data (zero Database dependency), autoplays muted visuals through the headline, chronological months, fresh pen-drawn Market Report chart, future-self letter, offset stamp, paper-plane fold, and one-screen classified end sheet.
+3. **Print yours** — Click **Print yours** (`/create`). The fountain pen writes the opening WANTED ad live (with **Skip writing**), then opens the Letter to the Editor (typing, English/Urdu voice, or browser 12-month CSV upload). Submitting streams real Press Room stages (`Netlify AI Gateway · gpt-5.4-mini` → `Netlify Database` → `/w/<slug>`).
+4. **Share & Print A4** — Copy the permanent `/w/<slug>` link, scan the canonical QR code (`/w/<slug>?scan=1`), download the 2480px PNG front page (embedded fonts), or click **Print this edition** for a clean one-page A4 ink-on-white print view.
 
 ---
 
@@ -83,8 +83,8 @@ netlify dev
 ### Environment Variables (Injected Automatically by Netlify)
 Do not commit secrets or `.env` files. When linked to a Netlify site with AI Gateway and Database enabled, Netlify injects these at runtime:
 
-- `OPENAI_API_KEY` and `OPENAI_BASE_URL` — injected by **Netlify AI Gateway** (`new OpenAI()` is called with no arguments).
-- `NETLIFY_DATABASE_URL` — injected by **Netlify Database** (read internally by `getDatabase()` from `@netlify/database`).
+- `OPENAI_API_KEY` and `OPENAI_BASE_URL` — injected by **Netlify AI Gateway** (`new OpenAI()` is called with no arguments, model `gpt-5.4-mini`).
+- `NETLIFY_DB_URL` (with `NETLIFY_DATABASE_URL` / `DATABASE_URL` fallback) — injected by **Netlify Database** (read by `@netlify/database` via `netlify/functions/_db.ts`).
 
 ---
 

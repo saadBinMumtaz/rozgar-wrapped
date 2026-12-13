@@ -340,7 +340,7 @@ export default async function handler(req: Request): Promise<Response> {
           type: 'stage',
           stage: 'archiving',
           label: 'Archiving your edition',
-          detail: 'Netlify Database',
+          detail: 'Netlify Database · writing edition, serial & cohort rank',
         })
 
         const { sql } = await getReadyDatabase()
@@ -481,8 +481,8 @@ export default async function handler(req: Request): Promise<Response> {
           stage: 'done',
           label: 'Off the press',
           detail: editionNumber
-            ? `Edition No. ${editionNumber} ready`
-            : 'Share link ready',
+            ? `Edition No. ${editionNumber} archived · /w/${slug} ready`
+            : `Edition archived · /w/${slug} ready`,
         })
 
         emit({
