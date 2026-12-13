@@ -12,7 +12,7 @@ import {
   unlockAudio,
 } from '../../utils/sound'
 import NewspaperPage from './NewspaperPage'
-import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
+import { L, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 
 const SCENE_TILTS = [0, -1.4, 1.2, -1, 1.4, -0.8, 0.6, 0, 0] as const
@@ -593,22 +593,16 @@ export default function TimesStage({
       setPen(1500, camRef.current[1] - 300, 0)
 
       if (normalized === 0) {
-        // Open immediately on the full masthead + headline (no slow crop delay)
-        camRef.current = [600, 310, 1260]
+        // Fill viewport with the legible front-page header, headline, and persona
+        camRef.current = [600, 345, 1340]
         applyView()
         if (svgRef.current) svgRef.current.style.transform = 'none'
         if (isReducedMotion()) {
+          camRef.current = [600, 310, 1240]
+          applyView()
           return true
         }
-        return fly(
-          600,
-          model.pageTop + model.pageHeight / 2,
-          PAGE_W + 80,
-          model.pageHeight + 80,
-          id,
-          1200,
-          0,
-        )
+        return fly(600, 310, 1240, 560, id, 950, 0)
       }
 
       if (normalized === 1) {

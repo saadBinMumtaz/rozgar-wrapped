@@ -51,7 +51,7 @@ interface LandingHeroProps {
 }
 
 const UNDERLINE_D =
-  'M185 26 C315 17, 435 35, 565 22 C635 16, 685 25, 715 19'
+  'M210 28 C330 20, 445 35, 560 24 C625 19, 665 26, 690 21'
 
 export default function LandingHero({
   stats,
@@ -257,14 +257,14 @@ export default function LandingHero({
     let cancelled = false
 
     const setPen = (x: number, y: number, op: number, lift = 0, tilt = 0) => {
-      pen.setAttribute('transform', `translate(${x} ${y - lift}) scale(0.34)`)
+      pen.setAttribute('transform', `translate(${x} ${y - lift}) scale(0.22)`)
       pen.setAttribute('opacity', String(op))
       penBody.setAttribute('transform', `rotate(${38 + tilt})`)
       penShade.setAttribute(
         'transform',
-        `translate(${lift * 0.5} ${lift * 0.75})`,
+        `translate(${lift * 0.25} ${lift * 0.35})`,
       )
-      penShade.setAttribute('opacity', String(Math.max(0.08, 0.28 - lift / 200)))
+      penShade.setAttribute('opacity', String(Math.max(0.06, 0.18 - lift / 260)))
     }
 
     const startPt = path.getPointAtLength(0)
@@ -516,9 +516,9 @@ export default function LandingHero({
 
                 <circle
                   ref={dropRef}
-                  cx={185}
-                  cy={26}
-                  r={3.8}
+                  cx={210}
+                  cy={28}
+                  r={3.5}
                   fill="#111"
                   opacity={0}
                 />
@@ -527,7 +527,7 @@ export default function LandingHero({
                   d={UNDERLINE_D}
                   fill="none"
                   stroke="#111"
-                  strokeWidth={5.2}
+                  strokeWidth={4.8}
                   strokeLinecap="round"
                 />
 
