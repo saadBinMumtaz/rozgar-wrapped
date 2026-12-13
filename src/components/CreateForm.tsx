@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVoiceInput } from '../hooks/useVoiceInput'
-import type { WrappedFormInput } from '../types/wrapped'
+import type { PressStageEvent, WrappedFormInput } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
 import {
   clearStoredPhoto,
@@ -66,6 +66,7 @@ interface CreateFormProps {
   onSubmit?: (data: WrappedFormInput) => void
   initialValues?: Partial<WrappedFormInput>
   isGenerating?: boolean
+  pressStages?: PressStageEvent[]
   submitError?: string | null
   onRetry?: () => void
 }
@@ -105,6 +106,7 @@ export default function CreateForm({
   onSubmit,
   initialValues,
   isGenerating = false,
+  pressStages = [],
   submitError,
   onRetry,
 }: CreateFormProps) {
@@ -783,6 +785,40 @@ export default function CreateForm({
                 </div>
               )}
             </div>
+
+            {isGenerating && (
+              <div className="press-room-log" role="status" aria-live="polite">
+                <p className="press-room-title mono-label">PRESS ROOM</p>
+                <ol className="press-room-steps">
+                  {pressStages.length === 0 ? (
+                    <li className="press-room-step press-room-step-active">
+                      <span className="press-room-label">
+                        Connecting to the press…
+                      </span>
+                    </li>
+                  ) : (
+                    pressStages.map((s, idx) => {
+                      const isCurrent = idx === pressStages.length - 1
+                      return (
+                        <li
+                          key={`${s.stage}-${idx}`}
+                          className={`press-room-step ${
+                            isCurrent ? 'press-room-step-active' : 'press-room-step-done'
+                          }`}
+                        >
+                          <span className="press-room-label">{s.label}</span>
+                          {s.detail && (
+                            <span className="press-room-detail mono-label">
+                              {s.detail}
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })
+                  )}
+                </ol>
+              </div>
+            )}
           </aside>
         </div>
       </div>

@@ -189,7 +189,9 @@ function parseNarrativeResponse(raw: string): Narrative | null {
   }
 }
 
-async function generateNarrativeWithAI(input: GenerateInput): Promise<Narrative> {
+async function generateNarrativeWithAI(
+  input: GenerateInput,
+): Promise<{ narrative: Narrative; usedFallback: boolean }> {
   const openai = new OpenAI()
 
   const userDetails = [
@@ -237,9 +239,9 @@ async function generateNarrativeWithAI(input: GenerateInput): Promise<Narrative>
   const content = completion.choices[0]?.message?.content ?? ''
   const parsed = parseNarrativeResponse(content)
   if (!parsed) {
-    return buildFallbackNarrative(input)
+    return { narrative: buildFallbackNarrative(input), usedFallback: true }
   }
-  return parsed
+  return { narrative: parsed, usedFallback: false }
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -256,99 +258,165 @@ export default async function handler(req: Request): Promise<Response> {
     return Response.json({ error: message }, { status: 400 })
   }
 
-  let narrative: Narrative
-  try {
-    narrative = await generateNarrativeWithAI(input)
-  } catch {
-    narrative = buildFallbackNarrative(input)
-  }
+  const encoder = new TextEncoder()
 
-  try {
-    const { sql } = getDatabase()
-    const slug = generateSlug()
-    const narrativeJson = JSON.stringify(narrative)
-    const monthlyJson = input.monthly ? JSON.stringify(input.monthly) : null
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emit = (payload: Record<string, unknown>) => {
+        controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`))
+      }
 
-    const rows = await sql`
-      INSERT INTO wrapped_entries (
-        slug,
-        display_name,
-        role,
-        dream_role,
-        applications,
-        interviews,
-        rejections,
-        offers,
-        hardest_month,
-        peak_month,
-        top_skill,
-        story_text,
-        persona,
-        narrative,
-        monthly_data,
-        is_public
-      )
-      VALUES (
-        ${slug},
-        ${input.displayName},
-        ${input.role || null},
-        ${input.dreamRole || null},
-        ${input.applications},
-        ${input.interviews},
-        ${input.rejections},
-        ${input.offers},
-        ${input.hardestMonth || null},
-        ${input.peakMonth || null},
-        ${input.topSkill || null},
-        ${input.storyText || null},
-        ${narrative.persona},
-        ${narrativeJson}::jsonb,
-        ${monthlyJson}::jsonb,
-        true
-      )
-      RETURNING
-        id,
-        slug,
-        created_at,
-        display_name,
-        role,
-        dream_role,
-        applications,
-        interviews,
-        rejections,
-        offers,
-        hardest_month,
-        peak_month,
-        top_skill,
-        persona,
-        narrative,
-        monthly_data,
-        is_public
-    `
+      try {
+        emit({
+          type: 'stage',
+          stage: 'setting',
+          label: 'Setting the type',
+        })
 
-    const entry = rows[0] ?? {
-      slug,
-      display_name: input.displayName,
-      role: input.role || null,
-      dream_role: input.dreamRole || null,
-      applications: input.applications,
-      interviews: input.interviews,
-      rejections: input.rejections,
-      offers: input.offers,
-      hardest_month: input.hardestMonth || null,
-      peak_month: input.peakMonth || null,
-      top_skill: input.topSkill || null,
-      persona: narrative.persona,
-      narrative,
-      monthly_data: input.monthly,
-      is_public: true,
-    }
+        emit({
+          type: 'stage',
+          stage: 'writing',
+          label: 'The editor is writing your persona',
+          detail: 'Netlify AI Gateway · gpt-5.4-mini',
+        })
 
-    return Response.json({ slug, entry, narrative }, { status: 200 })
-  } catch {
-    return Response.json(
-      { error: 'Could not save your Wrapped right now. Please try again.' },
-      { status: 500 },
-    )
-  }
+        let narrative: Narrative
+        let usedFallback = false
+        try {
+          const aiResult = await generateNarrativeWithAI(input)
+          narrative = aiResult.narrative
+          usedFallback = aiResult.usedFallback
+        } catch {
+          narrative = buildFallbackNarrative(input)
+          usedFallback = true
+        }
+
+        if (usedFallback) {
+          emit({
+            type: 'stage',
+            stage: 'fallback',
+            label: 'The editor used the house style',
+            detail: 'Fallback house copy applied',
+          })
+        }
+
+        emit({
+          type: 'stage',
+          stage: 'archiving',
+          label: 'Archiving your edition',
+          detail: 'Netlify Database',
+        })
+
+        const { sql } = getDatabase()
+        const slug = generateSlug()
+        const narrativeJson = JSON.stringify(narrative)
+        const monthlyJson = input.monthly ? JSON.stringify(input.monthly) : null
+
+        const rows = await sql`
+          INSERT INTO wrapped_entries (
+            slug,
+            display_name,
+            role,
+            dream_role,
+            applications,
+            interviews,
+            rejections,
+            offers,
+            hardest_month,
+            peak_month,
+            top_skill,
+            story_text,
+            persona,
+            narrative,
+            monthly_data,
+            is_public
+          )
+          VALUES (
+            ${slug},
+            ${input.displayName},
+            ${input.role || null},
+            ${input.dreamRole || null},
+            ${input.applications},
+            ${input.interviews},
+            ${input.rejections},
+            ${input.offers},
+            ${input.hardestMonth || null},
+            ${input.peakMonth || null},
+            ${input.topSkill || null},
+            ${input.storyText || null},
+            ${narrative.persona},
+            ${narrativeJson}::jsonb,
+            ${monthlyJson}::jsonb,
+            true
+          )
+          RETURNING
+            id,
+            slug,
+            created_at,
+            display_name,
+            role,
+            dream_role,
+            applications,
+            interviews,
+            rejections,
+            offers,
+            hardest_month,
+            peak_month,
+            top_skill,
+            persona,
+            narrative,
+            monthly_data,
+            is_public
+        `
+
+        const entry = rows[0] ?? {
+          slug,
+          display_name: input.displayName,
+          role: input.role || null,
+          dream_role: input.dreamRole || null,
+          applications: input.applications,
+          interviews: input.interviews,
+          rejections: input.rejections,
+          offers: input.offers,
+          hardest_month: input.hardestMonth || null,
+          peak_month: input.peakMonth || null,
+          top_skill: input.topSkill || null,
+          persona: narrative.persona,
+          narrative,
+          monthly_data: input.monthly,
+          is_public: true,
+        }
+
+        emit({
+          type: 'stage',
+          stage: 'done',
+          label: 'Off the press',
+          detail: 'Share link ready',
+        })
+
+        emit({
+          type: 'result',
+          slug,
+          entry,
+          narrative,
+          usedFallback,
+        })
+      } catch {
+        emit({
+          type: 'error',
+          error: 'Could not save your edition right now. Please try again.',
+        })
+      } finally {
+        controller.close()
+      }
+    },
+  })
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+    },
+  })
 }

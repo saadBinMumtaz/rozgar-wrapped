@@ -14,6 +14,7 @@ import {
 } from './utils/sound'
 import type {
   GalleryItem,
+  PressStageEvent,
   WrappedFormInput,
   WrappedResponse,
   WrappedStats,
@@ -46,6 +47,7 @@ export default function App() {
   )
   const [lastFormData, setLastFormData] = useState<WrappedFormInput | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [pressStages, setPressStages] = useState<PressStageEvent[]>([])
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [activeWrapped, setActiveWrapped] = useState<WrappedResponse | null>(null)
   const [isLoadingWrapped, setIsLoadingWrapped] = useState(false)
@@ -217,6 +219,7 @@ export default function App() {
     unlockAudio()
     setLastFormData(data)
     setSubmitError(null)
+    setPressStages([])
     setIsGenerating(true)
 
     try {
@@ -226,32 +229,112 @@ export default function App() {
         body: JSON.stringify(data),
       })
 
-      const json = (await response.json()) as Partial<WrappedResponse> & {
-        error?: string
-      }
-
-      if (!response.ok || !json.slug || !json.entry || !json.narrative) {
+      if (!response.ok) {
+        const errJson = (await response.json().catch(() => ({}))) as {
+          error?: string
+        }
         throw new Error(
-          json.error ||
-            'Something went wrong while wrapping your year. Please try again.',
+          errJson.error ||
+            'Something went wrong while printing your edition. Please try again.',
         )
       }
 
-      setActiveWrapped({
-        slug: json.slug,
-        entry: json.entry,
-        narrative: json.narrative,
-      })
+      let finalResult: WrappedResponse | null = null
+      let streamError: string | null = null
+
+      const processLine = (line: string) => {
+        const trimmed = line.trim()
+        if (!trimmed) return
+        const evt = JSON.parse(trimmed) as {
+          type?: string
+          stage?: PressStageEvent['stage']
+          label?: string
+          detail?: string
+          slug?: string
+          entry?: WrappedResponse['entry']
+          narrative?: WrappedResponse['narrative']
+          usedFallback?: boolean
+          error?: string
+        }
+
+        if (evt.type === 'stage' && evt.stage && evt.label) {
+          setPressStages((prev) => [
+            ...prev,
+            { stage: evt.stage!, label: evt.label!, detail: evt.detail },
+          ])
+        } else if (
+          evt.type === 'result' &&
+          evt.slug &&
+          evt.entry &&
+          evt.narrative
+        ) {
+          finalResult = {
+            slug: evt.slug,
+            entry: evt.entry,
+            narrative: evt.narrative,
+            usedFallback: Boolean(evt.usedFallback),
+          }
+        } else if (evt.type === 'error') {
+          streamError =
+            evt.error || 'Could not print your edition right now. Please try again.'
+        } else if (evt.slug && evt.entry && evt.narrative) {
+          finalResult = {
+            slug: evt.slug,
+            entry: evt.entry,
+            narrative: evt.narrative,
+            usedFallback: Boolean(evt.usedFallback),
+          }
+        }
+      }
+
+      if (response.body && typeof response.body.getReader === 'function') {
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+
+        while (true) {
+          const { value, done } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split('\n')
+          buffer = lines.pop() ?? ''
+          for (const line of lines) {
+            processLine(line)
+          }
+        }
+        buffer += decoder.decode()
+        if (buffer.trim()) {
+          processLine(buffer)
+        }
+      } else {
+        const text = await response.text()
+        for (const line of text.split('\n')) {
+          processLine(line)
+        }
+      }
+
+      if (streamError) {
+        throw new Error(streamError)
+      }
+
+      if (!finalResult) {
+        throw new Error(
+          'Press stream ended before your edition arrived. Please try again.',
+        )
+      }
+
+      const resolved: WrappedResponse = finalResult
+      setActiveWrapped(resolved)
       setIsGenerating(false)
-      if (getStoredPhoto()) setPhotoOwner(json.slug)
+      if (getStoredPhoto()) setPhotoOwner(resolved.slug)
       playDeckOpenChime()
-      navigate({ kind: 'wrapped', slug: json.slug })
+      navigate({ kind: 'wrapped', slug: resolved.slug })
     } catch (err) {
       setIsGenerating(false)
       setSubmitError(
         err instanceof Error
           ? err.message
-          : 'Network error while wrapping your year. Your answers are saved — tap Try again.',
+          : 'Network error while printing your edition. Your letter is preserved — tap Try again.',
       )
     }
   }
@@ -459,6 +542,7 @@ export default function App() {
               onSubmit={submitWrapped}
               initialValues={lastFormData ?? undefined}
               isGenerating={isGenerating}
+              pressStages={pressStages}
               submitError={submitError}
               onRetry={
                 lastFormData ? () => submitWrapped(lastFormData) : undefined

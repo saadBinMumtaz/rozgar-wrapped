@@ -51,6 +51,16 @@ export interface WrappedResponse {
   slug: string
   entry: WrappedEntry
   narrative: WrappedNarrative
+  usedFallback?: boolean
+  editionNumber?: number | null
+  archiveTotal?: number | null
+  archivePercentile?: number | null
+}
+
+export interface PressStageEvent {
+  stage: 'setting' | 'writing' | 'fallback' | 'archiving' | 'done'
+  label: string
+  detail?: string
 }
 
 export interface GalleryItem {
