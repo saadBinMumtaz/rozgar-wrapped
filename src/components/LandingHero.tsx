@@ -375,21 +375,33 @@ export default function LandingHero({
               <li>
                 <span className="broadsheet-step-num">1.</span>
                 <span>
-                  Tell us your year by voice (Urdu or English), CSV, or form.
+                  <strong>Data &amp; analytics:</strong> Your figures (voice in
+                  Urdu/English, CSV, or form) are computed deterministically
+                  into observed rates and funnel drops first.
                 </span>
               </li>
               <li>
                 <span className="broadsheet-step-num">2.</span>
                 <span>
-                  Our presses set your front page, Career X-Ray, Application
-                  Autopsy, 2027 Prescription, and Parallel Editions.
+                  <strong>Netlify AI Gateway (gpt-5.4-mini):</strong> Sets your
+                  persona, letter, Career X-Ray, Application Autopsy, 2027
+                  Prescription, and Parallel Editions from that evidence;
+                  invented metrics are rejected.
                 </span>
               </li>
               <li>
                 <span className="broadsheet-step-num">3.</span>
                 <span>
-                  Your edition is archived with a share link, QR code, and
-                  printable A4 broadsheet.
+                  <strong>Netlify Database:</strong> Saves your validated report
+                  (link-only by default, public archive optional, deletable via
+                  local owner key) and caches fitting remote job boards.
+                </span>
+              </li>
+              <li>
+                <span className="broadsheet-step-num">4.</span>
+                <span>
+                  <strong>Share &amp; print:</strong> Permanent link, QR code,
+                  2480px front-page PNG, and one-page A4 print view.
                 </span>
               </li>
             </ol>
