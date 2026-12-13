@@ -293,10 +293,17 @@ export interface ParallelStrategy {
   note: string
 }
 
+function formatRange(low: number, high: number, singular: string, plural: string): string {
+  if (low === high) {
+    return `${low} ${low === 1 ? singular : plural}`
+  }
+  return `${low}–${high} ${plural}`
+}
+
 /**
  * Deterministic parallel-universe strategy comparison.
  * Reality shows actual observed numbers; alternative strategies show illustrative
- * simulation ranges clearly labelled as NOT predictions, with explicit assumptions.
+ * simulation ranges derived strictly from stated conversion assumptions (NOT predictions).
  */
 export function buildParallelStrategies(
   analytics: CareerAnalytics,
@@ -307,28 +314,38 @@ export function buildParallelStrategies(
   const ints = analytics.interviews
   const offers = analytics.offers
   const baseRate = apps > 0 ? ints / apps : 0.05
+  const obsOfferRate =
+    ints > 0 && offers > 0 ? Math.min(0.25, offers / ints) : null
   const dream = dreamRole || 'target role'
   const skill = topSkill || 'core skill'
 
-  // Targeted strategy: ~40% of actual volume (min 15, max 80), assumed 1.5x–2.2x interview rate capped at 35%
+  // Targeted strategy: ~40% volume (min 15, max 80), stated screening lift 1.3x–1.8x (capped 28%)
   const targetedApps =
     apps > 0 ? Math.max(15, Math.min(80, Math.round(apps * 0.4))) : 25
-  const targetRateLow = Math.min(0.28, Math.max(0.08, baseRate * 1.4))
-  const targetRateHigh = Math.min(0.38, Math.max(0.14, baseRate * 2.2))
-  const tIntLow = Math.max(1, Math.round(targetedApps * targetRateLow))
-  const tIntHigh = Math.max(tIntLow + 1, Math.round(targetedApps * targetRateHigh))
-  const tOffLow = Math.max(0, Math.floor(tIntLow * 0.1))
-  const tOffHigh = Math.max(1, Math.ceil(tIntHigh * 0.2))
+  const targetRateLow = Math.min(0.22, Math.max(0.08, baseRate * 1.3))
+  const targetRateHigh = Math.min(0.28, Math.max(targetRateLow + 0.04, baseRate * 1.8))
+  const tIntLow = Math.max(0, Math.round(targetedApps * targetRateLow))
+  const tIntHigh = Math.max(tIntLow, Math.round(targetedApps * targetRateHigh))
+  const tOffRateLow = obsOfferRate !== null ? obsOfferRate : 0.05
+  const tOffRateHigh =
+    obsOfferRate !== null ? Math.min(0.25, obsOfferRate * 1.25) : 0.1
+  const tOffLow = Math.floor(tIntLow * tOffRateLow)
+  const tOffHigh = Math.max(tOffLow, Math.round(tIntHigh * tOffRateHigh))
 
-  // Networking-first strategy: ~20% of actual volume (min 10, max 40), assumed 2.0x–3.2x interview rate capped at 45%
+  // Networking-first strategy: ~20% volume (min 10, max 40), stated screening lift 1.8x–2.5x (capped 35%)
   const netApps =
     apps > 0 ? Math.max(10, Math.min(40, Math.round(apps * 0.2))) : 15
-  const netRateLow = Math.min(0.35, Math.max(0.12, baseRate * 2.0))
-  const netRateHigh = Math.min(0.45, Math.max(0.2, baseRate * 3.0))
-  const nIntLow = Math.max(1, Math.round(netApps * netRateLow))
-  const nIntHigh = Math.max(nIntLow + 1, Math.round(netApps * netRateHigh))
-  const nOffLow = Math.max(0, Math.floor(nIntLow * 0.12))
-  const nOffHigh = Math.max(1, Math.ceil(nIntHigh * 0.25))
+  const netRateLow = Math.min(0.28, Math.max(0.12, baseRate * 1.8))
+  const netRateHigh = Math.min(0.35, Math.max(netRateLow + 0.05, baseRate * 2.5))
+  const nIntLow = Math.max(0, Math.round(netApps * netRateLow))
+  const nIntHigh = Math.max(nIntLow, Math.round(netApps * netRateHigh))
+  const nOffRateLow = obsOfferRate !== null ? obsOfferRate : 0.05
+  const nOffRateHigh =
+    obsOfferRate !== null ? Math.min(0.3, obsOfferRate * 1.4) : 0.12
+  const nOffLow = Math.floor(nIntLow * nOffRateLow)
+  const nOffHigh = Math.max(nOffLow, Math.round(nIntHigh * nOffRateHigh))
+
+  const fmtPctInt = (r: number) => `${Math.round(r * 100)}%`
 
   return [
     {
@@ -336,8 +353,8 @@ export function buildParallelStrategies(
       kicker: 'Edition A · Observed Reality',
       headline: 'Mass Applications (Actual 2026)',
       isActual: true,
-      volumeLabel: `${apps.toLocaleString()} applications sent`,
-      projectedInterviewsRange: `${ints} interviews (${analytics.interviewRatePct ?? 0}% observed)`,
+      volumeLabel: `${apps.toLocaleString()} ${apps === 1 ? 'application' : 'applications'} sent`,
+      projectedInterviewsRange: `${ints} ${ints === 1 ? 'interview' : 'interviews'} (${analytics.interviewRatePct ?? 0}% observed)`,
       projectedOffersRange: `${offers} ${offers === 1 ? 'offer' : 'offers'} recorded`,
       assumptions: 'Actual ledger figures entered for 2026 — no simulation.',
       note: `${analytics.noResponseCount} unanswered (${analytics.silenceRatePct ?? 0}% silence).`,
@@ -348,10 +365,10 @@ export function buildParallelStrategies(
       headline: 'Targeted Briefs Only',
       isActual: false,
       volumeLabel: `~${targetedApps} tailored ${dream} applications`,
-      projectedInterviewsRange: `Simulated range: ${tIntLow}–${tIntHigh} interviews`,
-      projectedOffersRange: `Simulated range: ${tOffLow}–${tOffHigh} offers`,
-      assumptions: `Assumes 40% volume and 1.4x–2.2x screening lift (${Math.round(targetRateLow * 100)}–${Math.round(targetRateHigh * 100)}%) by attaching a ${skill} proof to each brief.`,
-      note: 'Illustrative range only; market hiring freezes and competition vary.',
+      projectedInterviewsRange: `Simulated range: ${formatRange(tIntLow, tIntHigh, 'interview', 'interviews')}`,
+      projectedOffersRange: `Simulated range: ${formatRange(tOffLow, tOffHigh, 'offer', 'offers')}`,
+      assumptions: `Assumes ${targetedApps} briefs (${skill} proof attached), ${fmtPctInt(targetRateLow)}–${fmtPctInt(targetRateHigh)} interview rate, and ${fmtPctInt(tOffRateLow)}–${fmtPctInt(tOffRateHigh)} interview-to-offer conversion.`,
+      note: 'Illustrative arithmetic range only; not a forecast or guarantee.',
     },
     {
       id: 'networking',
@@ -359,10 +376,10 @@ export function buildParallelStrategies(
       headline: 'Referral & Direct Outreach First',
       isActual: false,
       volumeLabel: `~${netApps} warm referrals & manager notes`,
-      projectedInterviewsRange: `Simulated range: ${nIntLow}–${nIntHigh} interviews`,
-      projectedOffersRange: `Simulated range: ${nOffLow}–${nOffHigh} offers`,
-      assumptions: `Assumes 20% volume and 2.0x–3.0x screening lift (${Math.round(netRateLow * 100)}–${Math.round(netRateHigh * 100)}%) via direct ${dream} team introductions.`,
-      note: 'Illustrative range only; no outcome is guaranteed.',
+      projectedInterviewsRange: `Simulated range: ${formatRange(nIntLow, nIntHigh, 'interview', 'interviews')}`,
+      projectedOffersRange: `Simulated range: ${formatRange(nOffLow, nOffHigh, 'offer', 'offers')}`,
+      assumptions: `Assumes ${netApps} direct ${dream} outreach dispatches, ${fmtPctInt(netRateLow)}–${fmtPctInt(netRateHigh)} interview rate, and ${fmtPctInt(nOffRateLow)}–${fmtPctInt(nOffRateHigh)} interview-to-offer conversion.`,
+      note: 'Illustrative arithmetic range only; no outcome is guaranteed.',
     },
   ]
 }
