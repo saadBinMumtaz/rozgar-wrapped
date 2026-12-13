@@ -11,7 +11,7 @@ import {
   playStampThud,
   unlockAudio,
 } from '../../utils/sound'
-import NewspaperPage from './NewspaperPage'
+import NewspaperPage, { type ChartRevealStage } from './NewspaperPage'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 
@@ -144,6 +144,7 @@ export default function TimesStage({
   const lastPenRef = useRef<[number, number]>([1500, 200])
 
   const [sceneIndex, setSceneIndex] = useState(0)
+  const [chartStage, setChartStage] = useState<ChartRevealStage>('idle')
   const [isPlaying, setIsPlaying] = useState(false)
   const [showContact, setShowContact] = useState(false)
   const [qrRendered, setQrRendered] = useState(false)
@@ -625,9 +626,12 @@ export default function TimesStage({
       planeAnimRef.current = null
       setShowContact(false)
 
-      // Stepping backwards or restarting rewinds stamp and previous ink cleanly
+      // Stepping backwards or restarting rewinds stamp, ink, and chart cleanly
       if (normalizedPos <= prevPos || normalizedPos === 0) {
         inkRef.current?.replaceChildren()
+        if (normalized < 5) {
+          setChartStage('idle')
+        }
       }
 
       const tilt = SCENE_TILTS[normalized] ?? 0
@@ -666,8 +670,18 @@ export default function TimesStage({
         )
           return false
       } else if (normalized === 5) {
+        setChartStage('idle')
         if (!(await fly(600, L.chartBase - 95, 1280, 520, id, 1750, tilt)))
           return false
+        // 1. Pen draws the fresh graph axis outline (Y-axis + X-axis)
+        const axisOutline = `M80 ${L.chartBase - L.chartH}V${L.chartBase}H1140`
+        if (!(await drawStroke(axisOutline, id))) return false
+        // 2. Bars rise from baseline
+        setChartStage('bars')
+        if (!isReducedMotion()) {
+          if (!(await tween(550, () => {}, id))) return false
+        }
+        // 3. Pen draws the interview line across the bars
         if (model.monthly) {
           const mq = Math.max(1, ...model.monthly.map((d) => d[1]))
           const d = model.monthly
@@ -693,6 +707,9 @@ export default function TimesStage({
             .join('')
           if (!(await drawStroke(d, id))) return false
         }
+        // 4. Labels fade in complete and pen parks clear
+        setChartStage('complete')
+        setPen(0, 0, 0)
       } else if (normalized === 6) {
         if (!(await fly(600, L.editorLine1 + 95, 1220, 520, id, 1750, tilt)))
           return false
@@ -1109,7 +1126,7 @@ export default function TimesStage({
             </linearGradient>
           </defs>
 
-          <NewspaperPage model={model} />
+          <NewspaperPage model={model} liveChartStage={chartStage} />
 
           <g ref={inkRef} />
 

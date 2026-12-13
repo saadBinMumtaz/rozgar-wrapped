@@ -424,10 +424,21 @@ function FieldSections({ model }: { model: TimesModel }) {
   )
 }
 
-function MarketReport({ model }: { model: TimesModel }) {
+export type ChartRevealStage = 'idle' | 'bars' | 'complete'
+
+function MarketReport({
+  model,
+  liveChartStage,
+}: {
+  model: TimesModel
+  liveChartStage?: ChartRevealStage
+}) {
   const { monthly, entry } = model
   const base = L.chartBase
   const H = L.chartH
+  const isLive = liveChartStage !== undefined
+  const showBars = !isLive || liveChartStage === 'bars' || liveChartStage === 'complete'
+  const showLabels = !isLive || liveChartStage === 'complete'
   const grid = [0, 1, 2, 3, 4].map((g) => (
     <path
       key={g}
@@ -473,24 +484,23 @@ function MarketReport({ model }: { model: TimesModel }) {
           Market Report
         </T>
         {grid}
-        <T x={72} y={base + 5} size={14} anchor="end">
-          0
-        </T>
-        <T x={72} y={base - H / 2 + 5} size={14} anchor="end">
-          {fmt(Math.round(mp / 2))}
-        </T>
-        <T x={72} y={base - H + 5} size={14} anchor="end">
-          {fmt(mp)}
-        </T>
-        <T x={1148} y={base - H + 5} size={14} anchor="start">
-          {fmt(mq)} calls
-        </T>
-        <path d={`M80 ${base}H1140`} stroke={INK} strokeWidth={2} fill="none" />
-        {monthly.map((d, n) => {
-          const barH = (d[0] / mp) * H
-          return (
-            <g key={n}>
+        {!isLive && (
+          <path
+            d={`M80 ${base - H}V${base}H1140`}
+            stroke={INK}
+            strokeWidth={2}
+            fill="none"
+          />
+        )}
+        <g
+          className={`chart-bars-group ${showBars ? 'chart-bars-shown' : 'chart-bars-hidden'}`}
+          style={{ transformOrigin: `600px ${base}px` }}
+        >
+          {monthly.map((d, n) => {
+            const barH = (d[0] / mp) * H
+            return (
               <rect
+                key={n}
                 x={80 + n * 91}
                 y={base - barH}
                 width={40}
@@ -499,35 +509,62 @@ function MarketReport({ model }: { model: TimesModel }) {
                 stroke={INK}
                 strokeWidth={1.5}
               />
-              <T x={100 + n * 91} y={base - barH - 8} size={14} weight={700}>
-                {fmt(d[0])}
-              </T>
-              <T x={100 + n * 91} y={base + 25} size={18}>
-                {MONTHS_SHORT[n]}
-              </T>
-            </g>
-          )
-        })}
-        <path
-          d={interviewLinePath}
-          stroke={INK}
-          strokeWidth={2.4}
-          fill="none"
-          opacity={0.78}
-        />
-        {monthly.map((d, n) => (
-          <circle
-            key={`pt-${n}`}
-            cx={100 + n * 91}
-            cy={base - (d[1] / mq) * H}
-            r={4.2}
-            fill={INK}
-          />
-        ))}
-        <T x={600} y={base + 62} size={19}>
-          Fig. 1. Hatched bars: applications (max {fmt(mp)}). Inked line:
-          interview calls (max {fmt(mq)}).
-        </T>
+            )
+          })}
+        </g>
+        {!isLive && (
+          <>
+            <path
+              d={interviewLinePath}
+              stroke={INK}
+              strokeWidth={2.4}
+              fill="none"
+              opacity={0.78}
+            />
+            {monthly.map((d, n) => (
+              <circle
+                key={`pt-${n}`}
+                cx={100 + n * 91}
+                cy={base - (d[1] / mq) * H}
+                r={4.2}
+                fill={INK}
+              />
+            ))}
+          </>
+        )}
+        <g
+          className={`chart-labels-group ${showLabels ? 'chart-labels-shown' : 'chart-labels-hidden'}`}
+        >
+          <T x={72} y={base + 5} size={14} anchor="end">
+            0
+          </T>
+          <T x={72} y={base - H / 2 + 5} size={14} anchor="end">
+            {fmt(Math.round(mp / 2))}
+          </T>
+          <T x={72} y={base - H + 5} size={14} anchor="end">
+            {fmt(mp)}
+          </T>
+          <T x={1148} y={base - H + 5} size={14} anchor="start">
+            {fmt(mq)} calls
+          </T>
+          {monthly.map((d, n) => {
+            const barH = (d[0] / mp) * H
+            return (
+              <g key={`lbl-${n}`}>
+                <T x={100 + n * 91} y={base - barH - 8} size={14} weight={700}>
+                  {fmt(d[0])}
+                </T>
+                <T x={100 + n * 91} y={base + 25} size={18}>
+                  {MONTHS_SHORT[n]}
+                </T>
+              </g>
+            )
+          })}
+          <T x={600} y={base + 62} size={19}>
+            Fig. 1. Hatched bars: applications (max {fmt(mp)}). Inked line:
+            interview calls (max {fmt(mq)}).
+          </T>
+        </g>
       </g>
     )
   }
@@ -565,22 +602,24 @@ function MarketReport({ model }: { model: TimesModel }) {
         Market Report
       </T>
       {grid}
-      <T x={72} y={base + 5} size={14} anchor="end">
-        0
-      </T>
-      <T x={72} y={base - H / 2 + 5} size={14} anchor="end">
-        {fmt(Math.round(top / 2))}
-      </T>
-      <T x={72} y={base - H + 5} size={14} anchor="end">
-        {fmt(top)}
-      </T>
-      <path d={`M80 ${base}H1140`} stroke={INK} strokeWidth={2} fill="none" />
-      {bars.map((b, k) => {
-        const h = Math.max(b.n > 0 ? 4 : 0, (b.n / top) * H)
-        const x = 150 + k * 240
-        return (
-          <g key={b.label}>
+      {!isLive && (
+        <path
+          d={`M80 ${base - H}V${base}H1140`}
+          stroke={INK}
+          strokeWidth={2}
+          fill="none"
+        />
+      )}
+      <g
+        className={`chart-bars-group ${showBars ? 'chart-bars-shown' : 'chart-bars-hidden'}`}
+        style={{ transformOrigin: `600px ${base}px` }}
+      >
+        {bars.map((b, k) => {
+          const h = Math.max(b.n > 0 ? 4 : 0, (b.n / top) * H)
+          const x = 150 + k * 240
+          return (
             <rect
+              key={b.label}
               x={x}
               y={base - h}
               width={120}
@@ -589,24 +628,51 @@ function MarketReport({ model }: { model: TimesModel }) {
               stroke={INK}
               strokeWidth={1.5}
             />
-            <T x={x + 60} y={base - h - 10} size={22} weight={700}>
-              {fmt(b.n)}
-            </T>
-            <T x={x + 60} y={base + 25} size={18}>
-              {b.label}
-            </T>
-          </g>
-        )
-      })}
-      <T x={600} y={base + 62} size={19}>
-        Fig. 1. The year in totals: applications, interview calls, rejections
-        and offers.
-      </T>
+          )
+        })}
+      </g>
+      <g
+        className={`chart-labels-group ${showLabels ? 'chart-labels-shown' : 'chart-labels-hidden'}`}
+      >
+        <T x={72} y={base + 5} size={14} anchor="end">
+          0
+        </T>
+        <T x={72} y={base - H / 2 + 5} size={14} anchor="end">
+          {fmt(Math.round(top / 2))}
+        </T>
+        <T x={72} y={base - H + 5} size={14} anchor="end">
+          {fmt(top)}
+        </T>
+        {bars.map((b, k) => {
+          const h = Math.max(b.n > 0 ? 4 : 0, (b.n / top) * H)
+          const x = 150 + k * 240
+          return (
+            <g key={`tlbl-${b.label}`}>
+              <T x={x + 60} y={base - h - 10} size={22} weight={700}>
+                {fmt(b.n)}
+              </T>
+              <T x={x + 60} y={base + 25} size={18}>
+                {b.label}
+              </T>
+            </g>
+          )
+        })}
+        <T x={600} y={base + 62} size={19}>
+          Fig. 1. The year in totals: applications, interview calls, rejections
+          and offers.
+        </T>
+      </g>
     </g>
   )
 }
 
-export default function NewspaperPage({ model }: { model: TimesModel }) {
+export default function NewspaperPage({
+  model,
+  liveChartStage,
+}: {
+  model: TimesModel
+  liveChartStage?: ChartRevealStage
+}) {
   const { entry, narrative } = model
   const a = entry.applications
   const v = entry.interviews
@@ -731,7 +797,7 @@ export default function NewspaperPage({ model }: { model: TimesModel }) {
       {model.monthly ? <MonthlyAds model={model} /> : <FieldSections model={model} />}
 
       <Rule y={L.rule4} h={6} />
-      <MarketReport model={model} />
+      <MarketReport model={model} liveChartStage={liveChartStage} />
       <Rule y={L.rule5} h={6} />
 
       <T x={600} y={L.editorTitle} size={34} weight={700}>
