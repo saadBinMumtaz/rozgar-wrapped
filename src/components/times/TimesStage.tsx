@@ -1383,7 +1383,7 @@ export default function TimesStage({
                               rel="noopener noreferrer"
                               className="times-vacant-apply"
                             >
-                              {jobs.isSample ? 'Browse' : 'Apply'}
+                              Apply
                             </a>
                           </li>
                         )

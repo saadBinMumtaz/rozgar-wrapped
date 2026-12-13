@@ -20,10 +20,13 @@ interface MatchedJobListing {
   fitReason: string
 }
 
-const CACHE_KEY = 'remote-pool-v3'
+const CACHE_KEY = 'remote-pool-v4'
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 6000
 const MAX_RETURNED = 3
+
+const NON_ENGINEERING_TITLE_RE =
+  /\b(marketing|sales|account executive|business development|office|assistant|admin|administrative|recruiter|talent|hr|human resources|customer support|customer success|copywriter|content writer|social media|bookkeeper|accountant|finance|legal|counsel|nurse|therapist|teacher|tutor|executive assistant|virtual assistant|coordinator|clerk|operations|ops|community)\b/i
 
 const SENIOR_EXCLUDE_RE =
   /\b(senior|sr\.?|staff|principal|lead|director|vp|vice president|head of|chief|cto|ceo|cfo|manager|architect|founding|executive|distinguished|mid[- ]?level|iii|iv|v)\b/i
@@ -133,36 +136,42 @@ function filterForEdition(
     }
 
     const haystack = `${job.title} ${(job.tags ?? []).join(' ')}`.toLowerCase()
-    const jobFamily = detectRoleFamily(haystack)
+    const titleFamily = detectRoleFamily(job.title)
 
-    // 3. Role family must actually fit (when edition specifies a role family)
-    if (targetFamily !== 'general' && jobFamily !== targetFamily) continue
+    // 3. Strict title-based role family match (never let generic company tags pull marketing/office/assistant roles into engineering)
+    if (targetFamily === 'engineering') {
+      if (titleFamily !== 'engineering' || NON_ENGINEERING_TITLE_RE.test(job.title)) {
+        continue
+      }
+    } else if (targetFamily !== 'general') {
+      if (titleFamily !== targetFamily) continue
+    }
 
     const isExplicitJunior = JUNIOR_POSITIVE_RE.test(job.title)
     const matchedSkill = skillTokens.find((tok) => haystack.includes(tok))
 
-    // Require either an explicit junior/entry signal OR a direct skill + family match
+    // Require either an explicit junior/entry signal OR a direct skill + title family match
     if (!isExplicitJunior && !matchedSkill && targetFamily === 'general') {
       continue
     }
 
     let score = 0
     if (isExplicitJunior) score += 4
-    if (jobFamily === targetFamily && targetFamily !== 'general') score += 3
+    if (titleFamily === targetFamily && targetFamily !== 'general') score += 3
     if (matchedSkill) score += 2
     if (/\b(worldwide|anywhere|global)\b/i.test(job.location)) score += 1
 
     const reasons: string[] = []
     if (targetFamily !== 'general') {
-      reasons.push(`${FAMILY_LABELS[targetFamily]} track`)
+      reasons.push(`${FAMILY_LABELS[targetFamily]} title match`)
     }
     if (isExplicitJunior) {
       reasons.push('junior/entry level')
     }
     if (matchedSkill) {
-      reasons.push(`uses ${skill.trim()}`)
+      reasons.push(`mentions ${skill.trim()}`)
     }
-    reasons.push('open remote')
+    reasons.push('global remote')
 
     scored.push({
       score,
