@@ -1,6 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
+import { playButtonClick, unlockAudio } from '../utils/sound'
+
+const TALLY_STORAGE_KEY = 'rozgar_times_daily_tally'
+
+function readStoredTally(): number {
+  try {
+    const raw = window.localStorage.getItem(TALLY_STORAGE_KEY)
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0
+  } catch {
+    return 0
+  }
+}
 
 function getFirstName(fullName: string): string {
   const trimmed = fullName.trim()
@@ -38,6 +51,21 @@ export default function LandingHero({
   const penRef = useRef<SVGGElement | null>(null)
   const penBodyRef = useRef<SVGGElement | null>(null)
   const penShadeRef = useRef<SVGPathElement | null>(null)
+  const [tally, setTally] = useState<number>(() => readStoredTally())
+
+  const handleMarkLedger = () => {
+    unlockAudio()
+    playButtonClick()
+    setTally((prev) => {
+      const next = prev + 1
+      try {
+        window.localStorage.setItem(TALLY_STORAGE_KEY, String(next))
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }
 
   useEffect(() => {
     const path = strokeRef.current
@@ -195,6 +223,27 @@ export default function LandingHero({
                 </span>
               </li>
             </ol>
+
+            <div className="broadsheet-ledger-box" aria-label="Press ledger">
+              <h3 className="broadsheet-col-head">Press ledger</h3>
+              <p className="broadsheet-ledger-line">
+                Sent an application today? Keep a quiet count here.
+              </p>
+              <div className="broadsheet-ledger-row">
+                <button
+                  type="button"
+                  className="broadsheet-ledger-btn"
+                  onClick={handleMarkLedger}
+                >
+                  Mark +1
+                </button>
+                <span className="broadsheet-ledger-count" aria-live="polite">
+                  {tally}{' '}
+                  {pluralLabel(tally, 'mark', 'marks')} &middot; kept in this
+                  browser
+                </span>
+              </div>
+            </div>
           </section>
 
           {/* Centre column (widest): Kicker, Headline, Pen underline, Standfirst, Buttons */}

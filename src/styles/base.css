@@ -6559,3 +6559,78 @@ body {
     text-align: center;
   }
 }
+
+/* ==========================================================================
+   Broadsheet press details: quiet classified ledger & ink-only states
+   ========================================================================== */
+
+.broadsheet-ledger-box {
+  margin-top: 1.5rem;
+  border: 1px solid #151515;
+  padding: 0.75rem 0.85rem;
+}
+
+.broadsheet-ledger-line {
+  margin: 0 0 0.65rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.88rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: #151515;
+}
+
+.broadsheet-ledger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.broadsheet-ledger-btn {
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #151515;
+  border-radius: 0;
+  background: transparent;
+  color: #151515;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.broadsheet-ledger-btn:hover {
+  background: #151515;
+  color: #e6e4df;
+  transform: none;
+  box-shadow: none;
+}
+
+.broadsheet-ledger-count {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.8rem;
+  color: #151515;
+}
+
+.broadsheet-sound-notice:hover {
+  opacity: 0.68;
+  transform: none;
+  box-shadow: none;
+}
+
+.broadsheet-notice-btn:hover,
+.broadsheet-notice-btn-main:hover,
+.broadsheet-classified-link:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.broadsheet-sound-notice:focus-visible,
+.broadsheet-notice-btn:focus-visible,
+.broadsheet-ledger-btn:focus-visible,
+.broadsheet-classified-link:focus-visible {
+  outline: 2px solid #151515;
+  outline-offset: 2px;
+}
