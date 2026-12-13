@@ -21,12 +21,192 @@ export function isSoundMuted(): boolean {
   return readStoredMuted()
 }
 
+let ambienceGain: GainNode | null = null
+let ambienceNoiseSource: AudioBufferSourceNode | null = null
+let ambienceTimer: number | null = null
+let ambienceStep = 0
+let ambienceDesired = false
+
+const PIANO_LOOP_HZ = [73.42, 110.0, 87.31, 98.0, 65.41, 110.0, 82.41, 73.42]
+
+function triggerPressBeat(ctx: AudioContext, dest: GainNode, step: number): void {
+  const now = ctx.currentTime
+
+  // Distant physical press roller thump (every beat = ~1.6s)
+  const thumpOsc = ctx.createOscillator()
+  const thumpFilter = ctx.createBiquadFilter()
+  const thumpGain = ctx.createGain()
+  thumpOsc.type = 'sine'
+  thumpOsc.frequency.setValueAtTime(56, now)
+  thumpOsc.frequency.exponentialRampToValueAtTime(38, now + 0.19)
+  thumpFilter.type = 'lowpass'
+  thumpFilter.frequency.setValueAtTime(140, now)
+  thumpGain.gain.setValueAtTime(0.0001, now)
+  thumpGain.gain.linearRampToValueAtTime(0.11, now + 0.015)
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24)
+  thumpOsc.connect(thumpFilter)
+  thumpFilter.connect(thumpGain)
+  thumpGain.connect(dest)
+  thumpOsc.start(now)
+  thumpOsc.stop(now + 0.28)
+
+  // Low felt-piano note every 2nd beat (~3.2s)
+  if (step % 2 === 0) {
+    const freq = PIANO_LOOP_HZ[(step / 2) % PIANO_LOOP_HZ.length]
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(380, now)
+    filter.frequency.exponentialRampToValueAtTime(170, now + 2.6)
+
+    const env = ctx.createGain()
+    env.gain.setValueAtTime(0.0001, now)
+    env.gain.linearRampToValueAtTime(0.16, now + 0.035)
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 2.9)
+
+    const fund = ctx.createOscillator()
+    fund.type = 'triangle'
+    fund.frequency.setValueAtTime(freq, now)
+
+    const over = ctx.createOscillator()
+    over.type = 'sine'
+    over.frequency.setValueAtTime(freq * 2, now)
+    const overGain = ctx.createGain()
+    overGain.gain.setValueAtTime(0.28, now)
+
+    fund.connect(filter)
+    over.connect(overGain)
+    overGain.connect(filter)
+    filter.connect(env)
+    env.connect(dest)
+
+    fund.start(now)
+    over.start(now)
+    fund.stop(now + 3.0)
+    over.stop(now + 3.0)
+  }
+}
+
+function teardownAmbienceNodes(fadeSeconds: number): void {
+  if (ambienceTimer !== null) {
+    window.clearInterval(ambienceTimer)
+    ambienceTimer = null
+  }
+  const g = ambienceGain
+  const src = ambienceNoiseSource
+  ambienceGain = null
+  ambienceNoiseSource = null
+
+  if (!g) return
+  try {
+    const ctx = audioCtx
+    if (ctx && fadeSeconds > 0) {
+      const now = ctx.currentTime
+      g.gain.cancelScheduledValues(now)
+      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now)
+      g.gain.exponentialRampToValueAtTime(0.0001, now + fadeSeconds)
+      window.setTimeout(() => {
+        try {
+          src?.stop()
+        } catch {
+          // ignore
+        }
+        try {
+          g.disconnect()
+        } catch {
+          // ignore
+        }
+      }, Math.ceil(fadeSeconds * 1000) + 60)
+    } else {
+      src?.stop()
+      g.disconnect()
+    }
+  } catch {
+    // ignore Web Audio cleanup errors
+  }
+}
+
+function beginAmbienceIfReady(): void {
+  if (!ambienceDesired || !hasUserInteracted || readStoredMuted()) return
+  if (ambienceGain) return
+
+  try {
+    const ctx = getOrCreateContext()
+    if (!ctx || !masterOut) return
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(() => {
+        if (ambienceDesired && !readStoredMuted() && !ambienceGain) {
+          beginAmbienceIfReady()
+        }
+      })
+      return
+    }
+
+    const bus = ctx.createGain()
+    const now = ctx.currentTime
+    bus.gain.setValueAtTime(0.0001, now)
+    bus.gain.linearRampToValueAtTime(0.22, now + 1.4)
+    bus.connect(masterOut)
+    ambienceGain = bus
+
+    // Soft paper room-tone bed (filtered noise loop)
+    if (noiseBuffer) {
+      const src = ctx.createBufferSource()
+      src.buffer = noiseBuffer
+      src.loop = true
+
+      const paperFilter = ctx.createBiquadFilter()
+      paperFilter.type = 'bandpass'
+      paperFilter.frequency.setValueAtTime(620, now)
+      paperFilter.Q.setValueAtTime(0.65, now)
+
+      const paperGain = ctx.createGain()
+      paperGain.gain.setValueAtTime(0.028, now)
+
+      src.connect(paperFilter)
+      paperFilter.connect(paperGain)
+      paperGain.connect(bus)
+      src.start(now)
+      ambienceNoiseSource = src
+    }
+
+    ambienceStep = 0
+    triggerPressBeat(ctx, bus, ambienceStep++)
+    ambienceTimer = window.setInterval(() => {
+      if (!audioCtx || !ambienceGain || readStoredMuted()) return
+      try {
+        triggerPressBeat(audioCtx, ambienceGain, ambienceStep++)
+      } catch {
+        // ignore
+      }
+    }, 1600)
+  } catch {
+    // Never throw if audio is unavailable
+  }
+}
+
+/** Starts subtle press-room ambience & low piano loop after user interaction. */
+export function startPressAmbience(): void {
+  ambienceDesired = true
+  beginAmbienceIfReady()
+}
+
+/** Fades out and stops press-room ambience cleanly. */
+export function stopPressAmbience(): void {
+  ambienceDesired = false
+  teardownAmbienceNodes(0.45)
+}
+
 export function setSoundMuted(muted: boolean): boolean {
   mutedCache = muted
   try {
     window.localStorage.setItem(STORAGE_KEY, muted ? '1' : '0')
   } catch {
     // Ignore storage errors
+  }
+  if (muted) {
+    teardownAmbienceNodes(0.35)
+  } else if (ambienceDesired && hasUserInteracted) {
+    beginAmbienceIfReady()
   }
   return muted
 }

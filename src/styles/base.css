@@ -6634,3 +6634,74 @@ body {
   outline: 2px solid #151515;
   outline-offset: 2px;
 }
+
+/* ==========================================================================
+   Cinematic broadsheet opening settle & gentle scroll column rise
+   ========================================================================== */
+
+.broadsheet-sheet {
+  transform-origin: top center;
+  animation: broadsheet-settle 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes broadsheet-settle {
+  from {
+    opacity: 0.72;
+    transform: scale(1.032);
+    filter: brightness(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.broadsheet-col-centre .broadsheet-kicker,
+.broadsheet-col-centre .broadsheet-headline,
+.broadsheet-col-centre .broadsheet-standfirst,
+.broadsheet-col-centre .broadsheet-actions {
+  animation: broadsheet-headline-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.32s
+    both;
+}
+
+@keyframes broadsheet-headline-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.broadsheet-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.broadsheet-reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .broadsheet-sheet,
+  .broadsheet-col-centre .broadsheet-kicker,
+  .broadsheet-col-centre .broadsheet-headline,
+  .broadsheet-col-centre .broadsheet-standfirst,
+  .broadsheet-col-centre .broadsheet-actions {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .broadsheet-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

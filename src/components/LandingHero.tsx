@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
-import { playButtonClick, unlockAudio } from '../utils/sound'
+import {
+  playButtonClick,
+  startPressAmbience,
+  stopPressAmbience,
+  unlockAudio,
+} from '../utils/sound'
 
 const TALLY_STORAGE_KEY = 'rozgar_times_daily_tally'
 
@@ -51,7 +56,54 @@ export default function LandingHero({
   const penRef = useRef<SVGGElement | null>(null)
   const penBodyRef = useRef<SVGGElement | null>(null)
   const penShadeRef = useRef<SVGPathElement | null>(null)
+  const leftColRef = useRef<HTMLElement | null>(null)
+  const rightColRef = useRef<HTMLElement | null>(null)
   const [tally, setTally] = useState<number>(() => readStoredTally())
+  const [leftIn, setLeftIn] = useState(false)
+  const [rightIn, setRightIn] = useState(false)
+
+  // Start press-room ambience only after the user's first interaction (never autoplay)
+  useEffect(() => {
+    const onFirstInteract = () => {
+      unlockAudio()
+      startPressAmbience()
+      window.removeEventListener('pointerdown', onFirstInteract)
+      window.removeEventListener('keydown', onFirstInteract)
+    }
+    window.addEventListener('pointerdown', onFirstInteract, { passive: true })
+    window.addEventListener('keydown', onFirstInteract)
+    return () => {
+      window.removeEventListener('pointerdown', onFirstInteract)
+      window.removeEventListener('keydown', onFirstInteract)
+      stopPressAmbience()
+    }
+  }, [])
+
+  // Gentle scroll-in rise + fade for the side columns (settled immediately under reduced motion)
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      setLeftIn(true)
+      setRightIn(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          if (entry.target === leftColRef.current) setLeftIn(true)
+          if (entry.target === rightColRef.current) setRightIn(true)
+          observer.unobserve(entry.target)
+        }
+      },
+      { threshold: 0.08 },
+    )
+    if (leftColRef.current) observer.observe(leftColRef.current)
+    if (rightColRef.current) observer.observe(rightColRef.current)
+    return () => observer.disconnect()
+  }, [])
 
   const handleMarkLedger = () => {
     unlockAudio()
@@ -109,8 +161,8 @@ export default function LandingHero({
 
     const startPt = path.getPointAtLength(0)
     const endPt = path.getPointAtLength(len)
-    const startDelay = 240
-    const drawDur = 920
+    const startDelay = 820
+    const drawDur = 900
     const liftDur = 280
     const t0 = performance.now()
 
@@ -198,7 +250,8 @@ export default function LandingHero({
         <div className="broadsheet-columns">
           {/* Left rail: How it is printed */}
           <section
-            className="broadsheet-col broadsheet-col-left"
+            ref={leftColRef}
+            className={`broadsheet-col broadsheet-col-left broadsheet-reveal ${leftIn ? 'broadsheet-reveal-in' : ''}`}
             aria-label="How it is printed"
           >
             <h2 className="broadsheet-col-head">How it is printed</h2>
@@ -376,7 +429,8 @@ export default function LandingHero({
 
           {/* Right rail: Archive ledger weather box + Recent editions classifieds */}
           <aside
-            className="broadsheet-col broadsheet-col-right"
+            ref={rightColRef}
+            className={`broadsheet-col broadsheet-col-right broadsheet-reveal ${rightIn ? 'broadsheet-reveal-in' : ''}`}
             aria-label="Archive ledger and recent editions"
           >
             <div className="broadsheet-weather-box" aria-live="polite">
