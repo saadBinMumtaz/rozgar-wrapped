@@ -1,4 +1,5 @@
 import type { CareerReport, WrappedEntry } from '../../types/wrapped'
+import { buildParallelStrategies } from '../../utils/careerAnalytics'
 
 export interface CareerIntelPageProps {
   entry: WrappedEntry
@@ -319,6 +320,90 @@ export function CareerPrescriptionPage({
 
         <footer className="times-classified-colophon">
           {sourceLabel} · Revisit anytime via this edition&apos;s share link.
+        </footer>
+      </article>
+    </div>
+  )
+}
+
+export function ParallelUniversePage({
+  entry,
+  report,
+  editionBadge,
+}: CareerIntelPageProps) {
+  const strategies = buildParallelStrategies(
+    report.analytics,
+    entry.dream_role,
+    entry.top_skill,
+  )
+
+  return (
+    <div
+      className="times-contact times-contact-paper-wrap times-intel-wrap"
+      role="region"
+      aria-label="Parallel universe strategies newspaper page"
+    >
+      <article className="times-classified-sheet broadsheet-paper-surface times-intel-sheet">
+        <header className="times-classified-header times-intel-header">
+          <div className="times-classified-meta-row">
+            <span>The Rozgar Times · Alternate Editions</span>
+            <span>{editionBadge ?? 'Year-end edition'}</span>
+          </div>
+          <div className="times-intel-title-row">
+            <h2 className="times-classified-headline">
+              Parallel Editions: Three Ways 2026 Could Have Run
+            </h2>
+            <p className="times-classified-byline">
+              Edition A records observed reality · Editions B &amp; C are
+              illustrative simulation ranges, <strong>not predictions</strong> —
+              no outcome is guaranteed.
+            </p>
+          </div>
+        </header>
+
+        <div
+          className="times-intel-three-cols"
+          aria-label="Three alternate newspaper front pages"
+        >
+          {strategies.map((strat) => (
+            <section
+              key={strat.id}
+              className={`times-intel-col-item times-parallel-col ${
+                strat.isActual ? 'times-parallel-actual' : ''
+              }`}
+            >
+              <div className="times-parallel-mini-masthead">
+                <span className="times-parallel-masthead-title">
+                  The Rozgar Times
+                </span>
+                <span className="times-parallel-kicker">{strat.kicker}</span>
+              </div>
+              <h3 className="times-parallel-headline">{strat.headline}</h3>
+              <dl className="times-parallel-dl">
+                <div>
+                  <dt>Dispatch</dt>
+                  <dd>{strat.volumeLabel}</dd>
+                </div>
+                <div>
+                  <dt>Interviews</dt>
+                  <dd>{strat.projectedInterviewsRange}</dd>
+                </div>
+                <div>
+                  <dt>Offers</dt>
+                  <dd>{strat.projectedOffersRange}</dd>
+                </div>
+              </dl>
+              <p className="times-intel-evidence">
+                <strong>Assumptions:</strong> {strat.assumptions}
+              </p>
+              <p className="times-parallel-note">{strat.note}</p>
+            </section>
+          ))}
+        </div>
+
+        <footer className="times-classified-colophon">
+          Simulation ranges use transparent multipliers over your observed 2026
+          rate · Not a forecast or guarantee of hiring outcomes.
         </footer>
       </article>
     </div>

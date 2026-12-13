@@ -20,6 +20,7 @@ import {
   ApplicationAutopsyPage,
   CareerPrescriptionPage,
   CareerXrayPage,
+  ParallelUniversePage,
 } from './CareerIntelPages'
 
 function formatShortDate(raw?: string): string | null {
@@ -94,8 +95,8 @@ export default function TimesStage({
   const activeScenes = useMemo(
     () =>
       model.monthly
-        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 8]
-        : [0, 1, 2, 5, 6, 7, 10, 11, 12, 8],
+        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 8]
+        : [0, 1, 2, 5, 6, 7, 10, 11, 12, 13, 8],
     [model.monthly],
   )
   const totalScenes = activeScenes.length
@@ -1275,6 +1276,15 @@ export default function TimesStage({
 
         {activeIntelScene === 12 && (
           <CareerPrescriptionPage
+            entry={entry}
+            report={careerReport}
+            editionBadge={editionBadge}
+            usedFallback={usedFallback}
+          />
+        )}
+
+        {activeIntelScene === 13 && (
+          <ParallelUniversePage
             entry={entry}
             report={careerReport}
             editionBadge={editionBadge}
