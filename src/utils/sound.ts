@@ -357,7 +357,7 @@ export function stopPressAmbience(): void {
   teardownAmbienceNodes(0.45)
 }
 
-/** Schedules the full cinematic folded-paper opening sequence on future AudioContext time. */
+/** Schedules the full 2-second cinematic folded-paper opening sequence on future AudioContext time. */
 export async function playOpeningSequence(withMotion: boolean): Promise<void> {
   const ok = await ensureAudioReady()
   if (!ok || !audioCtx || !masterOut) return
@@ -372,74 +372,73 @@ export async function playOpeningSequence(withMotion: boolean): Promise<void> {
   const t0 = ctx.currentTime + 0.02
 
   try {
-    // 1. Paper fold rustle at t0
     if (noiseBuffer) {
+      // 1. Desk paper slide (0.00s)
+      const slide = ctx.createBufferSource()
+      slide.buffer = noiseBuffer
+      slide.loop = true
+      const slp = ctx.createBiquadFilter()
+      slp.type = 'bandpass'
+      slp.frequency.setValueAtTime(520, t0)
+      slp.frequency.exponentialRampToValueAtTime(340, t0 + 0.22)
+      slp.Q.setValueAtTime(0.9, t0)
+      const sg = ctx.createGain()
+      sg.gain.setValueAtTime(0.0001, t0)
+      sg.gain.linearRampToValueAtTime(0.19, t0 + 0.05)
+      sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24)
+      slide.connect(slp)
+      slp.connect(sg)
+      sg.connect(out)
+      slide.start(t0)
+      slide.stop(t0 + 0.26)
+
+      // 2. Fold rustle (0.18s)
+      const tRustle = t0 + 0.18
       const rustle = ctx.createBufferSource()
       rustle.buffer = noiseBuffer
       rustle.loop = true
       const hp = ctx.createBiquadFilter()
       hp.type = 'highpass'
-      hp.frequency.setValueAtTime(850, t0)
+      hp.frequency.setValueAtTime(860, tRustle)
       const bp = ctx.createBiquadFilter()
       bp.type = 'bandpass'
-      bp.frequency.setValueAtTime(2000, t0)
-      bp.frequency.exponentialRampToValueAtTime(1100, t0 + 0.34)
+      bp.frequency.setValueAtTime(2050, tRustle)
+      bp.frequency.exponentialRampToValueAtTime(1120, tRustle + 0.34)
       const g = ctx.createGain()
-      g.gain.setValueAtTime(0.0001, t0)
-      g.gain.linearRampToValueAtTime(0.24, t0 + 0.04)
-      g.gain.linearRampToValueAtTime(0.11, t0 + 0.14)
-      g.gain.linearRampToValueAtTime(0.2, t0 + 0.22)
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.38)
+      g.gain.setValueAtTime(0.0001, tRustle)
+      g.gain.linearRampToValueAtTime(0.24, tRustle + 0.04)
+      g.gain.linearRampToValueAtTime(0.11, tRustle + 0.15)
+      g.gain.linearRampToValueAtTime(0.2, tRustle + 0.24)
+      g.gain.exponentialRampToValueAtTime(0.0001, tRustle + 0.36)
       rustle.connect(hp)
       hp.connect(bp)
       bp.connect(g)
       g.connect(out)
-      rustle.start(t0)
-      rustle.stop(t0 + 0.4)
+      rustle.start(tRustle)
+      rustle.stop(tRustle + 0.38)
 
-      // 2. Wide sheet unfold whoosh at t0 + 0.24s
-      const tWhoosh = t0 + 0.24
+      // 3. Sheet whoosh (0.36s)
+      const tWhoosh = t0 + 0.36
       const whoosh = ctx.createBufferSource()
       whoosh.buffer = noiseBuffer
       whoosh.loop = true
       const lp = ctx.createBiquadFilter()
       lp.type = 'lowpass'
-      lp.frequency.setValueAtTime(300, tWhoosh)
-      lp.frequency.exponentialRampToValueAtTime(1150, tWhoosh + 0.24)
-      lp.frequency.exponentialRampToValueAtTime(260, tWhoosh + 0.6)
+      lp.frequency.setValueAtTime(280, tWhoosh)
+      lp.frequency.exponentialRampToValueAtTime(1180, tWhoosh + 0.22)
+      lp.frequency.exponentialRampToValueAtTime(240, tWhoosh + 0.56)
       const wg = ctx.createGain()
       wg.gain.setValueAtTime(0.0001, tWhoosh)
-      wg.gain.linearRampToValueAtTime(0.28, tWhoosh + 0.18)
-      wg.gain.exponentialRampToValueAtTime(0.0001, tWhoosh + 0.62)
+      wg.gain.linearRampToValueAtTime(0.28, tWhoosh + 0.16)
+      wg.gain.exponentialRampToValueAtTime(0.0001, tWhoosh + 0.58)
       whoosh.connect(lp)
       lp.connect(wg)
       wg.connect(out)
       whoosh.start(tWhoosh)
-      whoosh.stop(tWhoosh + 0.65)
-    }
+      whoosh.stop(tWhoosh + 0.6)
 
-    // 3. Physical press thump on settle at t0 + 0.96s
-    const tThump = t0 + 0.96
-    const osc = ctx.createOscillator()
-    const tlp = ctx.createBiquadFilter()
-    const tg = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(92, tThump)
-    osc.frequency.exponentialRampToValueAtTime(39, tThump + 0.24)
-    tlp.type = 'lowpass'
-    tlp.frequency.setValueAtTime(180, tThump)
-    tg.gain.setValueAtTime(0.0001, tThump)
-    tg.gain.linearRampToValueAtTime(0.42, tThump + 0.014)
-    tg.gain.exponentialRampToValueAtTime(0.0001, tThump + 0.3)
-    osc.connect(tlp)
-    tlp.connect(tg)
-    tg.connect(out)
-    osc.start(tThump)
-    osc.stop(tThump + 0.32)
-
-    // 4. Pen scratch during headline underline at t0 + 1.18s
-    if (noiseBuffer) {
-      const tPen = t0 + 1.18
+      // 5. Ink pen scratch during underline (1.20s)
+      const tPen = t0 + 1.2
       const penSrc = ctx.createBufferSource()
       penSrc.buffer = noiseBuffer
       penSrc.loop = true
@@ -449,18 +448,74 @@ export async function playOpeningSequence(withMotion: boolean): Promise<void> {
       pbp.Q.setValueAtTime(2.6, tPen)
       const pg = ctx.createGain()
       pg.gain.setValueAtTime(0.0001, tPen)
-      pg.gain.linearRampToValueAtTime(0.11, tPen + 0.05)
-      pg.gain.linearRampToValueAtTime(0.08, tPen + 0.65)
-      pg.gain.exponentialRampToValueAtTime(0.0001, tPen + 0.78)
+      pg.gain.linearRampToValueAtTime(0.12, tPen + 0.04)
+      pg.gain.linearRampToValueAtTime(0.09, tPen + 0.48)
+      pg.gain.exponentialRampToValueAtTime(0.0001, tPen + 0.6)
       penSrc.connect(pbp)
       pbp.connect(pg)
       pg.connect(out)
       penSrc.start(tPen)
-      penSrc.stop(tPen + 0.82)
+      penSrc.stop(tPen + 0.64)
+
+      // 6a. Stamp paper slap transient (1.82s)
+      const tStamp = t0 + 1.82
+      const slap = ctx.createBufferSource()
+      slap.buffer = noiseBuffer
+      slap.loop = true
+      const sbp = ctx.createBiquadFilter()
+      sbp.type = 'lowpass'
+      sbp.frequency.setValueAtTime(700, tStamp)
+      const slg = ctx.createGain()
+      slg.gain.setValueAtTime(0.0001, tStamp)
+      slg.gain.linearRampToValueAtTime(0.26, tStamp + 0.008)
+      slg.gain.exponentialRampToValueAtTime(0.0001, tStamp + 0.09)
+      slap.connect(sbp)
+      sbp.connect(slg)
+      slg.connect(out)
+      slap.start(tStamp)
+      slap.stop(tStamp + 0.11)
     }
 
-    // 5. Felt piano + warm violin music fades in cleanly at t0 + 1.48s
-    startPressAmbience(1.48)
+    // 4. Settle thump (0.94s)
+    const tSettle = t0 + 0.94
+    const osc = ctx.createOscillator()
+    const tlp = ctx.createBiquadFilter()
+    const tg = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(92, tSettle)
+    osc.frequency.exponentialRampToValueAtTime(40, tSettle + 0.22)
+    tlp.type = 'lowpass'
+    tlp.frequency.setValueAtTime(175, tSettle)
+    tg.gain.setValueAtTime(0.0001, tSettle)
+    tg.gain.linearRampToValueAtTime(0.38, tSettle + 0.014)
+    tg.gain.exponentialRampToValueAtTime(0.0001, tSettle + 0.28)
+    osc.connect(tlp)
+    tlp.connect(tg)
+    tg.connect(out)
+    osc.start(tSettle)
+    osc.stop(tSettle + 0.3)
+
+    // 6b. Heavy press stamp thump (1.82s)
+    const tStamp = t0 + 1.82
+    const stOsc = ctx.createOscillator()
+    const stLp = ctx.createBiquadFilter()
+    const stG = ctx.createGain()
+    stOsc.type = 'sine'
+    stOsc.frequency.setValueAtTime(76, tStamp)
+    stOsc.frequency.exponentialRampToValueAtTime(34, tStamp + 0.26)
+    stLp.type = 'lowpass'
+    stLp.frequency.setValueAtTime(150, tStamp)
+    stG.gain.setValueAtTime(0.0001, tStamp)
+    stG.gain.linearRampToValueAtTime(0.46, tStamp + 0.01)
+    stG.gain.exponentialRampToValueAtTime(0.0001, tStamp + 0.32)
+    stOsc.connect(stLp)
+    stLp.connect(stG)
+    stG.connect(out)
+    stOsc.start(tStamp)
+    stOsc.stop(tStamp + 0.34)
+
+    // 7. Felt piano & warm violin fade in after stamp (2.04s)
+    startPressAmbience(2.04)
   } catch {
     // ignore
   }

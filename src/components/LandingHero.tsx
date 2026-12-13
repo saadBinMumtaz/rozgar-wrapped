@@ -122,14 +122,14 @@ export default function LandingHero({
       window.setTimeout(() => {
         setLeftIn(true)
         setRightIn(true)
-      }, 980),
+      }, 960),
       window.setTimeout(() => {
         setUnderlineRun((n) => n + 1)
-      }, 1020),
+      }, 1160),
       window.setTimeout(() => {
         setPaperState('settled')
         window.scrollTo({ top: 0, behavior: 'auto' })
-      }, 1600),
+      }, 2050),
     )
   }, [clearAudioTimers, paperState])
 
@@ -269,9 +269,9 @@ export default function LandingHero({
 
     const startPt = path.getPointAtLength(0)
     const endPt = path.getPointAtLength(len)
-    const startDelay = 160
-    const drawDur = 760
-    const liftDur = 240
+    const startDelay = 40
+    const drawDur = 580
+    const liftDur = 200
     const t0 = performance.now()
 
     const tick = (now: number) => {
@@ -354,6 +354,15 @@ export default function LandingHero({
   if (paperState === 'folded') {
     return (
       <div className="broadsheet-stage broadsheet-stage-folded">
+        <div className="broadsheet-desk-light" aria-hidden="true" />
+        <div className="broadsheet-desk-dust" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
         <article
           className="broadsheet-folded-paper broadsheet-paper-surface"
           onClick={handleOpenPaper}
@@ -361,31 +370,8 @@ export default function LandingHero({
           aria-label="Folded edition of The Rozgar Times"
         >
           {paperOverlays}
-          <div className="broadsheet-ear-row">
-            <button
-              type="button"
-              className="broadsheet-sound-notice broadsheet-sound-boxed"
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggleMute()
-              }}
-              aria-pressed={muted}
-              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-            >
-              {muted ? 'Sound: Off' : 'Sound: On'}
-            </button>
-          </div>
-
           <div className="broadsheet-title">The Rozgar Times</div>
-
-          <div className="broadsheet-dateline">
-            <span>Lahore, December 2026</span>
-            <span>VOL. I, NO. 2026</span>
-            <span>Price: Free</span>
-          </div>
-
           <div className="broadsheet-folded-lead">
-            <p className="broadsheet-kicker">Year-End Edition</p>
             <h1 className="broadsheet-headline">
               You looked for work all year. That is front-page&nbsp;news.
             </h1>
@@ -400,7 +386,6 @@ export default function LandingHero({
               Open the paper
             </button>
           </div>
-
           <div className="broadsheet-fold-crease" aria-hidden="true" />
         </article>
       </div>
@@ -409,15 +394,27 @@ export default function LandingHero({
 
   return (
     <div className="broadsheet-stage">
+      <div className="broadsheet-desk-light" aria-hidden="true" />
       <article
         className={`broadsheet-sheet broadsheet-paper-surface ${
           paperState === 'unfolding' ? 'broadsheet-sheet-unfolding' : 'broadsheet-sheet-settled'
         }`}
       >
         {paperOverlays}
+        {paperState === 'unfolding' && (
+          <div className="broadsheet-crease-sweep" aria-hidden="true" />
+        )}
         {/* Masthead & dateline */}
         <header className="broadsheet-masthead">
           <div className="broadsheet-ear-row">
+            <span
+              className={`broadsheet-press-stamp ${
+                paperState === 'unfolding' ? 'broadsheet-press-stamp-land' : ''
+              }`}
+              aria-label="2026 Press Edition"
+            >
+              2026 EDITION
+            </span>
             <button
               type="button"
               className="broadsheet-sound-notice broadsheet-sound-boxed"

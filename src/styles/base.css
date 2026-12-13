@@ -7596,3 +7596,240 @@ body {
     height: 68px !important;
   }
 }
+
+/* ==========================================================================
+   Step 3: Fully Cinematic 2s Newspaper Opening (Overhead Light, Dust,
+   Crease Sweep, Settle Overshoot, Masthead Ink-In, Final Press Stamp)
+   ========================================================================== */
+
+.broadsheet-stage {
+  position: relative;
+}
+
+.broadsheet-desk-light {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 68% 58% at 50% 24%,
+    rgba(244, 236, 218, 0.14) 0%,
+    rgba(244, 236, 218, 0.04) 42%,
+    rgba(12, 12, 12, 0) 76%
+  );
+  z-index: 0;
+}
+
+.broadsheet-desk-dust {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.broadsheet-desk-dust span {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(244, 238, 224, 0.45);
+  animation: desk-dust-drift 9s ease-in-out infinite;
+}
+
+.broadsheet-desk-dust span:nth-child(1) {
+  top: 18%;
+  left: 24%;
+  animation-delay: 0s;
+}
+
+.broadsheet-desk-dust span:nth-child(2) {
+  top: 26%;
+  left: 62%;
+  animation-delay: -2.2s;
+}
+
+.broadsheet-desk-dust span:nth-child(3) {
+  top: 14%;
+  left: 48%;
+  animation-delay: -4.1s;
+}
+
+.broadsheet-desk-dust span:nth-child(4) {
+  top: 34%;
+  left: 36%;
+  animation-delay: -1.4s;
+}
+
+.broadsheet-desk-dust span:nth-child(5) {
+  top: 22%;
+  left: 76%;
+  animation-delay: -5.5s;
+}
+
+.broadsheet-desk-dust span:nth-child(6) {
+  top: 40%;
+  left: 55%;
+  animation-delay: -3.1s;
+}
+
+@keyframes desk-dust-drift {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translate3d(12px, -18px, 0);
+  }
+}
+
+.broadsheet-folded-paper,
+.broadsheet-sheet {
+  position: relative;
+  z-index: 2;
+}
+
+.broadsheet-ear-row {
+  justify-content: space-between;
+}
+
+/* 2-second smooth unfold: lift -> bend -> slight overshoot -> settle */
+.broadsheet-sheet-unfolding {
+  transform-origin: top center;
+  animation: broadsheet-cinematic-open 1.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes broadsheet-cinematic-open {
+  0% {
+    opacity: 0.88;
+    transform: perspective(1400px) translateY(-10px) rotateX(16deg)
+      rotateZ(-0.9deg) scaleY(0.6) scaleX(0.93);
+    filter: brightness(0.84);
+  }
+  18% {
+    opacity: 0.96;
+    transform: perspective(1400px) translateY(-16px) rotateX(11deg)
+      rotateZ(-0.5deg) scaleY(0.74) scaleX(0.96);
+    filter: brightness(0.92);
+  }
+  82% {
+    opacity: 1;
+    transform: perspective(1400px) translateY(2px) rotateX(0deg) rotateZ(0deg)
+      scaleY(1.014) scaleX(1.006);
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) translateY(0) rotateX(0deg) rotateZ(0deg)
+      scaleY(1) scaleX(1);
+    filter: brightness(1);
+  }
+}
+
+/* Travelling crease shadow sweeping down as the fold opens */
+.broadsheet-crease-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 90px;
+  background: linear-gradient(
+    to bottom,
+    rgba(21, 21, 21, 0) 0%,
+    rgba(21, 21, 21, 0.22) 48%,
+    rgba(255, 253, 246, 0.28) 58%,
+    rgba(21, 21, 21, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 5;
+  animation: broadsheet-crease-travel 0.92s cubic-bezier(0.25, 0.8, 0.35, 1) both;
+}
+
+@keyframes broadsheet-crease-travel {
+  0% {
+    opacity: 0.95;
+    transform: translateY(140px);
+  }
+  80% {
+    opacity: 0.55;
+    transform: translateY(420px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(520px);
+  }
+}
+
+/* Masthead ink-in during opening */
+.broadsheet-sheet-unfolding .broadsheet-title {
+  animation: broadsheet-masthead-ink 0.5s ease-out 0.68s both;
+}
+
+@keyframes broadsheet-masthead-ink {
+  from {
+    opacity: 0.45;
+    filter: blur(0.6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* Headline & actions appear after masthead inks in */
+.broadsheet-sheet-unfolding .broadsheet-col-centre .broadsheet-kicker,
+.broadsheet-sheet-unfolding .broadsheet-col-centre .broadsheet-headline,
+.broadsheet-sheet-unfolding .broadsheet-col-centre .broadsheet-standfirst,
+.broadsheet-sheet-unfolding .broadsheet-col-centre .broadsheet-actions {
+  animation: broadsheet-headline-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.95s
+    both;
+}
+
+/* Final red press stamp landing at ~1.82s with press thump */
+.broadsheet-press-stamp {
+  display: inline-block;
+  border: 2px double #c4161c;
+  color: #c4161c;
+  padding: 0.14rem 0.5rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  transform: rotate(-4deg);
+  opacity: 0.86;
+  user-select: none;
+}
+
+.broadsheet-press-stamp-land {
+  animation: broadsheet-stamp-hit 0.2s cubic-bezier(0.16, 1, 0.3, 1) 1.82s both;
+}
+
+@keyframes broadsheet-stamp-hit {
+  0% {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.65);
+  }
+  100% {
+    opacity: 0.86;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .broadsheet-desk-dust span,
+  .broadsheet-crease-sweep,
+  .broadsheet-sheet-unfolding .broadsheet-title,
+  .broadsheet-press-stamp-land {
+    animation: none !important;
+  }
+
+  .broadsheet-crease-sweep {
+    display: none !important;
+  }
+
+  .broadsheet-press-stamp {
+    opacity: 0.86 !important;
+    transform: rotate(-4deg) !important;
+  }
+}
