@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'rozgar_wrapped_muted'
-const MASTER_GAIN = 0.42
+const MASTER_GAIN = 0.68
 
 let audioCtx: AudioContext | null = null
 let masterOut: GainNode | null = null
@@ -26,63 +26,168 @@ let ambienceNoiseSource: AudioBufferSourceNode | null = null
 let ambienceTimer: number | null = null
 let ambienceStep = 0
 let ambienceDesired = false
+let nextBeatTime = 0
 
-const PIANO_LOOP_HZ = [73.42, 110.0, 87.31, 98.0, 65.41, 110.0, 82.41, 73.42]
+// Newspaper morning mood (D minor / F major): slow, emotional, 8-bar seamless loop
+const PIANO_BASS_HZ = [
+  73.42, // D2
+  110.0, // A2
+  58.27, // Bb1
+  87.31, // F2
+  65.41, // C2
+  98.0, // G2
+  73.42, // D2
+  82.41, // E2
+]
+const PIANO_MELODY_HZ = [
+  293.66, // D4
+  349.23, // F4
+  329.63, // E4
+  261.63, // C4
+  293.66, // D4
+  392.0, // G4
+  349.23, // F4
+  329.63, // E4
+]
+const VIOLIN_LINE_HZ = [
+  440.0, // A4
+  0,
+  349.23, // F4
+  0,
+  392.0, // G4
+  0,
+  329.63, // E4
+  0,
+]
 
-function triggerPressBeat(ctx: AudioContext, dest: GainNode, step: number): void {
-  const now = ctx.currentTime
+function scheduleFeltPianoNote(
+  ctx: AudioContext,
+  dest: AudioNode,
+  freq: number,
+  startAt: number,
+  duration: number,
+  velocity: number,
+): void {
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(Math.min(1400, freq * 3.8), startAt)
+  filter.frequency.exponentialRampToValueAtTime(
+    Math.max(220, freq * 1.4),
+    startAt + duration * 0.85,
+  )
 
-  // Distant physical press roller thump (every beat = ~1.6s)
-  const thumpOsc = ctx.createOscillator()
-  const thumpFilter = ctx.createBiquadFilter()
-  const thumpGain = ctx.createGain()
-  thumpOsc.type = 'sine'
-  thumpOsc.frequency.setValueAtTime(56, now)
-  thumpOsc.frequency.exponentialRampToValueAtTime(38, now + 0.19)
-  thumpFilter.type = 'lowpass'
-  thumpFilter.frequency.setValueAtTime(140, now)
-  thumpGain.gain.setValueAtTime(0.0001, now)
-  thumpGain.gain.linearRampToValueAtTime(0.11, now + 0.015)
-  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24)
-  thumpOsc.connect(thumpFilter)
-  thumpFilter.connect(thumpGain)
-  thumpGain.connect(dest)
-  thumpOsc.start(now)
-  thumpOsc.stop(now + 0.28)
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, startAt)
+  env.gain.linearRampToValueAtTime(velocity, startAt + 0.022)
+  env.gain.exponentialRampToValueAtTime(velocity * 0.42, startAt + 0.55)
+  env.gain.exponentialRampToValueAtTime(0.0001, startAt + duration)
 
-  // Low felt-piano note every 2nd beat (~3.2s)
-  if (step % 2 === 0) {
-    const freq = PIANO_LOOP_HZ[(step / 2) % PIANO_LOOP_HZ.length]
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'lowpass'
-    filter.frequency.setValueAtTime(380, now)
-    filter.frequency.exponentialRampToValueAtTime(170, now + 2.6)
+  const fund = ctx.createOscillator()
+  fund.type = 'triangle'
+  fund.frequency.setValueAtTime(freq, startAt)
 
-    const env = ctx.createGain()
-    env.gain.setValueAtTime(0.0001, now)
-    env.gain.linearRampToValueAtTime(0.16, now + 0.035)
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 2.9)
+  const harmonic2 = ctx.createOscillator()
+  harmonic2.type = 'sine'
+  harmonic2.frequency.setValueAtTime(freq * 2, startAt)
+  const h2Gain = ctx.createGain()
+  h2Gain.gain.setValueAtTime(0.32, startAt)
 
-    const fund = ctx.createOscillator()
-    fund.type = 'triangle'
-    fund.frequency.setValueAtTime(freq, now)
+  const harmonic3 = ctx.createOscillator()
+  harmonic3.type = 'sine'
+  harmonic3.frequency.setValueAtTime(freq * 3, startAt)
+  const h3Gain = ctx.createGain()
+  h3Gain.gain.setValueAtTime(0.08, startAt)
 
-    const over = ctx.createOscillator()
-    over.type = 'sine'
-    over.frequency.setValueAtTime(freq * 2, now)
-    const overGain = ctx.createGain()
-    overGain.gain.setValueAtTime(0.28, now)
+  fund.connect(filter)
+  harmonic2.connect(h2Gain)
+  h2Gain.connect(filter)
+  harmonic3.connect(h3Gain)
+  h3Gain.connect(filter)
+  filter.connect(env)
+  env.connect(dest)
 
-    fund.connect(filter)
-    over.connect(overGain)
-    overGain.connect(filter)
-    filter.connect(env)
-    env.connect(dest)
+  fund.start(startAt)
+  harmonic2.start(startAt)
+  harmonic3.start(startAt)
+  fund.stop(startAt + duration + 0.06)
+  harmonic2.stop(startAt + duration + 0.06)
+  harmonic3.stop(startAt + duration + 0.06)
+}
 
-    fund.start(now)
-    over.start(now)
-    fund.stop(now + 3.0)
-    over.stop(now + 3.0)
+function scheduleWarmViolinNote(
+  ctx: AudioContext,
+  dest: AudioNode,
+  freq: number,
+  startAt: number,
+  duration: number,
+  velocity: number,
+): void {
+  const oscA = ctx.createOscillator()
+  const oscB = ctx.createOscillator()
+  oscA.type = 'sawtooth'
+  oscB.type = 'sawtooth'
+  oscA.frequency.setValueAtTime(freq, startAt)
+  oscB.frequency.setValueAtTime(freq, startAt)
+  oscA.detune.setValueAtTime(-4, startAt)
+  oscB.detune.setValueAtTime(4, startAt)
+
+  // Gentle vibrato LFO
+  const lfo = ctx.createOscillator()
+  const lfoGain = ctx.createGain()
+  lfo.frequency.setValueAtTime(5.1, startAt)
+  lfoGain.gain.setValueAtTime(7, startAt)
+  lfo.connect(lfoGain)
+  lfoGain.connect(oscA.detune)
+  lfoGain.connect(oscB.detune)
+
+  const bodyFilter = ctx.createBiquadFilter()
+  bodyFilter.type = 'lowpass'
+  bodyFilter.frequency.setValueAtTime(980, startAt)
+  bodyFilter.Q.setValueAtTime(0.9, startAt)
+
+  const warmthFilter = ctx.createBiquadFilter()
+  warmthFilter.type = 'highpass'
+  warmthFilter.frequency.setValueAtTime(220, startAt)
+
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, startAt)
+  env.gain.linearRampToValueAtTime(velocity, startAt + 0.55)
+  env.gain.setValueAtTime(velocity * 0.9, startAt + duration - 0.7)
+  env.gain.exponentialRampToValueAtTime(0.0001, startAt + duration)
+
+  oscA.connect(bodyFilter)
+  oscB.connect(bodyFilter)
+  bodyFilter.connect(warmthFilter)
+  warmthFilter.connect(env)
+  env.connect(dest)
+
+  lfo.start(startAt)
+  oscA.start(startAt)
+  oscB.start(startAt)
+  lfo.stop(startAt + duration + 0.08)
+  oscA.stop(startAt + duration + 0.08)
+  oscB.stop(startAt + duration + 0.08)
+}
+
+function scheduleMusicStep(
+  ctx: AudioContext,
+  pianoBus: GainNode,
+  violinBus: GainNode,
+  step: number,
+  when: number,
+): void {
+  const idx = step % PIANO_MELODY_HZ.length
+  const bassFreq = PIANO_BASS_HZ[idx]
+  const melFreq = PIANO_MELODY_HZ[idx]
+  const violinFreq = VIOLIN_LINE_HZ[idx]
+
+  // Felt piano left-hand bass + right-hand melody
+  scheduleFeltPianoNote(ctx, pianoBus, bassFreq, when, 2.5, 0.42)
+  scheduleFeltPianoNote(ctx, pianoBus, melFreq, when + 0.35, 2.1, 0.36)
+
+  // Warm violin counter-melody sustaining smoothly under the piano
+  if (violinFreq > 0) {
+    scheduleWarmViolinNote(ctx, violinBus, violinFreq, when + 0.25, 3.6, 0.32)
   }
 }
 
@@ -125,7 +230,7 @@ function teardownAmbienceNodes(fadeSeconds: number): void {
   }
 }
 
-function beginAmbienceIfReady(): void {
+function beginAmbienceIfReady(delaySec = 0): void {
   if (!ambienceDesired || !hasUserInteracted || readStoredMuted()) return
   if (ambienceGain) return
 
@@ -135,20 +240,29 @@ function beginAmbienceIfReady(): void {
     if (ctx.state === 'suspended') {
       void ctx.resume().then(() => {
         if (ambienceDesired && !readStoredMuted() && !ambienceGain) {
-          beginAmbienceIfReady()
+          beginAmbienceIfReady(delaySec)
         }
       })
       return
     }
 
+    const startAt = ctx.currentTime + Math.max(0, delaySec)
     const bus = ctx.createGain()
-    const now = ctx.currentTime
-    bus.gain.setValueAtTime(0.0001, now)
-    bus.gain.linearRampToValueAtTime(0.22, now + 1.4)
+    bus.gain.setValueAtTime(0.0001, startAt)
+    bus.gain.linearRampToValueAtTime(1.0, startAt + 1.4)
     bus.connect(masterOut)
     ambienceGain = bus
 
-    // Soft paper room-tone bed (filtered noise loop)
+    // Piano bus (0.32 gain, within 0.25–0.4) & Violin bus (0.14, seated under piano)
+    const pianoBus = ctx.createGain()
+    pianoBus.gain.setValueAtTime(0.32, startAt)
+    pianoBus.connect(bus)
+
+    const violinBus = ctx.createGain()
+    violinBus.gain.setValueAtTime(0.14, startAt)
+    violinBus.connect(bus)
+
+    // Soft paper room-tone bed
     if (noiseBuffer) {
       const src = ctx.createBufferSource()
       src.buffer = noiseBuffer
@@ -156,44 +270,200 @@ function beginAmbienceIfReady(): void {
 
       const paperFilter = ctx.createBiquadFilter()
       paperFilter.type = 'bandpass'
-      paperFilter.frequency.setValueAtTime(620, now)
-      paperFilter.Q.setValueAtTime(0.65, now)
+      paperFilter.frequency.setValueAtTime(600, startAt)
+      paperFilter.Q.setValueAtTime(0.65, startAt)
 
       const paperGain = ctx.createGain()
-      paperGain.gain.setValueAtTime(0.028, now)
+      paperGain.gain.setValueAtTime(0.022, startAt)
 
       src.connect(paperFilter)
       paperFilter.connect(paperGain)
       paperGain.connect(bus)
-      src.start(now)
+      src.start(startAt)
       ambienceNoiseSource = src
     }
 
+    const STEP_SEC = 2.0
     ambienceStep = 0
-    triggerPressBeat(ctx, bus, ambienceStep++)
+    nextBeatTime = startAt + 0.08
+    scheduleMusicStep(ctx, pianoBus, violinBus, ambienceStep++, nextBeatTime)
+    nextBeatTime += STEP_SEC
+
     ambienceTimer = window.setInterval(() => {
       if (!audioCtx || !ambienceGain || readStoredMuted()) return
       try {
-        triggerPressBeat(audioCtx, ambienceGain, ambienceStep++)
+        while (nextBeatTime < audioCtx.currentTime + 0.6) {
+          scheduleMusicStep(
+            audioCtx,
+            pianoBus,
+            violinBus,
+            ambienceStep++,
+            nextBeatTime,
+          )
+          nextBeatTime += STEP_SEC
+        }
       } catch {
         // ignore
       }
-    }, 1600)
+    }, 350)
   } catch {
     // Never throw if audio is unavailable
   }
 }
 
-/** Starts subtle press-room ambience & low piano loop after user interaction. */
-export function startPressAmbience(): void {
+/** Ensures AudioContext exists and awaits resume inside a user gesture. */
+export async function ensureAudioReady(): Promise<boolean> {
+  hasUserInteracted = true
+  if (readStoredMuted()) return false
+  const ctx = getOrCreateContext()
+  if (!ctx) return false
+  try {
+    if (ctx.state === 'suspended') {
+      await ctx.resume()
+    }
+    return ctx.state === 'running'
+  } catch {
+    return false
+  }
+}
+
+/** Plays one soft felt-piano confirmation note when toggling sound ON. */
+export async function playSoftPianoConfirm(): Promise<void> {
+  const ok = await ensureAudioReady()
+  if (!ok || !audioCtx || !masterOut) return
+  try {
+    scheduleFeltPianoNote(
+      audioCtx,
+      masterOut,
+      293.66,
+      audioCtx.currentTime + 0.02,
+      1.35,
+      0.24,
+    )
+  } catch {
+    // ignore
+  }
+}
+
+/** Starts subtle press-room felt piano & violin loop after user interaction. */
+export function startPressAmbience(delaySec = 0): void {
   ambienceDesired = true
-  beginAmbienceIfReady()
+  beginAmbienceIfReady(delaySec)
 }
 
 /** Fades out and stops press-room ambience cleanly. */
 export function stopPressAmbience(): void {
   ambienceDesired = false
   teardownAmbienceNodes(0.45)
+}
+
+/** Schedules the full cinematic folded-paper opening sequence on future AudioContext time. */
+export async function playOpeningSequence(withMotion: boolean): Promise<void> {
+  const ok = await ensureAudioReady()
+  if (!ok || !audioCtx || !masterOut) return
+
+  if (!withMotion) {
+    startPressAmbience(0.05)
+    return
+  }
+
+  const ctx = audioCtx
+  const out = masterOut
+  const t0 = ctx.currentTime + 0.02
+
+  try {
+    // 1. Paper fold rustle at t0
+    if (noiseBuffer) {
+      const rustle = ctx.createBufferSource()
+      rustle.buffer = noiseBuffer
+      rustle.loop = true
+      const hp = ctx.createBiquadFilter()
+      hp.type = 'highpass'
+      hp.frequency.setValueAtTime(850, t0)
+      const bp = ctx.createBiquadFilter()
+      bp.type = 'bandpass'
+      bp.frequency.setValueAtTime(2000, t0)
+      bp.frequency.exponentialRampToValueAtTime(1100, t0 + 0.34)
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0.0001, t0)
+      g.gain.linearRampToValueAtTime(0.24, t0 + 0.04)
+      g.gain.linearRampToValueAtTime(0.11, t0 + 0.14)
+      g.gain.linearRampToValueAtTime(0.2, t0 + 0.22)
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.38)
+      rustle.connect(hp)
+      hp.connect(bp)
+      bp.connect(g)
+      g.connect(out)
+      rustle.start(t0)
+      rustle.stop(t0 + 0.4)
+
+      // 2. Wide sheet unfold whoosh at t0 + 0.24s
+      const tWhoosh = t0 + 0.24
+      const whoosh = ctx.createBufferSource()
+      whoosh.buffer = noiseBuffer
+      whoosh.loop = true
+      const lp = ctx.createBiquadFilter()
+      lp.type = 'lowpass'
+      lp.frequency.setValueAtTime(300, tWhoosh)
+      lp.frequency.exponentialRampToValueAtTime(1150, tWhoosh + 0.24)
+      lp.frequency.exponentialRampToValueAtTime(260, tWhoosh + 0.6)
+      const wg = ctx.createGain()
+      wg.gain.setValueAtTime(0.0001, tWhoosh)
+      wg.gain.linearRampToValueAtTime(0.28, tWhoosh + 0.18)
+      wg.gain.exponentialRampToValueAtTime(0.0001, tWhoosh + 0.62)
+      whoosh.connect(lp)
+      lp.connect(wg)
+      wg.connect(out)
+      whoosh.start(tWhoosh)
+      whoosh.stop(tWhoosh + 0.65)
+    }
+
+    // 3. Physical press thump on settle at t0 + 0.96s
+    const tThump = t0 + 0.96
+    const osc = ctx.createOscillator()
+    const tlp = ctx.createBiquadFilter()
+    const tg = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(92, tThump)
+    osc.frequency.exponentialRampToValueAtTime(39, tThump + 0.24)
+    tlp.type = 'lowpass'
+    tlp.frequency.setValueAtTime(180, tThump)
+    tg.gain.setValueAtTime(0.0001, tThump)
+    tg.gain.linearRampToValueAtTime(0.42, tThump + 0.014)
+    tg.gain.exponentialRampToValueAtTime(0.0001, tThump + 0.3)
+    osc.connect(tlp)
+    tlp.connect(tg)
+    tg.connect(out)
+    osc.start(tThump)
+    osc.stop(tThump + 0.32)
+
+    // 4. Pen scratch during headline underline at t0 + 1.18s
+    if (noiseBuffer) {
+      const tPen = t0 + 1.18
+      const penSrc = ctx.createBufferSource()
+      penSrc.buffer = noiseBuffer
+      penSrc.loop = true
+      const pbp = ctx.createBiquadFilter()
+      pbp.type = 'bandpass'
+      pbp.frequency.setValueAtTime(2550, tPen)
+      pbp.Q.setValueAtTime(2.6, tPen)
+      const pg = ctx.createGain()
+      pg.gain.setValueAtTime(0.0001, tPen)
+      pg.gain.linearRampToValueAtTime(0.11, tPen + 0.05)
+      pg.gain.linearRampToValueAtTime(0.08, tPen + 0.65)
+      pg.gain.exponentialRampToValueAtTime(0.0001, tPen + 0.78)
+      penSrc.connect(pbp)
+      pbp.connect(pg)
+      pg.connect(out)
+      penSrc.start(tPen)
+      penSrc.stop(tPen + 0.82)
+    }
+
+    // 5. Felt piano + warm violin music fades in cleanly at t0 + 1.48s
+    startPressAmbience(1.48)
+  } catch {
+    // ignore
+  }
 }
 
 /** Dry paper fold rustle on opening the folded newspaper. */

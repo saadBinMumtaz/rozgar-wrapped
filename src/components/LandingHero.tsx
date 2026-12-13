@@ -3,10 +3,8 @@ import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
 import {
   playButtonClick,
+  playOpeningSequence,
   playPaperFoldRustle,
-  playPenScratch,
-  playPressSettleThump,
-  playSheetUnfoldWhoosh,
   startPressAmbience,
   stopPressAmbience,
   unlockAudio,
@@ -96,7 +94,6 @@ export default function LandingHero({
   const handleOpenPaper = useCallback(() => {
     if (paperState !== 'folded') return
     window.scrollTo({ top: 0, behavior: 'auto' })
-    unlockAudio()
     try {
       window.localStorage.setItem(OPENED_STORAGE_KEY, '1')
     } catch {
@@ -108,25 +105,21 @@ export default function LandingHero({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     clearAudioTimers()
+    // Create & await AudioContext.resume() inside click gesture, scheduling future-timed foley + music
+    void playOpeningSequence(!reduced)
 
     if (reduced) {
       setPaperState('settled')
       setLeftIn(true)
       setRightIn(true)
       setUnderlineRun((n) => n + 1)
-      startPressAmbience()
       return
     }
 
     setPaperState('unfolding')
-    playPaperFoldRustle()
 
     audioTimersRef.current.push(
       window.setTimeout(() => {
-        playSheetUnfoldWhoosh()
-      }, 240),
-      window.setTimeout(() => {
-        playPressSettleThump()
         setLeftIn(true)
         setRightIn(true)
       }, 980),
@@ -136,7 +129,6 @@ export default function LandingHero({
       window.setTimeout(() => {
         setPaperState('settled')
         window.scrollTo({ top: 0, behavior: 'auto' })
-        startPressAmbience()
       }, 1600),
     )
   }, [clearAudioTimers, paperState])
@@ -263,7 +255,6 @@ export default function LandingHero({
 
     let rafId = 0
     let cancelled = false
-    let scratchPlayed = false
 
     const setPen = (x: number, y: number, op: number, lift = 0, tilt = 0) => {
       pen.setAttribute('transform', `translate(${x} ${y - lift}) scale(0.34)`)
@@ -297,10 +288,6 @@ export default function LandingHero({
 
       const drawElapsed = elapsed - startDelay
       if (drawElapsed < drawDur) {
-        if (!scratchPlayed) {
-          scratchPlayed = true
-          playPenScratch(drawDur / 1000)
-        }
         drop.setAttribute('opacity', '0.85')
         const raw = drawElapsed / drawDur
         const k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2

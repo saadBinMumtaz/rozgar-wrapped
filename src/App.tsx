@@ -10,6 +10,7 @@ import {
   playButtonClick,
   playCopyBlip,
   playDeckOpenChime,
+  playSoftPianoConfirm,
   setSoundMuted,
   unlockAudio,
 } from './utils/sound'
@@ -76,8 +77,7 @@ export default function App() {
     setMuted((prev) => {
       const next = setSoundMuted(!prev)
       if (!next) {
-        unlockAudio()
-        playButtonClick()
+        void playSoftPianoConfirm()
       }
       return next
     })
