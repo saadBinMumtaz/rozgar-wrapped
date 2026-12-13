@@ -3,6 +3,7 @@ import CreateForm from './components/CreateForm'
 import LandingHero from './components/LandingHero'
 import ScanChoice from './components/times/ScanChoice'
 import TimesStage from './components/times/TimesStage'
+import { DEMO_EDITION } from './data/demoEdition'
 import { getStoredPhoto, setPhotoOwner } from './utils/halftone'
 import {
   isSoundMuted,
@@ -49,7 +50,21 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [pressStages, setPressStages] = useState<PressStageEvent[]>([])
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [activeWrapped, setActiveWrapped] = useState<WrappedResponse | null>(null)
+  const [activeWrapped, setActiveWrapped] = useState<WrappedResponse | null>(
+    () => {
+      const initial = parseLocation(
+        window.location.pathname,
+        window.location.search,
+      )
+      if (
+        initial.kind === 'demo' ||
+        (initial.kind === 'wrapped' && initial.slug.toLowerCase() === 'demo')
+      ) {
+        return DEMO_EDITION
+      }
+      return null
+    },
+  )
   const [isLoadingWrapped, setIsLoadingWrapped] = useState(false)
   const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -181,6 +196,9 @@ export default function App() {
         slug: json.slug,
         entry: json.entry,
         narrative: json.narrative,
+        editionNumber: json.editionNumber ?? null,
+        archiveTotal: json.archiveTotal ?? null,
+        archivePercentile: json.archivePercentile ?? null,
       })
       setIsLoadingWrapped(false)
     } catch {
@@ -191,10 +209,16 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (route.kind === 'demo') {
+    if (
+      route.kind === 'demo' ||
+      (route.kind === 'wrapped' && route.slug.toLowerCase() === 'demo')
+    ) {
       if (activeWrapped?.slug !== 'demo') {
-        void fetchWrappedBySlug('demo')
+        setActiveWrapped(DEMO_EDITION)
       }
+      setIsLoadingWrapped(false)
+      setLoadError(null)
+      setNotFoundSlug(null)
     } else if (route.kind === 'wrapped') {
       if (activeWrapped?.slug !== route.slug) {
         void fetchWrappedBySlug(route.slug)

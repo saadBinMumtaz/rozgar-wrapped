@@ -150,7 +150,7 @@ export function buildModel(
   },
 ): TimesModel {
   let monthly = validMonthly(entry.monthly_data)
-  let sample = false
+  let sample = slug === 'demo'
   if (!monthly && slug === 'demo') {
     monthly = DEMO_MONTHLY
     sample = true
