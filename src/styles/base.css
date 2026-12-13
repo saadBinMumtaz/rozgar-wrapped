@@ -8215,3 +8215,12 @@ body {
     animation: none !important;
   }
 }
+
+/* Mobile safe-area reachability & instant tap on 3D door intro */
+.door-intro-canvas-host {
+  touch-action: manipulation;
+}
+
+.door-intro-ctl {
+  bottom: max(1.5vh, env(safe-area-inset-bottom, 12px));
+}

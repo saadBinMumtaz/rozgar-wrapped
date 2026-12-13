@@ -97,7 +97,11 @@ export default function LandingHero({
     setRightIn(true)
     setUnderlineRun((n) => n + 1)
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [])
+    if (!muted) {
+      unlockAudio()
+      startPressAmbience(0.35)
+    }
+  }, [muted])
 
   const handleRefold = useCallback(() => {
     stopPressAmbience()
