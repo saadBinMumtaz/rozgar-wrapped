@@ -15,6 +15,8 @@ import NewspaperPage, { type ChartRevealStage } from './NewspaperPage'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 import { DEMO_SAMPLE_JOBS } from '../../data/demoEdition'
+import { resolveCareerReport } from '../../utils/careerAnalytics'
+import { CareerXrayPage } from './CareerIntelPages'
 
 function formatShortDate(raw?: string): string | null {
   if (!raw) return null
@@ -81,8 +83,15 @@ export default function TimesStage({
     () => buildModel(entry, narrative, slug, { editionNumber, usedFallback }),
     [entry, narrative, slug, editionNumber, usedFallback],
   )
+  const careerReport = useMemo(
+    () => resolveCareerReport(entry, narrative),
+    [entry, narrative],
+  )
   const activeScenes = useMemo(
-    () => (model.monthly ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 5, 6, 7, 8]),
+    () =>
+      model.monthly
+        ? [0, 1, 2, 3, 4, 5, 6, 7, 10, 8]
+        : [0, 1, 2, 5, 6, 7, 10, 8],
     [model.monthly],
   )
   const totalScenes = activeScenes.length
@@ -160,6 +169,7 @@ export default function TimesStage({
   const [sceneIndex, setSceneIndex] = useState(0)
   const [chartStage, setChartStage] = useState<ChartRevealStage>('idle')
   const [isPlaying, setIsPlaying] = useState(false)
+  const [activeIntelScene, setActiveIntelScene] = useState<number | null>(null)
   const [showContact, setShowContact] = useState(false)
   const [qrRendered, setQrRendered] = useState(false)
   const [printQrUrl, setPrintQrUrl] = useState('')
@@ -639,6 +649,7 @@ export default function TimesStage({
       planeAnimRef.current?.cancel()
       planeAnimRef.current = null
       setShowContact(false)
+      setActiveIntelScene(null)
 
       // Stepping backwards or restarting rewinds stamp, ink, and chart cleanly
       if (normalizedPos <= prevPos || normalizedPos === 0) {
@@ -793,6 +804,13 @@ export default function TimesStage({
         if (!(await fly(600, L.adBox.y + 95, 1080, 520, id, 1750, 0)))
           return false
         return slamStamp(id)
+      } else if (normalized >= 10) {
+        setPen(0, 0, 0)
+        setActiveIntelScene(normalized)
+        if (!isReducedMotion() && playingRef.current) {
+          if (!(await tween(3600, () => {}, id))) return false
+        }
+        return id === runRef.current
       } else if (normalized === 8) {
         setPen(0, 0, 0)
         return foldPlane(id)
@@ -850,6 +868,7 @@ export default function TimesStage({
     const lastPos = totalScenes - 1
     sceneRef.current = lastPos
     setSceneIndex(lastPos)
+    setActiveIntelScene(null)
     setShowContact(true)
   }, [setPen, stopAutoPlay, totalScenes])
 
@@ -882,6 +901,7 @@ export default function TimesStage({
     runRef.current++
     planeAnimRef.current?.cancel()
     planeAnimRef.current = null
+    setActiveIntelScene(null)
     setShowContact(false)
     inkRef.current?.replaceChildren()
     playingRef.current = true
@@ -1230,6 +1250,15 @@ export default function TimesStage({
             </g>
           </g>
         </svg>
+
+        {activeIntelScene === 10 && (
+          <CareerXrayPage
+            entry={entry}
+            report={careerReport}
+            editionBadge={editionBadge}
+            usedFallback={usedFallback}
+          />
+        )}
 
         {showContact && (
           <div
