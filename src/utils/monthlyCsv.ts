@@ -16,19 +16,19 @@ const MONTH_NAMES = [
 const MONTH_SHORTS = MONTH_NAMES.map((m) => m.slice(0, 3))
 
 export const MONTHLY_CSV_TEMPLATE = [
-  'month,applications,interviews,offers,replies',
-  'January,12,0,0,2',
-  'February,15,1,0,3',
-  'March,9,0,0,1',
-  'April,14,1,0,2',
-  'May,17,1,0,3',
-  'June,20,2,0,4',
-  'July,18,1,0,3',
-  'August,22,2,0,5',
-  'September,26,3,0,6',
-  'October,31,5,1,8',
-  'November,17,2,0,4',
-  'December,13,1,0,2',
+  'month,applications,interviews',
+  'January,12,0',
+  'February,15,1',
+  'March,9,0',
+  'April,14,1',
+  'May,17,1',
+  'June,20,2',
+  'July,18,1',
+  'August,22,2',
+  'September,26,3',
+  'October,31,5',
+  'November,17,2',
+  'December,13,1',
 ].join('\n')
 
 export interface MonthlyCsvSuccess {
@@ -97,15 +97,21 @@ function parseWholeNumber(
 ): { value: number | null; error?: string } {
   const trimmed = raw.trim()
   if (!trimmed) {
-    if (required) return { value: null, error: 'is required' }
+    if (required) return { value: null, error: 'is required (missing value)' }
     return { value: null }
+  }
+  if (/^-/.test(trimmed)) {
+    return { value: null, error: `"${trimmed}" cannot be negative` }
+  }
+  if (/^\d+\.\d+$/.test(trimmed)) {
+    return { value: null, error: `"${trimmed}" must be a whole number (no decimals)` }
   }
   if (!/^\d+$/.test(trimmed)) {
     return { value: null, error: `"${trimmed}" must be a non-negative whole number` }
   }
   const n = Number(trimmed)
   if (!Number.isSafeInteger(n) || n < 0 || n > 100000) {
-    return { value: null, error: `"${trimmed}" must be between 0 and 100,000` }
+    return { value: null, error: `"${trimmed}" exceeds maximum of 100,000` }
   }
   return { value: n }
 }

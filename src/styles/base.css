@@ -7843,3 +7843,61 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==========================================================================
+   Step 3: Required asterisks, confirmation checkboxes & monthly sync prompt
+   ========================================================================== */
+
+.letter-req-star {
+  color: #151515;
+  font-weight: 700;
+  margin-left: 1px;
+}
+
+.letter-confirm-box {
+  margin: 0.9rem 0;
+  border: 1px solid #151515;
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.letter-confirm-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #151515;
+  cursor: pointer;
+}
+
+.letter-confirm-label input {
+  margin-top: 0.2rem;
+  width: 18px;
+  height: 18px;
+  accent-color: #151515;
+  flex-shrink: 0;
+}
+
+.monthly-sync-warning {
+  margin: 0.6rem 0;
+  border: 1px solid #151515;
+  padding: 0.65rem 0.8rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: #151515;
+}
+
+.monthly-sync-warning p {
+  margin: 0 0 0.5rem;
+}
+
+.monthly-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

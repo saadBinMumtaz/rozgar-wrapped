@@ -83,8 +83,14 @@ function parseRequiredCount(
       error: `Enter your ${label.toLowerCase()} count (0 or more).`,
     }
   }
+  if (!/^\d+$/.test(trimmed)) {
+    return {
+      value: null,
+      error: `${label} must be a non-negative whole number (no decimals or signs).`,
+    }
+  }
   const num = Number(trimmed)
-  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
+  if (!Number.isSafeInteger(num) || num < 0) {
     return {
       value: null,
       error: `${label} must be a whole number of 0 or more.`,
@@ -149,6 +155,13 @@ export default function CreateForm({
   const [photoBusy, setPhotoBusy] = useState(false)
   const [csvErrors, setCsvErrors] = useState<string[]>([])
   const [csvStatus, setCsvStatus] = useState<string | null>(null)
+  const [monthlySyncPrompt, setMonthlySyncPrompt] = useState<{
+    apps: number
+    ints: number
+    offers: number | null
+  } | null>(null)
+  const [confirmUnusualCounts, setConfirmUnusualCounts] = useState(false)
+  const [confirmSameMonth, setConfirmSameMonth] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -244,31 +257,65 @@ export default function CreateForm({
     }
   }
 
+  const applyMonthlyTotals = (
+    appsSum: number,
+    intsSum: number,
+    offersSum: number | null,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      applications: String(appsSum),
+      interviews: String(intsSum),
+      offers: offersSum !== null ? String(offersSum) : prev.offers,
+    }))
+    setErrors((prev) => ({
+      ...prev,
+      applications: undefined,
+      interviews: undefined,
+      offers: offersSum !== null ? undefined : prev.offers,
+    }))
+    setMonthlySyncPrompt(null)
+  }
+
+  const reconcileMonthlySums = (
+    rows: Array<[string, string]>,
+    offersSum: number | null = null,
+  ) => {
+    const anyEntered = rows.some(
+      (r) => r[0].trim() !== '' || r[1].trim() !== '',
+    )
+    if (!anyEntered) {
+      setMonthlySyncPrompt(null)
+      return
+    }
+    const sumCol = (c: 0 | 1) =>
+      rows.reduce((acc, r) => {
+        if (!/^\d+$/.test(r[c].trim())) return acc
+        const n = Number(r[c].trim())
+        return acc + (Number.isSafeInteger(n) ? Math.min(100000, n) : 0)
+      }, 0)
+    const appsSum = sumCol(0)
+    const intsSum = sumCol(1)
+    const hasExistingTotals =
+      form.applications.trim() !== '' || form.interviews.trim() !== ''
+    const matchesExisting =
+      Number(form.applications.trim()) === appsSum &&
+      Number(form.interviews.trim()) === intsSum
+
+    if (!hasExistingTotals || matchesExisting) {
+      applyMonthlyTotals(appsSum, intsSum, offersSum)
+    } else {
+      // Warn before overwriting user-typed totals
+      setMonthlySyncPrompt({ apps: appsSum, ints: intsSum, offers: offersSum })
+    }
+  }
+
   const updateMonthly = (month: number, col: 0 | 1, value: string) => {
     setMonthlyRows((prev) => {
       const next = prev.map((row, n) =>
         n === month ? (col === 0 ? [value, row[1]] : [row[0], value]) : row,
       ) as Array<[string, string]>
-      const anyEntered = next.some(
-        (r) => r[0].trim() !== '' || r[1].trim() !== '',
-      )
-      if (anyEntered) {
-        const sumCol = (c: 0 | 1) =>
-          next.reduce((acc, r) => {
-            const n = Math.trunc(Number(r[c]))
-            return acc + (Number.isFinite(n) && n > 0 ? Math.min(100000, n) : 0)
-          }, 0)
-        setForm((f) => ({
-          ...f,
-          applications: String(sumCol(0)),
-          interviews: String(sumCol(1)),
-        }))
-        setErrors((errPrev) => ({
-          ...errPrev,
-          applications: undefined,
-          interviews: undefined,
-        }))
-      }
+      reconcileMonthlySums(next)
       return next
     })
   }
@@ -299,21 +346,9 @@ export default function CreateForm({
         return
       }
       setMonthlyRows(parsed.rows)
-      setForm((prev) => ({
-        ...prev,
-        applications: String(parsed.totalApplications),
-        interviews: String(parsed.totalInterviews),
-        offers:
-          parsed.totalOffers !== null ? String(parsed.totalOffers) : prev.offers,
-      }))
-      setErrors((prev) => ({
-        ...prev,
-        applications: undefined,
-        interviews: undefined,
-        offers: parsed.totalOffers !== null ? undefined : prev.offers,
-      }))
+      reconcileMonthlySums(parsed.rows, parsed.totalOffers)
       setCsvStatus(
-        `Loaded ${parsed.rowsLoaded} ${pluralLabel(parsed.rowsLoaded, 'month', 'months')} from ${file.name}. Totals updated — you can still edit any row below.`,
+        `Loaded ${parsed.rowsLoaded} ${pluralLabel(parsed.rowsLoaded, 'month', 'months')} from ${file.name}. You can still edit any row below.`,
       )
     } catch {
       setCsvErrors(['Could not read that CSV file. Please try again.'])
@@ -381,6 +416,41 @@ export default function CreateForm({
     const offs = parseRequiredCount(form.offers, 'Offers')
     if (offs.error) nextErrors.offers = offs.error
 
+    // Validate monthly table cells strictly (non-negative whole numbers <= 100,000)
+    for (let m = 0; m < monthlyRows.length; m++) {
+      for (const [colIdx, colName] of [
+        [0, 'applications'],
+        [1, 'interviews'],
+      ] as const) {
+        const rawCell = monthlyRows[m][colIdx].trim()
+        if (rawCell === '') continue
+        if (!/^\d+$/.test(rawCell) || Number(rawCell) > 100000) {
+          nextErrors.applications = `${MONTHS[m]} ${colName} must be a whole number between 0 and 100,000.`
+          break
+        }
+      }
+      if (nextErrors.applications) break
+    }
+
+    const appsVal = apps.value ?? 0
+    const intsVal = ints.value ?? 0
+    const rejsVal = rejs.value ?? 0
+    const offsVal = offs.value ?? 0
+    const unusualCounts =
+      intsVal > appsVal || offsVal > appsVal || rejsVal > appsVal
+    const sameMonth =
+      Boolean(form.hardestMonth) &&
+      Boolean(form.peakMonth) &&
+      form.hardestMonth === form.peakMonth
+
+    if (unusualCounts && !confirmUnusualCounts) {
+      nextErrors.interviews =
+        'Interviews, rejections, or offers exceed applications. Fix the figures or tick the confirmation box below.'
+    }
+    if (sameMonth && !confirmSameMonth) {
+      nextErrors.offers = `Hardest month and best month are both ${form.hardestMonth}. Choose different months or tick the confirmation box below.`
+    }
+
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       window.requestAnimationFrame(() => {
@@ -429,9 +499,21 @@ export default function CreateForm({
   const roleArticle = indefiniteArticle(trimmedRole)
   const dreamArticle = indefiniteArticle(trimmedDream)
   const proofSkill = form.topSkill.trim() || 'steady persistence'
-  const proofWantedLine = trimmedDream
-    ? `Wanted: a chance as ${dreamArticle} ${trimmedDream}. Brings ${proofSkill}. Still knocking.`
-    : `Wanted: a chance in the next role. Brings ${proofSkill}. Still knocking.`
+  const proofWantedLine =
+    proofOffers > 0
+      ? `Landed ${proofOffers} ${pluralLabel(proofOffers, 'offer', 'offers')}${
+          trimmedDream ? ` toward ${dreamArticle} ${trimmedDream} role` : ''
+        }. Brings ${proofSkill}.`
+      : trimmedDream
+        ? `Wanted: a chance as ${dreamArticle} ${trimmedDream}. Brings ${proofSkill}. Still knocking.`
+        : `Wanted: a chance in the next role. Brings ${proofSkill}. Still knocking.`
+
+  const hasUnusualCounts =
+    proofInts > proofApps || proofOffers > proofApps || proofRejs > proofApps
+  const hasSameMonth =
+    Boolean(form.hardestMonth) &&
+    Boolean(form.peakMonth) &&
+    form.hardestMonth === form.peakMonth
 
   const errorList = Object.values(errors).filter(Boolean)
 
@@ -497,7 +579,7 @@ export default function CreateForm({
                 name="displayName"
                 type="text"
                 className="letter-blank letter-blank-md"
-                placeholder="your name*"
+                placeholder="your name"
                 aria-label="Your name (required)"
                 maxLength={60}
                 value={form.displayName}
@@ -505,6 +587,7 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.displayName)}
                 disabled={isGenerating}
               />
+              <span className="letter-req-star" aria-hidden="true">*</span>
               {'. '}I am {roleArticle}{' '}
               <input
                 id="role"
@@ -545,13 +628,14 @@ export default function CreateForm({
                 max={100000}
                 step={1}
                 className="letter-blank letter-blank-num"
-                placeholder="0*"
+                placeholder="0"
                 aria-label="Applications sent (required)"
                 value={form.applications}
                 onChange={(e) => updateField('applications', e.target.value)}
                 aria-invalid={Boolean(errors.applications)}
                 disabled={isGenerating}
-              />{' '}
+              />
+              <span className="letter-req-star" aria-hidden="true">*</span>{' '}
               {pluralLabel(proofApps, 'application', 'applications')}. They
               brought{' '}
               <input
@@ -563,13 +647,14 @@ export default function CreateForm({
                 max={100000}
                 step={1}
                 className="letter-blank letter-blank-num"
-                placeholder="0*"
+                placeholder="0"
                 aria-label="Interviews (required)"
                 value={form.interviews}
                 onChange={(e) => updateField('interviews', e.target.value)}
                 aria-invalid={Boolean(errors.interviews)}
                 disabled={isGenerating}
-              />{' '}
+              />
+              <span className="letter-req-star" aria-hidden="true">*</span>{' '}
               {pluralLabel(proofInts, 'interview', 'interviews')},{' '}
               <input
                 id="rejections"
@@ -580,13 +665,14 @@ export default function CreateForm({
                 max={100000}
                 step={1}
                 className="letter-blank letter-blank-num"
-                placeholder="0*"
+                placeholder="0"
                 aria-label="Rejections (required)"
                 value={form.rejections}
                 onChange={(e) => updateField('rejections', e.target.value)}
                 aria-invalid={Boolean(errors.rejections)}
                 disabled={isGenerating}
-              />{' '}
+              />
+              <span className="letter-req-star" aria-hidden="true">*</span>{' '}
               {pluralLabel(proofRejs, 'rejection', 'rejections')} and{' '}
               <input
                 id="offers"
@@ -597,13 +683,14 @@ export default function CreateForm({
                 max={100000}
                 step={1}
                 className="letter-blank letter-blank-num"
-                placeholder="0*"
+                placeholder="0"
                 aria-label="Offers (required)"
                 value={form.offers}
                 onChange={(e) => updateField('offers', e.target.value)}
                 aria-invalid={Boolean(errors.offers)}
                 disabled={isGenerating}
-              />{' '}
+              />
+              <span className="letter-req-star" aria-hidden="true">*</span>{' '}
               {pluralLabel(proofOffers, 'offer', 'offers')}.
             </p>
 
@@ -783,10 +870,49 @@ export default function CreateForm({
                 </div>
 
                 <p className="monthly-csv-help">
-                  Columns: <code>month, applications, interviews</code> (
+                  Header: <code>month,applications,interviews</code> (
                   <code>offers</code>, <code>replies</code> optional). Example:{' '}
-                  <code>October,31,5,1,8</code>
+                  <code>October,31,5</code>. Rules: max 12 rows, no duplicate
+                  months, whole numbers 0–100,000.
                 </p>
+
+                {monthlySyncPrompt && (
+                  <div className="monthly-sync-warning" role="status">
+                    <p>
+                      Monthly rows total{' '}
+                      <strong>
+                        {monthlySyncPrompt.apps.toLocaleString()} applications
+                      </strong>{' '}
+                      and{' '}
+                      <strong>
+                        {monthlySyncPrompt.ints.toLocaleString()} interviews
+                      </strong>
+                      , which differs from your typed totals above.
+                    </p>
+                    <div className="monthly-sync-actions">
+                      <button
+                        type="button"
+                        className="times-sheet-btn times-sheet-btn-compact"
+                        onClick={() =>
+                          applyMonthlyTotals(
+                            monthlySyncPrompt.apps,
+                            monthlySyncPrompt.ints,
+                            monthlySyncPrompt.offers,
+                          )
+                        }
+                      >
+                        Update totals to match monthly sum
+                      </button>
+                      <button
+                        type="button"
+                        className="times-sheet-btn times-sheet-btn-compact"
+                        onClick={() => setMonthlySyncPrompt(null)}
+                      >
+                        Keep my typed totals
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {csvStatus && (
                   <p className="monthly-csv-status" role="status">
@@ -896,6 +1022,41 @@ export default function CreateForm({
                 )}
               </div>
             </div>
+
+            {(hasUnusualCounts || hasSameMonth) && (
+              <div className="letter-confirm-box" role="region" aria-label="Confirm unusual figures">
+                {hasUnusualCounts && (
+                  <label className="letter-confirm-label">
+                    <input
+                      type="checkbox"
+                      checked={confirmUnusualCounts}
+                      onChange={(e) =>
+                        setConfirmUnusualCounts(e.target.checked)
+                      }
+                      disabled={isGenerating}
+                    />
+                    <span>
+                      Interviews, rejections, or offers exceed applications —
+                      confirm these figures are intentional.
+                    </span>
+                  </label>
+                )}
+                {hasSameMonth && (
+                  <label className="letter-confirm-label">
+                    <input
+                      type="checkbox"
+                      checked={confirmSameMonth}
+                      onChange={(e) => setConfirmSameMonth(e.target.checked)}
+                      disabled={isGenerating}
+                    />
+                    <span>
+                      Hardest month and best month are both {form.hardestMonth}{' '}
+                      — confirm this is intentional.
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
 
             {errorList.length > 0 && (
               <div

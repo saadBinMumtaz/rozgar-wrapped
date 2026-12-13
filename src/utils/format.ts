@@ -6,9 +6,9 @@ export function pluralLabel(
   return count === 1 ? singular : (plural ?? `${singular}S`)
 }
 
-const AN_ACRONYMS = /^(ai|ml|nlp|sre|seo|hr|it|ios|mba|rpa|erp|llm)\b/i
-const A_EXCEPTIONS = /^(uni|use|user|uk|eu|one|once|ui|ux)\b/i
-const AN_SILENT_H = /^(hour|honest|honor|honour|heir)\b/i
+const AN_ACRONYMS = /^(ai|ml|nlp|sre|seo|hr|it|ios|mba|rpa|erp|llm|sql|html|xml|sdk|api)\b/i
+const A_EXCEPTIONS = /^(uni|use|user|uk|eu|euro|one|once|ui|ux|ubiquit|util|utop)/i
+const AN_SILENT_H = /^(hour|hourly|honest|honor|honour|heir|herb)/i
 
 /** Returns "an" or "a" matching the spoken sound of the following word. */
 export function indefiniteArticle(phrase: string): 'a' | 'an' {
