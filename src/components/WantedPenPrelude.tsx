@@ -62,11 +62,11 @@ export default function WantedPenPrelude({ onDone }: WantedPenPreludeProps) {
       penShade.setAttribute('opacity', String(Math.max(0.06, 0.24 - lift / 220)))
     }
 
-    // Timeline (ms): line 0 [100..820], line 1 [920..1680], line 2 [1780..2260], lift [2260..2480], stamp [2540], finish [3050]
+    // Comfortable reading timeline (~4.75s total); click anywhere or Skip writing exits immediately
     const windows = [
-      { start: 100, dur: 720 },
-      { start: 920, dur: 760 },
-      { start: 1780, dur: 480 },
+      { start: 140, dur: 940 },
+      { start: 1200, dur: 1020 },
+      { start: 2340, dur: 680 },
     ]
     const t0 = performance.now()
 
@@ -123,13 +123,13 @@ export default function WantedPenPrelude({ onDone }: WantedPenPreludeProps) {
 
       pen.setAttribute('opacity', '0')
 
-      if (!stampPlayed && elapsed >= 2520) {
+      if (!stampPlayed && elapsed >= 3340) {
         stampPlayed = true
         setStampLanded(true)
         playStampThud()
         doneTimer = window.setTimeout(() => {
           if (!cancelled) onDoneRef.current()
-        }, 560)
+        }, 1400)
         return
       }
 
@@ -148,7 +148,9 @@ export default function WantedPenPrelude({ onDone }: WantedPenPreludeProps) {
     <div
       className="wanted-prelude-wrap"
       role="region"
-      aria-label="Writing your classified ad"
+      aria-label="Writing your classified ad — click anywhere to skip"
+      onClick={onDone}
+      style={{ cursor: 'pointer' }}
     >
       <div className="wanted-prelude-box">
         <div className="wanted-prelude-kicker">

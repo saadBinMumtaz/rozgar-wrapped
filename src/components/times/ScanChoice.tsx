@@ -57,10 +57,14 @@ export default function ScanChoice({
   const [isDownloading, setIsDownloading] = useState(false)
 
   const name = entry.display_name.trim() || 'Correspondent'
-  const scanUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/w/${slug}?scan=1`
-      : `/w/${slug}?scan=1`
+  const isLocalDev =
+    typeof window !== 'undefined' &&
+    /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(window.location.hostname)
+  const canonicalOrigin =
+    typeof window !== 'undefined' && !isLocalDev
+      ? window.location.origin
+      : 'https://rozgar-wrapped.netlify.app'
+  const scanUrl = `${canonicalOrigin}/w/${slug}?scan=1`
 
   const handleDownload = async () => {
     unlockAudio()
