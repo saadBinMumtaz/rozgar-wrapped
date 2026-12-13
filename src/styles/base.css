@@ -8224,3 +8224,18 @@ body {
 .door-intro-ctl {
   bottom: max(1.5vh, env(safe-area-inset-bottom, 12px));
 }
+
+/* Balanced 2-column broadsheet when no real archive editions exist yet */
+.broadsheet-columns-two {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+}
+
+.broadsheet-columns-two .broadsheet-col-centre {
+  padding-right: 0;
+}
+
+@media (max-width: 900px) {
+  .broadsheet-columns-two {
+    grid-template-columns: 1fr;
+  }
+}

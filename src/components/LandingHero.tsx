@@ -58,10 +58,7 @@ const UNDERLINE_D =
 
 export default function LandingHero({
   stats,
-  statsStatus = 'ready',
   gallery,
-  galleryStatus = 'ready',
-  onRetryArchive,
   muted,
   onToggleMute,
   onStartCreate,
@@ -305,6 +302,7 @@ export default function LandingHero({
       ? stats.totalApplications
       : 0
   const hasLiveFigures = editionsPrinted > 0 || totalAppsCounted > 0
+  const hasRealArchive = hasLiveFigures || gallery.length > 0
 
   return (
     <div className="broadsheet-stage">
@@ -361,8 +359,12 @@ export default function LandingHero({
           </div>
         </header>
 
-        {/* Three-column broadsheet body */}
-        <div className="broadsheet-columns">
+        {/* Broadsheet body: 3 columns when real archive exists, 2 balanced columns otherwise */}
+        <div
+          className={`broadsheet-columns ${
+            hasRealArchive ? '' : 'broadsheet-columns-two'
+          }`}
+        >
           <section
             id="how-printed"
             ref={leftColRef}
@@ -543,169 +545,96 @@ export default function LandingHero({
             </div>
           </section>
 
-          <aside
-            id="archive-ledger"
-            ref={rightColRef}
-            className={`broadsheet-col broadsheet-col-right broadsheet-reveal ${rightIn ? 'broadsheet-reveal-in' : ''}`}
-            aria-label="Archive ledger and recent editions"
-          >
-            {statsStatus === 'loading' || galleryStatus === 'loading' ? (
-              <div className="broadsheet-weather-box" aria-live="polite">
-                <h2 className="broadsheet-col-head">Archive ledger</h2>
-                <p className="broadsheet-status">
-                  Fetching the archive ledger.
-                </p>
-              </div>
-            ) : (statsStatus === 'error' || galleryStatus === 'error') &&
-              !hasLiveFigures &&
-              gallery.length === 0 ? (
-              <div className="broadsheet-weather-box" aria-live="polite">
-                <h2 className="broadsheet-col-head">Archive ledger</h2>
-                <p className="broadsheet-status">
-                  Archive ledger could not be reached.
-                </p>
-                {onRetryArchive && (
-                  <button
-                    type="button"
-                    className="broadsheet-retry-btn"
-                    onClick={() => {
-                      unlockAudio()
-                      playButtonClick()
-                      onRetryArchive()
-                    }}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            ) : !hasLiveFigures && gallery.length === 0 ? (
-              <p className="broadsheet-status broadsheet-archive-empty-line" aria-live="polite">
-                Archive: no editions filed yet.
-              </p>
-            ) : (
-              <>
-                {hasLiveFigures && (
-                  <div className="broadsheet-weather-box" aria-live="polite">
-                    <h2 className="broadsheet-col-head">Archive ledger</h2>
-                    <div className="broadsheet-figures">
-                      {editionsPrinted > 0 && (
-                        <div className="broadsheet-figure">
-                          <span className="broadsheet-figure-num">
-                            {editionsPrinted.toLocaleString()}
-                          </span>
-                          <span className="broadsheet-figure-label">
-                            {pluralLabel(
-                              editionsPrinted,
-                              'edition printed',
-                              'editions printed',
-                            )}
-                          </span>
-                        </div>
-                      )}
-                      {totalAppsCounted > 0 && (
-                        <div className="broadsheet-figure">
-                          <span className="broadsheet-figure-num">
-                            {totalAppsCounted.toLocaleString()}
-                          </span>
-                          <span className="broadsheet-figure-label">
-                            {pluralLabel(
-                              totalAppsCounted,
-                              'application counted',
-                              'applications counted',
-                            )}
-                          </span>
-                        </div>
-                      )}
-                    </div>
+          {hasRealArchive && (
+            <aside
+              id="archive-ledger"
+              ref={rightColRef}
+              className={`broadsheet-col broadsheet-col-right broadsheet-reveal ${rightIn ? 'broadsheet-reveal-in' : ''}`}
+              aria-label="Archive ledger and recent editions"
+            >
+              {hasLiveFigures && (
+                <div className="broadsheet-weather-box" aria-live="polite">
+                  <h2 className="broadsheet-col-head">Archive ledger</h2>
+                  <div className="broadsheet-figures">
+                    {editionsPrinted > 0 && (
+                      <div className="broadsheet-figure">
+                        <span className="broadsheet-figure-num">
+                          {editionsPrinted.toLocaleString()}
+                        </span>
+                        <span className="broadsheet-figure-label">
+                          {pluralLabel(
+                            editionsPrinted,
+                            'edition printed',
+                            'editions printed',
+                          )}
+                        </span>
+                      </div>
+                    )}
+                    {totalAppsCounted > 0 && (
+                      <div className="broadsheet-figure">
+                        <span className="broadsheet-figure-num">
+                          {totalAppsCounted.toLocaleString()}
+                        </span>
+                        <span className="broadsheet-figure-label">
+                          {pluralLabel(
+                            totalAppsCounted,
+                            'application counted',
+                            'applications counted',
+                          )}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
+              )}
 
-                {gallery.length > 0 && (
-                  <div className="broadsheet-classifieds" aria-live="polite">
-                    <h2 className="broadsheet-col-head">Recent editions</h2>
-                    <ul className="broadsheet-classified-list">
-                      {gallery.slice(0, 6).map((item) => (
-                        <li
-                          key={item.slug}
-                          className="broadsheet-classified-item"
+              {gallery.length > 0 && (
+                <div className="broadsheet-classifieds" aria-live="polite">
+                  <h2 className="broadsheet-col-head">Recent editions</h2>
+                  <ul className="broadsheet-classified-list">
+                    {gallery.slice(0, 6).map((item) => (
+                      <li
+                        key={item.slug}
+                        className="broadsheet-classified-item"
+                      >
+                        <a
+                          href={`/w/${item.slug}`}
+                          className="broadsheet-classified-link"
+                          onClick={(event) => {
+                            event.preventDefault()
+                            onOpenWrapped(item.slug)
+                          }}
                         >
-                          <a
-                            href={`/w/${item.slug}`}
-                            className="broadsheet-classified-link"
-                            onClick={(event) => {
-                              event.preventDefault()
-                              onOpenWrapped(item.slug)
-                            }}
-                          >
-                            <span className="broadsheet-classified-head">
-                              {getFirstName(item.display_name)}
-                              {item.role ? `, ${item.role}` : ''}
-                            </span>
-                            <span className="broadsheet-classified-persona">
-                              {item.persona}
-                            </span>
-                            <span className="broadsheet-classified-figures">
-                              {item.applications.toLocaleString()}{' '}
-                              {pluralLabel(
-                                item.applications,
-                                'application',
-                                'applications',
-                              )}{' '}
-                              &middot; {item.interviews.toLocaleString()}{' '}
-                              {pluralLabel(
-                                item.interviews,
-                                'interview',
-                                'interviews',
-                              )}{' '}
-                              &mdash; Read edition
-                            </span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </>
-            )}
-
-            <nav className="broadsheet-index-box" aria-label="Inside this issue">
-              <h2 className="broadsheet-col-head">Index</h2>
-              <ul className="broadsheet-index-list">
-                <li>
-                  <button
-                    type="button"
-                    className="broadsheet-index-link"
-                    onClick={onOpenSample}
-                  >
-                    <span>Sample edition</span>
-                    <span className="broadsheet-index-page">p. 2</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    className="broadsheet-index-link"
-                    onClick={onStartCreate}
-                  >
-                    <span>Print yours</span>
-                    <span className="broadsheet-index-page">p. 3</span>
-                  </button>
-                </li>
-                <li>
-                  <a href="#how-printed" className="broadsheet-index-link">
-                    <span>How printed</span>
-                    <span className="broadsheet-index-page">p. 1</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="#archive-ledger" className="broadsheet-index-link">
-                    <span>Archive</span>
-                    <span className="broadsheet-index-page">p. 1</span>
-                  </a>
-                </li>
-              </ul>
-            </nav>
-          </aside>
+                          <span className="broadsheet-classified-head">
+                            {getFirstName(item.display_name)}
+                            {item.role ? `, ${item.role}` : ''}
+                          </span>
+                          <span className="broadsheet-classified-persona">
+                            {item.persona}
+                          </span>
+                          <span className="broadsheet-classified-figures">
+                            {item.applications.toLocaleString()}{' '}
+                            {pluralLabel(
+                              item.applications,
+                              'application',
+                              'applications',
+                            )}{' '}
+                            &middot; {item.interviews.toLocaleString()}{' '}
+                            {pluralLabel(
+                              item.interviews,
+                              'interview',
+                              'interviews',
+                            )}{' '}
+                            &mdash; Read edition
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </aside>
+          )}
         </div>
 
         <footer className="broadsheet-folio">
