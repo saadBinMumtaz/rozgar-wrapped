@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
 import {
   playButtonClick,
-  playOpeningSequence,
-  playPaperFoldRustle,
   startPressAmbience,
   stopPressAmbience,
   unlockAudio,
 } from '../utils/sound'
+
+const DoorIntro = lazy(() => import('./DoorIntro'))
 
 const TALLY_STORAGE_KEY = 'rozgar_times_daily_tally'
 const TALLY_CAP = 99
@@ -75,96 +75,41 @@ export default function LandingHero({
   const penShadeRef = useRef<SVGPathElement | null>(null)
   const leftColRef = useRef<HTMLElement | null>(null)
   const rightColRef = useRef<HTMLElement | null>(null)
-  const audioTimersRef = useRef<number[]>([])
 
   const [tally, setTally] = useState<number>(() => readStoredTally())
-  const [paperState, setPaperState] = useState<
-    'folded' | 'unfolding' | 'settled'
-  >(() => (readHasOpenedBefore() ? 'settled' : 'folded'))
+  const [showIntro, setShowIntro] = useState<boolean>(
+    () => !readHasOpenedBefore(),
+  )
   const [underlineRun, setUnderlineRun] = useState<number>(() =>
     readHasOpenedBefore() ? 1 : 0,
   )
-  const [leftIn, setLeftIn] = useState(() => readHasOpenedBefore())
-  const [rightIn, setRightIn] = useState(() => readHasOpenedBefore())
+  const [leftIn, setLeftIn] = useState<boolean>(() => readHasOpenedBefore())
+  const [rightIn, setRightIn] = useState<boolean>(() => readHasOpenedBefore())
 
-  const clearAudioTimers = useCallback(() => {
-    for (const id of audioTimersRef.current) {
-      window.clearTimeout(id)
-    }
-    audioTimersRef.current = []
-  }, [])
-
-  const handleOpenPaper = useCallback(() => {
-    if (paperState !== 'folded') return
-    window.scrollTo({ top: 0, behavior: 'auto' })
+  const handleIntroComplete = useCallback(() => {
     try {
       window.localStorage.setItem(OPENED_STORAGE_KEY, '1')
     } catch {
       // ignore storage errors
     }
-
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    clearAudioTimers()
-    // Create & await AudioContext.resume() inside click gesture, scheduling future-timed foley + music
-    void playOpeningSequence(!reduced)
-
-    if (reduced) {
-      setPaperState('settled')
-      setLeftIn(true)
-      setRightIn(true)
-      setUnderlineRun((n) => n + 1)
-      return
-    }
-
-    setPaperState('unfolding')
-
-    audioTimersRef.current.push(
-      window.setTimeout(() => {
-        setLeftIn(true)
-        setRightIn(true)
-      }, 960),
-      window.setTimeout(() => {
-        setUnderlineRun((n) => n + 1)
-      }, 1160),
-      window.setTimeout(() => {
-        setPaperState('settled')
-        window.scrollTo({ top: 0, behavior: 'auto' })
-      }, 2050),
-    )
-  }, [clearAudioTimers, paperState])
+    setShowIntro(false)
+    setLeftIn(true)
+    setRightIn(true)
+    setUnderlineRun((n) => n + 1)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [])
 
   const handleRefold = useCallback(() => {
-    unlockAudio()
-    playPaperFoldRustle()
-    clearAudioTimers()
     stopPressAmbience()
-    setPaperState('folded')
+    setShowIntro(true)
     setLeftIn(false)
     setRightIn(false)
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [clearAudioTimers])
+  }, [])
 
-  // Keyboard open (Enter / Space) while paper is folded
+  // Start gentle front-page music loop after user interaction when settled
   useEffect(() => {
-    if (paperState !== 'folded') return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        const tag = (event.target as HTMLElement | null)?.tagName
-        if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT') return
-        event.preventDefault()
-        handleOpenPaper()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [handleOpenPaper, paperState])
-
-  // Returning visitors: start ambience only after first user interaction
-  useEffect(() => {
-    if (paperState !== 'settled') return
+    if (showIntro) return
     const onFirstInteract = () => {
       unlockAudio()
       startPressAmbience()
@@ -177,19 +122,17 @@ export default function LandingHero({
       window.removeEventListener('pointerdown', onFirstInteract)
       window.removeEventListener('keydown', onFirstInteract)
     }
-  }, [paperState])
+  }, [showIntro])
 
-  // Cleanup audio on unmount
   useEffect(() => {
     return () => {
-      clearAudioTimers()
       stopPressAmbience()
     }
-  }, [clearAudioTimers])
+  }, [])
 
-  // Gentle scroll-in rise + fade for returning settled visitors
+  // Gentle scroll-in rise + fade for side columns when settled
   useEffect(() => {
-    if (paperState !== 'settled') return
+    if (showIntro) return
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -212,7 +155,7 @@ export default function LandingHero({
     if (leftColRef.current) observer.observe(leftColRef.current)
     if (rightColRef.current) observer.observe(rightColRef.current)
     return () => observer.disconnect()
-  }, [paperState])
+  }, [showIntro])
 
   const handleMarkLedger = () => {
     unlockAudio()
@@ -244,9 +187,9 @@ export default function LandingHero({
     })
   }
 
-  // Single fountain-pen underline moment
+  // Single fountain-pen underline moment on front page headline
   useEffect(() => {
-    if (underlineRun === 0) return
+    if (showIntro || underlineRun === 0) return
     const path = strokeRef.current
     const pen = penRef.current
     const penBody = penBodyRef.current
@@ -288,9 +231,9 @@ export default function LandingHero({
 
     const startPt = path.getPointAtLength(0)
     const endPt = path.getPointAtLength(len)
-    const startDelay = 40
-    const drawDur = 580
-    const liftDur = 200
+    const startDelay = 120
+    const drawDur = 640
+    const liftDur = 220
     const t0 = performance.now()
 
     const tick = (now: number) => {
@@ -336,7 +279,19 @@ export default function LandingHero({
       cancelled = true
       cancelAnimationFrame(rafId)
     }
-  }, [underlineRun])
+  }, [showIntro, underlineRun])
+
+  if (showIntro) {
+    return (
+      <Suspense fallback={<div className="door-intro-fallback" />}>
+        <DoorIntro
+          muted={muted}
+          onToggleMute={onToggleMute}
+          onComplete={handleIntroComplete}
+        />
+      </Suspense>
+    )
+  }
 
   const editionsPrinted = stats && stats.total > 0 ? stats.total : 0
   const totalAppsCounted =
@@ -347,113 +302,39 @@ export default function LandingHero({
       : 0
   const hasLiveFigures = editionsPrinted > 0 || totalAppsCounted > 0
 
-  const paperOverlays = (
-    <>
-      <svg className="broadsheet-grain-svg" aria-hidden="true">
-        <filter id="newsprint-grain-filter">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves="3"
-            stitchTiles="stitch"
-          />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#newsprint-grain-filter)" />
-      </svg>
-      <div className="broadsheet-showthrough" aria-hidden="true">
-        <span>SITUATIONS SOUGHT &middot; MARKET REPORT &middot; LAHORE 2026</span>
-        <span>CORRESPONDENCE FROM THE ARCHIVE &middot; EDITION LEDGER</span>
-      </div>
-      <div className="broadsheet-centre-crease" aria-hidden="true" />
-      <div className="broadsheet-corner-curl" aria-hidden="true" />
-    </>
-  )
-
-  if (paperState === 'folded') {
-    return (
-      <div className="broadsheet-stage broadsheet-stage-folded">
-        <div className="broadsheet-desk-light" aria-hidden="true" />
-        <div className="broadsheet-desk-dust" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <article
-          className="broadsheet-folded-paper broadsheet-paper-surface"
-          onClick={handleOpenPaper}
-          role="region"
-          aria-label="Folded edition of The Rozgar Times"
-        >
-          {paperOverlays}
-          <div className="broadsheet-ear-row">
-            <span className="broadsheet-press-stamp" aria-label="2026 Edition">
-              2026 EDITION
-            </span>
-            <button
-              type="button"
-              className="broadsheet-sound-notice broadsheet-sound-boxed"
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggleMute()
-              }}
-              aria-pressed={muted}
-              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-            >
-              {muted ? 'Sound: Off' : 'Sound: On'}
-            </button>
-          </div>
-          <div className="broadsheet-title">The Rozgar Times</div>
-          <div className="broadsheet-dateline">
-            <span>Lahore, December 2026</span>
-            <span>VOL. I, NO. 2026</span>
-            <span>Price: Free</span>
-          </div>
-          <div className="broadsheet-folded-lead">
-            <h1 className="broadsheet-headline">
-              You looked for work all year. That is front-page&nbsp;news.
-            </h1>
-            <button
-              type="button"
-              className="broadsheet-notice-btn broadsheet-notice-btn-main broadsheet-open-btn"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleOpenPaper()
-              }}
-            >
-              Open the paper
-            </button>
-          </div>
-          <div className="broadsheet-fold-crease" aria-hidden="true" />
-        </article>
-      </div>
-    )
-  }
-
   return (
     <div className="broadsheet-stage">
       <div className="broadsheet-desk-light" aria-hidden="true" />
-      <article
-        className={`broadsheet-sheet broadsheet-paper-surface ${
-          paperState === 'unfolding' ? 'broadsheet-sheet-unfolding' : 'broadsheet-sheet-settled'
-        }`}
-      >
-        {paperOverlays}
-        {paperState === 'unfolding' && (
-          <div className="broadsheet-crease-sweep" aria-hidden="true" />
-        )}
+      <article className="broadsheet-sheet broadsheet-paper-surface broadsheet-sheet-settled">
+        <svg className="broadsheet-grain-svg" aria-hidden="true">
+          <filter id="newsprint-grain-filter">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.82"
+              numOctaves="3"
+              stitchTiles="stitch"
+            />
+            <feColorMatrix type="saturate" values="0" />
+          </filter>
+          <rect
+            width="100%"
+            height="100%"
+            filter="url(#newsprint-grain-filter)"
+          />
+        </svg>
+        <div className="broadsheet-showthrough" aria-hidden="true">
+          <span>
+            SITUATIONS SOUGHT &middot; MARKET REPORT &middot; LAHORE 2026
+          </span>
+          <span>CORRESPONDENCE FROM THE ARCHIVE &middot; EDITION LEDGER</span>
+        </div>
+        <div className="broadsheet-centre-crease" aria-hidden="true" />
+        <div className="broadsheet-corner-curl" aria-hidden="true" />
+
         {/* Masthead & dateline */}
         <header className="broadsheet-masthead">
           <div className="broadsheet-ear-row">
-            <span
-              className={`broadsheet-press-stamp ${
-                paperState === 'unfolding' ? 'broadsheet-press-stamp-land' : ''
-              }`}
-              aria-label="2026 Press Edition"
-            >
+            <span className="broadsheet-press-stamp" aria-label="2026 Edition">
               2026 EDITION
             </span>
             <button
@@ -476,9 +357,8 @@ export default function LandingHero({
           </div>
         </header>
 
-        {/* Three-column broadsheet body: Left rail, Centre lead (widest), Right rail */}
+        {/* Three-column broadsheet body */}
         <div className="broadsheet-columns">
-          {/* Left rail: How it is printed */}
           <section
             id="how-printed"
             ref={leftColRef}
@@ -497,7 +377,9 @@ export default function LandingHero({
               </li>
               <li>
                 <span className="broadsheet-step-num">3.</span>
-                <span>Your edition is filed in the archive, ready to share.</span>
+                <span>
+                  Your edition is filed in the archive, ready to share.
+                </span>
               </li>
             </ol>
 
@@ -531,7 +413,6 @@ export default function LandingHero({
             </div>
           </section>
 
-          {/* Centre column (widest): Kicker, Headline, Pen underline, Standfirst, Buttons */}
           <section
             className="broadsheet-col broadsheet-col-centre"
             aria-label="Front page lead"
@@ -578,13 +459,12 @@ export default function LandingHero({
                   strokeLinecap="round"
                 />
 
-                {/* Exact fountain pen geometry & shadow from edition stage */}
                 <g ref={penRef} opacity={0} style={{ pointerEvents: 'none' }}>
                   <path
                     ref={penShadeRef}
                     d="M0 0L90 -40L330 -170L345 -140L100 -15Z"
                     fill="#000"
-                    opacity={0.3}
+                    opacity={0.18}
                   />
                   <g ref={penBodyRef} transform="rotate(38)">
                     <path
@@ -659,7 +539,6 @@ export default function LandingHero({
             </div>
           </section>
 
-          {/* Right rail: Archive ledger weather box + Recent editions + Index */}
           <aside
             id="archive-ledger"
             ref={rightColRef}
@@ -788,7 +667,6 @@ export default function LandingHero({
               </>
             )}
 
-            {/* Structural newspaper furniture: Index box */}
             <nav className="broadsheet-index-box" aria-label="Inside this issue">
               <h2 className="broadsheet-col-head">Index</h2>
               <ul className="broadsheet-index-list">
@@ -829,7 +707,6 @@ export default function LandingHero({
           </aside>
         </div>
 
-        {/* Folio footer with quiet Refold notice */}
         <footer className="broadsheet-folio">
           <span>Page 1</span>
           <span>Printed with Netlify AI Gateway and Netlify Database</span>
