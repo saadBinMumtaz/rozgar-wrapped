@@ -790,7 +790,10 @@ export default function DoorIntro({
           className="door-intro-gate"
           onClick={handleGateClick}
         >
-          Tap to wait by the door
+          <span className="door-intro-gate-main">Tap to wait by the door</span>
+          <span className="door-intro-gate-sub">
+            Audio starts after your tap
+          </span>
         </button>
       )}
     </div>

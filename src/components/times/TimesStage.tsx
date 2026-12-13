@@ -763,8 +763,8 @@ export default function TimesStage({
 
       if (!isReducedMotion()) {
         if (!(await tween(350, () => {}, id))) return false
-        setPen(0, 0, 0)
       }
+      setPen(0, 0, 0)
       return id === runRef.current
     },
     [
