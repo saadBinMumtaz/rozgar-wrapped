@@ -523,6 +523,14 @@ export default function CreateForm({
         ? `Wanted: a chance as ${dreamArticle} ${trimmedDream}. Brings ${proofSkill}. Still knocking.`
         : `Wanted: a chance in the next role. Brings ${proofSkill}. Still knocking.`
 
+  const requiredFilled = [
+    form.displayName.trim().length > 0,
+    form.applications.trim().length > 0,
+    form.interviews.trim().length > 0,
+    form.rejections.trim().length > 0,
+    form.offers.trim().length > 0,
+  ].filter(Boolean).length
+
   const hasUnusualCounts =
     proofInts > proofApps || proofOffers > proofApps || proofRejs > proofApps
   const hasSameMonth =
@@ -588,6 +596,108 @@ export default function CreateForm({
         <div className="letter-two-col">
           {/* Left column: Letter to the Editor */}
           <form className="letter-form" onSubmit={handleSubmit} noValidate>
+            <div className="letter-progress-bar" aria-live="polite">
+              <span className="mono-label">
+                REQUIRED: {requiredFilled} / 5 FILLED
+              </span>
+              <span className="letter-progress-note">
+                {requiredFilled === 5
+                  ? 'Ready to send to press'
+                  : 'Name + 4 totals required · everything else optional'}
+              </span>
+            </div>
+
+            {/* Prominent Voice & CSV quick-fill bar */}
+            <div
+              className="letter-quickfill-bar"
+              aria-label="Speak or upload CSV"
+            >
+              <input
+                ref={csvInputRef}
+                id="monthlyCsv"
+                type="file"
+                accept=".csv,text/csv"
+                className="sr-only-file"
+                onChange={(e) => void handleCsvUpload(e)}
+                disabled={isGenerating}
+              />
+              <button
+                type="button"
+                className={`times-sheet-btn times-sheet-btn-compact ${
+                  isListening && language === 'en-US'
+                    ? 'times-sheet-btn-primary'
+                    : ''
+                }`}
+                onClick={() => handleVoiceButton('en-US')}
+                disabled={!isSupported || isGenerating}
+                aria-pressed={isListening && language === 'en-US'}
+              >
+                {isListening && language === 'en-US'
+                  ? `Stop (${formatElapsed(elapsedSec)})`
+                  : 'Speak in English'}
+              </button>
+              <button
+                type="button"
+                className={`times-sheet-btn times-sheet-btn-compact letter-urdu-btn ${
+                  isListening && language === 'ur-PK'
+                    ? 'times-sheet-btn-primary'
+                    : ''
+                }`}
+                onClick={() => handleVoiceButton('ur-PK')}
+                disabled={!isSupported || isGenerating}
+                aria-pressed={isListening && language === 'ur-PK'}
+                lang="ur"
+              >
+                {isListening && language === 'ur-PK'
+                  ? `Stop (${formatElapsed(elapsedSec)})`
+                  : 'اردو میں بولیں'}
+              </button>
+              <button
+                type="button"
+                className="times-sheet-btn times-sheet-btn-compact"
+                onClick={() => csvInputRef.current?.click()}
+                disabled={isGenerating}
+              >
+                Upload monthly CSV
+              </button>
+              <button
+                type="button"
+                className="times-sheet-btn times-sheet-btn-compact"
+                onClick={handleDownloadCsvTemplate}
+                disabled={isGenerating}
+              >
+                CSV template
+              </button>
+            </div>
+
+            {!isSupported && (
+              <p className="letter-voice-note" role="status">
+                Voice dictation is not supported in this browser. Type your
+                story below in English or Urdu.
+              </p>
+            )}
+
+            {isSupported && voiceError && (
+              <p className="letter-voice-note" role="status">
+                Microphone could not start ({voiceError}). Type your story below
+                instead.
+              </p>
+            )}
+
+            {csvErrors.length > 0 && (
+              <div className="monthly-csv-errors" role="alert">
+                {csvErrors.map((errMsg) => (
+                  <p key={errMsg}>{errMsg}</p>
+                ))}
+              </div>
+            )}
+
+            {csvStatus && (
+              <p className="monthly-csv-status" role="status">
+                {csvStatus}
+              </p>
+            )}
+
             <p className="letter-salutation">Dear Editor,</p>
 
             <p className="letter-para">
@@ -605,34 +715,7 @@ export default function CreateForm({
                 aria-invalid={Boolean(errors.displayName)}
                 disabled={isGenerating}
               />
-              <span className="letter-req-star" aria-hidden="true">*</span>
-              {'. '}I am {roleArticle}{' '}
-              <input
-                id="role"
-                name="role"
-                type="text"
-                className="letter-blank letter-blank-md"
-                placeholder="current role"
-                aria-label="Current role"
-                maxLength={80}
-                value={form.role}
-                onChange={(e) => updateField('role', e.target.value)}
-                disabled={isGenerating}
-              />{' '}
-              and I want to become {dreamArticle}{' '}
-              <input
-                id="dreamRole"
-                name="dreamRole"
-                type="text"
-                className="letter-blank letter-blank-md"
-                placeholder="dream role"
-                aria-label="Dream role"
-                maxLength={80}
-                value={form.dreamRole}
-                onChange={(e) => updateField('dreamRole', e.target.value)}
-                disabled={isGenerating}
-              />
-              .
+              <span className="letter-req-star" aria-hidden="true">*</span>.
             </p>
 
             <p className="letter-para">
@@ -712,119 +795,16 @@ export default function CreateForm({
               {pluralLabel(proofOffers, 'offer', 'offers')}.
             </p>
 
-            <p className="letter-para">
-              The hardest month was{' '}
-              <select
-                id="hardestMonth"
-                name="hardestMonth"
-                className="letter-blank letter-blank-select"
-                aria-label="Hardest month"
-                value={form.hardestMonth}
-                onChange={(e) => updateField('hardestMonth', e.target.value)}
-                disabled={isGenerating}
-              >
-                <option value="">choose</option>
-                {MONTHS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>{' '}
-              and the best was{' '}
-              <select
-                id="peakMonth"
-                name="peakMonth"
-                className="letter-blank letter-blank-select"
-                aria-label="Best month"
-                value={form.peakMonth}
-                onChange={(e) => updateField('peakMonth', e.target.value)}
-                disabled={isGenerating}
-              >
-                <option value="">choose</option>
-                {MONTHS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              . The skill I lean on is{' '}
-              <input
-                id="topSkill"
-                name="topSkill"
-                type="text"
-                className="letter-blank letter-blank-md"
-                placeholder="top skill"
-                aria-label="Top skill"
-                maxLength={80}
-                value={form.topSkill}
-                onChange={(e) => updateField('topSkill', e.target.value)}
-                disabled={isGenerating}
-              />
-              .
-            </p>
-
-            <p className="letter-required-note">
-              Blanks marked with * are required before going to press.
-            </p>
-
-            {/* Story on ruled lines + two voice buttons */}
+            {/* Story on ruled lines */}
             <div className="letter-story-block">
-              <div className="letter-voice-row">
-                <button
-                  type="button"
-                  className={`times-sheet-btn times-sheet-btn-compact ${
-                    isListening && language === 'en-US'
-                      ? 'times-sheet-btn-primary'
-                      : ''
-                  }`}
-                  onClick={() => handleVoiceButton('en-US')}
-                  disabled={!isSupported || isGenerating}
-                  aria-pressed={isListening && language === 'en-US'}
-                >
-                  {isListening && language === 'en-US'
-                    ? `Stop (${formatElapsed(elapsedSec)})`
-                    : 'Speak in English'}
-                </button>
-                <button
-                  type="button"
-                  className={`times-sheet-btn times-sheet-btn-compact letter-urdu-btn ${
-                    isListening && language === 'ur-PK'
-                      ? 'times-sheet-btn-primary'
-                      : ''
-                  }`}
-                  onClick={() => handleVoiceButton('ur-PK')}
-                  disabled={!isSupported || isGenerating}
-                  aria-pressed={isListening && language === 'ur-PK'}
-                  lang="ur"
-                >
-                  {isListening && language === 'ur-PK'
-                    ? `Stop (${formatElapsed(elapsedSec)})`
-                    : 'اردو میں بولیں'}
-                </button>
-              </div>
-
-              {!isSupported && (
-                <p className="letter-voice-note" role="status">
-                  Voice dictation is not supported in this browser. You can type
-                  your story below in English or Urdu.
-                </p>
-              )}
-
-              {isSupported && voiceError && (
-                <p className="letter-voice-note" role="status">
-                  Microphone could not start ({voiceError}). You can type your
-                  story below instead.
-                </p>
-              )}
-
               <textarea
                 id="storyText"
                 name="storyText"
                 dir="auto"
-                rows={4}
+                rows={3}
                 maxLength={2000}
                 className="letter-ruled-textarea"
-                placeholder="The rest of my story..."
+                placeholder="Speak above or write your story in English or Urdu (optional)..."
                 aria-label="The rest of your story"
                 value={form.storyText}
                 onChange={(e) => updateField('storyText', e.target.value)}
@@ -844,55 +824,101 @@ export default function CreateForm({
               </p>
             </div>
 
-            {/* Printed enclosures: Monthly numbers & Halftone photo */}
+            {/* Optional details folded cleanly */}
             <div className="letter-enclosures">
-              <h2 className="letter-enclosure-heading">
-                Enclosures (optional)
-              </h2>
+              <details className="monthly-details">
+                <summary className="monthly-summary mono-label">
+                  OPTIONAL: ROLE, DREAM ROLE, SKILL &amp; KEY MONTHS
+                </summary>
+                <p className="letter-para">
+                  I am {roleArticle}{' '}
+                  <input
+                    id="role"
+                    name="role"
+                    type="text"
+                    className="letter-blank letter-blank-md"
+                    placeholder="current role"
+                    aria-label="Current role"
+                    maxLength={80}
+                    value={form.role}
+                    onChange={(e) => updateField('role', e.target.value)}
+                    disabled={isGenerating}
+                  />{' '}
+                  and I want to become {dreamArticle}{' '}
+                  <input
+                    id="dreamRole"
+                    name="dreamRole"
+                    type="text"
+                    className="letter-blank letter-blank-md"
+                    placeholder="dream role"
+                    aria-label="Dream role"
+                    maxLength={80}
+                    value={form.dreamRole}
+                    onChange={(e) => updateField('dreamRole', e.target.value)}
+                    disabled={isGenerating}
+                  />
+                  . The skill I lean on is{' '}
+                  <input
+                    id="topSkill"
+                    name="topSkill"
+                    type="text"
+                    className="letter-blank letter-blank-md"
+                    placeholder="top skill"
+                    aria-label="Top skill"
+                    maxLength={80}
+                    value={form.topSkill}
+                    onChange={(e) => updateField('topSkill', e.target.value)}
+                    disabled={isGenerating}
+                  />
+                  .
+                </p>
+                <p className="letter-para">
+                  The hardest month was{' '}
+                  <select
+                    id="hardestMonth"
+                    name="hardestMonth"
+                    className="letter-blank letter-blank-select"
+                    aria-label="Hardest month"
+                    value={form.hardestMonth}
+                    onChange={(e) => updateField('hardestMonth', e.target.value)}
+                    disabled={isGenerating}
+                  >
+                    <option value="">choose</option>
+                    {MONTHS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>{' '}
+                  and the best was{' '}
+                  <select
+                    id="peakMonth"
+                    name="peakMonth"
+                    className="letter-blank letter-blank-select"
+                    aria-label="Best month"
+                    value={form.peakMonth}
+                    onChange={(e) => updateField('peakMonth', e.target.value)}
+                    disabled={isGenerating}
+                  >
+                    <option value="">choose</option>
+                    {MONTHS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  .
+                </p>
+              </details>
 
               <details className="monthly-details">
                 <summary className="monthly-summary mono-label">
-                  MONTHLY NUMBERS TABLE (12 MONTHS)
+                  OPTIONAL: MONTHLY NUMBERS TABLE (12 MONTHS)
                 </summary>
                 <p className="letter-enclosure-note">
-                  Enter the months you remember, or upload a CSV (parsed in your
-                  browser). Blank months count as zero; editing monthly rows
-                  updates your totals live.
-                </p>
-
-                <div className="monthly-csv-bar">
-                  <input
-                    ref={csvInputRef}
-                    id="monthlyCsv"
-                    type="file"
-                    accept=".csv,text/csv"
-                    className="sr-only-file"
-                    onChange={(e) => void handleCsvUpload(e)}
-                    disabled={isGenerating}
-                  />
-                  <button
-                    type="button"
-                    className="times-sheet-btn times-sheet-btn-compact"
-                    onClick={() => csvInputRef.current?.click()}
-                    disabled={isGenerating}
-                  >
-                    Upload monthly CSV
-                  </button>
-                  <button
-                    type="button"
-                    className="times-sheet-btn times-sheet-btn-compact"
-                    onClick={handleDownloadCsvTemplate}
-                    disabled={isGenerating}
-                  >
-                    Download CSV template
-                  </button>
-                </div>
-
-                <p className="monthly-csv-help">
-                  Header: <code>month,applications,interviews</code> (
-                  <code>offers</code>, <code>replies</code> optional). Example:{' '}
-                  <code>October,31,5</code>. Rules: max 12 rows, no duplicate
-                  months, whole numbers 0–100,000.
+                  Edit the 12 months by hand, or use Upload monthly CSV above
+                  (header: <code>month,applications,interviews</code>; example:{' '}
+                  <code>October,31,5</code>; max 12 rows).
                 </p>
 
                 {monthlySyncPrompt && (
