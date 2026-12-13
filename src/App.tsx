@@ -381,6 +381,7 @@ export default function App() {
       setActiveWrapped(resolved)
       setIsGenerating(false)
       if (getStoredPhoto()) setPhotoOwner(resolved.slug)
+      void loadCommunityData()
       playDeckOpenChime()
       navigate({ kind: 'wrapped', slug: resolved.slug })
     } catch (err) {

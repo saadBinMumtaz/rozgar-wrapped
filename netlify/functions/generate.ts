@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import OpenAI from 'openai'
-import { getDatabase } from '@netlify/database'
+import { getReadyDatabase, sanitizeDbError } from './_db.js'
 
 interface GenerateInput {
   displayName: string
@@ -307,7 +307,7 @@ export default async function handler(req: Request): Promise<Response> {
           detail: 'Netlify Database',
         })
 
-        const { sql } = getDatabase()
+        const { sql } = await getReadyDatabase()
         const slug = generateSlug()
         const narrativeJson = JSON.stringify(narrative)
         const monthlyJson = input.monthly ? JSON.stringify(input.monthly) : null
@@ -459,10 +459,13 @@ export default async function handler(req: Request): Promise<Response> {
           archiveTotal,
           archivePercentile,
         })
-      } catch {
+      } catch (err) {
         emit({
           type: 'error',
-          error: 'Could not save your edition right now. Please try again.',
+          error: sanitizeDbError(
+            err,
+            'Could not save your edition to Netlify Database right now. Please try again.',
+          ),
         })
       } finally {
         controller.close()

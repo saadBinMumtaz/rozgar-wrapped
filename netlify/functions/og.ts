@@ -1,4 +1,4 @@
-import { getDatabase } from '@netlify/database'
+import { getReadyDatabase } from './_db.js'
 
 function escapeXml(value: string): string {
   return value
@@ -118,7 +118,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   if (slug && /^[a-z0-9-]{1,32}$/.test(slug)) {
     try {
-      const { sql } = getDatabase()
+      const { sql } = await getReadyDatabase()
       const rows = await sql`
         SELECT
           id,

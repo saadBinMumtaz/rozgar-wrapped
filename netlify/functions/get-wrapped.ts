@@ -1,4 +1,4 @@
-import { getDatabase } from '@netlify/database'
+import { getReadyDatabase, sanitizeDbError } from './_db.js'
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') {
@@ -13,7 +13,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const { sql } = getDatabase()
+    const { sql } = await getReadyDatabase()
     const rows = await sql`
       SELECT
         id,
@@ -110,9 +110,9 @@ export default async function handler(req: Request): Promise<Response> {
       },
       { status: 200 },
     )
-  } catch {
+  } catch (err) {
     return Response.json(
-      { error: 'Unable to load this Wrapped right now.' },
+      { error: sanitizeDbError(err, 'Unable to load this Wrapped right now.') },
       { status: 500 },
     )
   }

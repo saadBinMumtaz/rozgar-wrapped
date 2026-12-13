@@ -1,4 +1,4 @@
-import { getDatabase } from '@netlify/database'
+import { getReadyDatabase, sanitizeDbError } from './_db.js'
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') {
@@ -6,7 +6,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const { sql } = getDatabase()
+    const { sql } = await getReadyDatabase()
     const rows = await sql`
       SELECT
         COUNT(*)::int AS total,
@@ -15,6 +15,7 @@ export default async function handler(req: Request): Promise<Response> {
         COALESCE(ROUND(AVG(interviews)), 0)::int AS avg_interviews
       FROM wrapped_entries
       WHERE is_public = true
+        AND slug IS DISTINCT FROM 'demo'
     `
 
     const row = rows[0] as
@@ -35,9 +36,9 @@ export default async function handler(req: Request): Promise<Response> {
       },
       { status: 200 },
     )
-  } catch {
+  } catch (err) {
     return Response.json(
-      { error: 'Unable to load stats right now.' },
+      { error: sanitizeDbError(err, 'Unable to load stats right now.') },
       { status: 500 },
     )
   }

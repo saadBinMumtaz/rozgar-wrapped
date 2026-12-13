@@ -154,6 +154,21 @@ export default function CreateForm({
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const csvInputRef = useRef<HTMLInputElement | null>(null)
   const errorBoxRef = useRef<HTMLDivElement | null>(null)
+  const submitErrorRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!submitError) return
+    window.requestAnimationFrame(() => {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      submitErrorRef.current?.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'center',
+      })
+      submitErrorRef.current?.focus()
+    })
+  }, [submitError])
 
   const {
     transcript,
@@ -450,7 +465,12 @@ export default function CreateForm({
         </header>
 
         {submitError && (
-          <div className="letter-notice" role="alert">
+          <div
+            ref={submitErrorRef}
+            className="letter-notice"
+            role="alert"
+            tabIndex={-1}
+          >
             <p className="letter-notice-title">Notice from the press</p>
             <p>{submitError}</p>
             {onRetry && (
