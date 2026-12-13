@@ -7901,3 +7901,17 @@ body {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* ==========================================================================
+   Step 4: Toast clear of bottom controls & disabled nav button states
+   ========================================================================== */
+
+.toast {
+  top: 58px;
+  bottom: auto;
+}
+
+.times-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}

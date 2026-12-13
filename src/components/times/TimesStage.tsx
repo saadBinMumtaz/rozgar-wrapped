@@ -90,6 +90,40 @@ export default function TimesStage({
         : editionNumber && archiveTotal && archiveTotal > 0
           ? `Edition No. ${editionNumber} of ${archiveTotal} in the archive so far.`
           : null
+  const isHired = entry.offers > 0
+  const stampText = isHired ? 'OFFER LANDED' : 'AVAILABLE FOR HIRE'
+  const endStampShort = isHired ? 'OFFER LANDED' : 'WANTED'
+  const endHeadline = isHired ? 'Offer secured.' : 'Available for hire.'
+  const adLine1 = isHired ? 'OFFER SECURED IN 2026' : 'WANTED: an employer'
+  const adLine2 = isHired
+    ? 'Persistence paid off.'
+    : 'ready to take a chance.'
+  const adLine3 = isHired
+    ? `Onward, ${model.firstName}.`
+    : `Apply to ${model.firstName}.`
+
+  // Chronological order for the two highlighted months (Jan -> Dec)
+  const chronologicalMonths = useMemo(() => {
+    const first = {
+      idx: model.hardest,
+      fallback: SECTIONS.hardest,
+      note: 'kept going.',
+    }
+    const second = {
+      idx: model.best,
+      fallback: SECTIONS.peak,
+      note: 'the good one!',
+    }
+    if (
+      first.idx !== null &&
+      second.idx !== null &&
+      second.idx < first.idx
+    ) {
+      return [second, first] as const
+    }
+    return [first, second] as const
+  }, [model.best, model.hardest])
+
   const colophonText = usedFallback
     ? 'House style copy applied. Archived in Netlify Database.'
     : 'Persona and letter generated via Netlify AI Gateway. Archived in Netlify Database.'
@@ -413,8 +447,8 @@ export default function TimesStage({
           !(await fly(
             c.x + c.w / 2,
             c.y + c.h / 2,
+            540,
             440,
-            380,
             runId,
             1700,
             tiltDeg,
@@ -431,8 +465,8 @@ export default function TimesStage({
         !(await fly(
           r.x + r.w / 2,
           r.y + r.h / 2,
+          540,
           440,
-          380,
           runId,
           1700,
           tiltDeg,
@@ -467,10 +501,12 @@ export default function TimesStage({
         '<rect x="-390" y="-82" width="780" height="164" stroke-width="14" stroke-dasharray="260 5 180 4 210 5 140 4"/>' +
         '<rect x="-368" y="-60" width="736" height="120" stroke-width="4" stroke-dasharray="190 4 240 3 170 4"/>' +
         '</g>' +
-        '<text y="24" text-anchor="middle" font-size="68" font-weight="700" font-family="\'Old Standard TT\', Georgia, serif" fill="#c4161c">AVAILABLE FOR HIRE</text>'
+        `<text y="24" text-anchor="middle" font-size="66" font-weight="700" font-family="'Old Standard TT', Georgia, serif" fill="#c4161c">${stampText}</text>`
 
-      const stampY = L.adBox.y + 114
-      const targetScale = 0.68
+      // Offset stamp to the lower-right corner of the classified box so it never erases handwriting
+      const stampX = L.adBox.x + L.adBox.w - 70
+      const stampY = L.adBox.y + L.adBox.h - 24
+      const targetScale = 0.54
 
       if (!isReducedMotion()) {
         if (!(await tween(500, () => {}, runId))) return false
@@ -480,9 +516,9 @@ export default function TimesStage({
       if (isReducedMotion()) {
         g.setAttribute(
           'transform',
-          `translate(600 ${stampY}) rotate(-12) scale(${targetScale})`,
+          `translate(${stampX} ${stampY}) rotate(-11) scale(${targetScale})`,
         )
-        g.setAttribute('opacity', '0.84')
+        g.setAttribute('opacity', '0.88')
         playStampThud()
         return runId === runRef.current
       }
@@ -490,12 +526,12 @@ export default function TimesStage({
       const ok = await tween(
         260,
         (k) => {
-          const s = targetScale * (3.6 - 2.6 * k * k)
+          const s = targetScale * (3.2 - 2.2 * k * k)
           g.setAttribute(
             'transform',
-            `translate(600 ${stampY}) rotate(-12) scale(${s})`,
+            `translate(${stampX} ${stampY}) rotate(-11) scale(${s})`,
           )
-          g.setAttribute('opacity', String(0.84 * k))
+          g.setAttribute('opacity', String(0.88 * k))
         },
         runId,
       )
@@ -510,7 +546,7 @@ export default function TimesStage({
       }
       return tween(1400, () => {}, runId)
     },
-    [tween],
+    [stampText, tween],
   )
 
   const foldPlane = useCallback(
@@ -594,49 +630,39 @@ export default function TimesStage({
       setPen(1500, camRef.current[1] - 300, 0)
 
       if (normalized === 0) {
-        // Fill viewport with the legible front-page header, headline, and persona
-        camRef.current = [600, 345, 1340]
+        // Fill viewport with safe margins around masthead, headline, and persona
+        camRef.current = [600, 345, 1360]
         applyView()
         if (svgRef.current) svgRef.current.style.transform = 'none'
         if (isReducedMotion()) {
-          camRef.current = [600, 310, 1240]
+          camRef.current = [600, 320, 1300]
           applyView()
           return true
         }
-        return fly(600, 310, 1240, 560, id, 950, 0)
+        return fly(600, 320, 1300, 620, id, 950, 0)
       }
 
       if (normalized === 1) {
-        if (!(await fly(600, 210, 1260, 420, id, 1650, tilt))) return false
+        if (!(await fly(600, 260, 1280, 480, id, 1650, tilt))) return false
         if (!(await drawStroke('M140 345Q600 362 1060 338', id))) return false
       } else if (normalized === 2) {
-        if (!(await fly(600, L.sub - 5, 960, 320, id, 1650, tilt))) return false
+        if (!(await fly(600, L.sub + 10, 1120, 400, id, 1650, tilt))) return false
         if (!(await drawStroke(handLoop(600, L.sub - 8, 360, 42), id)))
           return false
       } else if (normalized === 3) {
+        const m1 = chronologicalMonths[0]
         if (
-          !(await annotateMonth(
-            model.best,
-            SECTIONS.peak,
-            'the good one!',
-            id,
-            tilt,
-          ))
+          !(await annotateMonth(m1.idx, m1.fallback, m1.note, id, tilt))
         )
           return false
       } else if (normalized === 4) {
+        const m2 = chronologicalMonths[1]
         if (
-          !(await annotateMonth(
-            model.hardest,
-            SECTIONS.hardest,
-            'kept going.',
-            id,
-            tilt,
-          ))
+          !(await annotateMonth(m2.idx, m2.fallback, m2.note, id, tilt))
         )
           return false
       } else if (normalized === 5) {
-        if (!(await fly(600, L.chartBase - 110, 1180, 460, id, 1750, tilt)))
+        if (!(await fly(600, L.chartBase - 95, 1280, 520, id, 1750, tilt)))
           return false
         if (model.monthly) {
           const mq = Math.max(1, ...model.monthly.map((d) => d[1]))
@@ -664,13 +690,13 @@ export default function TimesStage({
           if (!(await drawStroke(d, id))) return false
         }
       } else if (normalized === 6) {
-        if (!(await fly(600, L.editorLine1 + 85, 1100, 430, id, 1750, tilt)))
+        if (!(await fly(600, L.editorLine1 + 95, 1220, 520, id, 1750, tilt)))
           return false
         if (
           !(await writeHand(
             330,
             L.adBox.y - 26,
-            'Still writing. Not done yet.',
+            isHired ? 'On the record for 2026.' : 'Still writing. Not done yet.',
             id,
             50,
           ))
@@ -683,8 +709,8 @@ export default function TimesStage({
           !(await fly(
             600,
             L.adBox.y + L.adBox.h / 2,
-            840,
-            340,
+            1020,
+            420,
             id,
             1850,
             -tilt,
@@ -692,39 +718,21 @@ export default function TimesStage({
         )
           return false
         if (
-          !(await writeHand(
-            L.adBox.x + 36,
-            L.adBox.y + 68,
-            'WANTED: an employer',
-            id,
-            54,
-          ))
+          !(await writeHand(L.adBox.x + 36, L.adBox.y + 68, adLine1, id, 50))
         )
           return false
         if (
-          !(await writeHand(
-            L.adBox.x + 36,
-            L.adBox.y + 132,
-            'ready to take a chance.',
-            id,
-            54,
-          ))
+          !(await writeHand(L.adBox.x + 36, L.adBox.y + 132, adLine2, id, 50))
         )
           return false
         if (
-          !(await writeHand(
-            L.adBox.x + 120,
-            L.adBox.y + 196,
-            `Apply to ${model.firstName}.`,
-            id,
-            54,
-          ))
+          !(await writeHand(L.adBox.x + 80, L.adBox.y + 194, adLine3, id, 50))
         )
           return false
         setPen(1500, L.adBox.y - 240, 0)
       } else if (normalized === 7) {
         setPen(0, 0, 0)
-        if (!(await fly(600, L.adBox.y + 90, 960, 560, id, 1750, 0)))
+        if (!(await fly(600, L.adBox.y + 95, 1080, 520, id, 1750, 0)))
           return false
         return slamStamp(id)
       } else if (normalized === 8) {
@@ -740,11 +748,16 @@ export default function TimesStage({
     },
     [
       activeScenes,
+      adLine1,
+      adLine2,
+      adLine3,
       annotateMonth,
       applyView,
+      chronologicalMonths,
       drawStroke,
       fly,
       foldPlane,
+      isHired,
       model,
       setPen,
       slamStamp,
@@ -755,12 +768,14 @@ export default function TimesStage({
   )
 
   const handleNext = useCallback(() => {
+    if (sceneRef.current >= totalScenes - 1) return
     unlockAudio()
     stopAutoPlay()
     void runScene(sceneRef.current + 1)
-  }, [runScene, stopAutoPlay])
+  }, [runScene, stopAutoPlay, totalScenes])
 
   const handleBack = useCallback(() => {
+    if (sceneRef.current <= 0) return
     unlockAudio()
     stopAutoPlay()
     void runScene(sceneRef.current - 1)
@@ -784,6 +799,7 @@ export default function TimesStage({
     unlockAudio()
     if (playingRef.current) {
       runRef.current++
+      planeAnimRef.current?.pause()
       stopAutoPlay()
       return
     }
@@ -1148,12 +1164,16 @@ export default function TimesStage({
                 <div className="times-classified-head-main">
                   <div className="times-classified-title-block">
                     <h2 className="times-classified-headline">
-                      Available for hire.
+                      {endHeadline}
                     </h2>
                     <p className="times-classified-byline">
                       <strong>{entry.display_name}</strong>
                       {entry.role ? ` — ${entry.role}` : ''}
-                      {entry.dream_role ? ` · Seeking ${entry.dream_role}` : ''}
+                      {!isHired && entry.dream_role
+                        ? ` · Seeking ${entry.dream_role}`
+                        : isHired
+                          ? ` · ${entry.offers} ${entry.offers === 1 ? 'offer' : 'offers'} in 2026`
+                          : ''}
                     </p>
                     {archiveStanding && (
                       <p className="times-classified-standing">
@@ -1161,20 +1181,23 @@ export default function TimesStage({
                       </p>
                     )}
                   </div>
-                  <div className="times-wanted-stamp" aria-label="WANTED stamp">
-                    WANTED
+                  <div
+                    className="times-wanted-stamp"
+                    aria-label={`${endStampShort} stamp`}
+                  >
+                    {endStampShort}
                   </div>
                 </div>
               </header>
 
               <div
                 className={`times-classified-body ${
-                  jobs && jobs.listings.length > 0
+                  !isHired && jobs && jobs.listings.length > 0
                     ? ''
                     : 'times-classified-body-single'
                 }`}
               >
-                {jobs && jobs.listings.length > 0 && (
+                {!isHired && jobs && jobs.listings.length > 0 && (
                   <section
                     className="times-vacant-col"
                     aria-label="Open remote roles answering your WANTED ad"
@@ -1273,7 +1296,7 @@ export default function TimesStage({
                         className="broadsheet-notice-btn times-share-btn"
                         onClick={handlePrint}
                       >
-                        Print
+                        Print this edition
                       </button>
                       {onMakeMine && (
                         <button
@@ -1285,7 +1308,7 @@ export default function TimesStage({
                             onMakeMine()
                           }}
                         >
-                          Print yours
+                          Create yours
                         </button>
                       )}
                     </div>
@@ -1302,10 +1325,20 @@ export default function TimesStage({
       </main>
 
       <nav className="times-nav" aria-label="Scene and edition controls">
-        <button type="button" className="times-btn" onClick={handleBack}>
+        <button
+          type="button"
+          className="times-btn"
+          disabled={sceneIndex === 0}
+          onClick={handleBack}
+        >
           Back
         </button>
-        <button type="button" className="times-btn" onClick={handleNext}>
+        <button
+          type="button"
+          className="times-btn"
+          disabled={sceneIndex >= totalScenes - 1}
+          onClick={handleNext}
+        >
           Next
         </button>
         <button
@@ -1349,7 +1382,7 @@ export default function TimesStage({
               {isDownloading ? 'Saving' : 'Download image'}
             </button>
             <button type="button" className="times-btn" onClick={handlePrint}>
-              Print
+              Print this edition
             </button>
           </>
         )}
@@ -1365,38 +1398,38 @@ export default function TimesStage({
         >
           <NewspaperPage model={model} />
 
-          {/* Handwritten WANTED ad inside the dashed box */}
+          {/* Handwritten ad inside the dashed box */}
           <text
             x={L.adBox.x + 36}
             y={L.adBox.y + 68}
-            fontSize={52}
+            fontSize={50}
             fontFamily="'Reenie Beanie', cursive"
             fill="#151515"
           >
-            WANTED: an employer
+            {adLine1}
           </text>
           <text
             x={L.adBox.x + 36}
             y={L.adBox.y + 130}
-            fontSize={52}
+            fontSize={50}
             fontFamily="'Reenie Beanie', cursive"
             fill="#151515"
           >
-            ready to take a chance.
+            {adLine2}
           </text>
           <text
-            x={L.adBox.x + 110}
+            x={L.adBox.x + 80}
             y={L.adBox.y + 192}
-            fontSize={52}
+            fontSize={50}
             fontFamily="'Reenie Beanie', cursive"
             fill="#151515"
           >
-            Apply to {model.firstName}.
+            {adLine3}
           </text>
 
-          {/* Red AVAILABLE FOR HIRE stamp */}
+          {/* Offset red stamp (never erases handwritten lines) */}
           <g
-            transform={`translate(600 ${L.adBox.y + 118}) rotate(-12) scale(0.84)`}
+            transform={`translate(${L.adBox.x + L.adBox.w - 70} ${L.adBox.y + L.adBox.h - 24}) rotate(-11) scale(0.54)`}
             opacity={0.86}
           >
             <rect
@@ -1421,12 +1454,12 @@ export default function TimesStage({
               x={0}
               y={16}
               textAnchor="middle"
-              fontSize={50}
+              fontSize={48}
               fontWeight={700}
-              letterSpacing={5}
+              letterSpacing={4}
               fill="#c4161c"
             >
-              AVAILABLE FOR HIRE
+              {stampText}
             </text>
           </g>
 

@@ -430,6 +430,13 @@ function MarketReport({ model }: { model: TimesModel }) {
 
   if (monthly) {
     const mp = Math.max(1, ...monthly.map((d) => d[0]))
+    const mq = Math.max(1, ...monthly.map((d) => d[1]))
+    const interviewLinePath = monthly
+      .map(
+        (d, n) =>
+          `${n === 0 ? 'M' : 'L'}${100 + n * 91} ${base - (d[1] / mq) * H}`,
+      )
+      .join(' ')
     return (
       <g>
         <defs>
@@ -456,6 +463,18 @@ function MarketReport({ model }: { model: TimesModel }) {
           Market Report
         </T>
         {grid}
+        <T x={72} y={base + 5} size={14} anchor="end">
+          0
+        </T>
+        <T x={72} y={base - H / 2 + 5} size={14} anchor="end">
+          {fmt(Math.round(mp / 2))}
+        </T>
+        <T x={72} y={base - H + 5} size={14} anchor="end">
+          {fmt(mp)}
+        </T>
+        <T x={1148} y={base - H + 5} size={14} anchor="start">
+          {fmt(mq)} calls
+        </T>
         <path d={`M80 ${base}H1140`} stroke={INK} strokeWidth={2} fill="none" />
         {monthly.map((d, n) => {
           const barH = (d[0] / mp) * H
@@ -470,15 +489,34 @@ function MarketReport({ model }: { model: TimesModel }) {
                 stroke={INK}
                 strokeWidth={1.5}
               />
+              <T x={100 + n * 91} y={base - barH - 8} size={14} weight={700}>
+                {fmt(d[0])}
+              </T>
               <T x={100 + n * 91} y={base + 25} size={18}>
                 {MONTHS_SHORT[n]}
               </T>
             </g>
           )
         })}
+        <path
+          d={interviewLinePath}
+          stroke={INK}
+          strokeWidth={2.4}
+          fill="none"
+          opacity={0.78}
+        />
+        {monthly.map((d, n) => (
+          <circle
+            key={`pt-${n}`}
+            cx={100 + n * 91}
+            cy={base - (d[1] / mq) * H}
+            r={4.2}
+            fill={INK}
+          />
+        ))}
         <T x={600} y={base + 62} size={19}>
-          Fig. 1. Hatched bars are applications. The inked line is interview
-          calls.
+          Fig. 1. Hatched bars: applications (max {fmt(mp)}). Inked line:
+          interview calls (max {fmt(mq)}).
         </T>
       </g>
     )
