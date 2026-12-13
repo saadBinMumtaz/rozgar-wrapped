@@ -87,11 +87,13 @@ export interface JobListing {
   url: string
   source: string
   fitReason?: string
+  postedAt?: string
 }
 
 export interface JobClassifiedsResponse {
   source: string | null
   cachedAt: string | null
   cachedFallback?: boolean
+  isSample?: boolean
   listings: JobListing[]
 }

@@ -1,5 +1,31 @@
-import type { WrappedResponse } from '../types/wrapped'
+import type { JobClassifiedsResponse, WrappedResponse } from '../types/wrapped'
 import { DEMO_MONTHLY } from './demoMonthly'
+
+export const DEMO_SAMPLE_JOBS: JobClassifiedsResponse = {
+  source: 'Sample classifieds',
+  cachedAt: '2026-12-12T00:00:00.000Z',
+  isSample: true,
+  listings: [
+    {
+      title: 'Junior Product Engineer (TypeScript)',
+      company: 'Sample Press Works',
+      location: 'Worldwide · Remote',
+      url: 'https://remotive.com/remote-jobs/software-dev',
+      source: 'Sample · Remotive format',
+      postedAt: '2026-12-10',
+      fitReason: 'Fits: Engineering track · junior/entry level · uses TypeScript',
+    },
+    {
+      title: 'Associate Frontend Developer',
+      company: 'Sample Foundry Studio',
+      location: 'Remote · Anywhere',
+      url: 'https://remoteok.com/remote-dev-jobs',
+      source: 'Sample · RemoteOK format',
+      postedAt: '2026-12-08',
+      fitReason: 'Fits: Engineering track · junior/entry level · open remote',
+    },
+  ],
+}
 
 /**
  * Bundled sample edition for /w/demo and /demo so the sample loads instantly

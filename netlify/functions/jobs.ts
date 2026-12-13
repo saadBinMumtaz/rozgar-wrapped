@@ -6,6 +6,7 @@ interface RawJobListing {
   location: string
   url: string
   source: 'Remotive' | 'RemoteOK'
+  postedAt?: string
   tags?: string[]
 }
 
@@ -15,10 +16,11 @@ interface MatchedJobListing {
   location: string
   url: string
   source: 'Remotive' | 'RemoteOK'
+  postedAt?: string
   fitReason: string
 }
 
-const CACHE_KEY = 'remote-pool-v2'
+const CACHE_KEY = 'remote-pool-v3'
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 6000
 const MAX_RETURNED = 3
@@ -170,6 +172,7 @@ function filterForEdition(
         location: job.location,
         url: job.url,
         source: job.source,
+        postedAt: job.postedAt,
         fitReason: `Fits: ${reasons.slice(0, 3).join(' · ')}`,
       },
     })
@@ -209,6 +212,7 @@ async function fetchFromRemotive(): Promise<{
         title?: unknown
         company_name?: unknown
         candidate_required_location?: unknown
+        publication_date?: unknown
         url?: unknown
         tags?: unknown
       }>
@@ -221,10 +225,11 @@ async function fetchFromRemotive(): Promise<{
       const url = safeHttpsUrl(j.url)
       if (!title || !company || !url) continue
       const location = cleanText(j.candidate_required_location, 40) || 'Worldwide'
+      const postedAt = cleanText(j.publication_date, 32) || undefined
       const tags = Array.isArray(j.tags)
         ? j.tags.filter((t): t is string => typeof t === 'string').slice(0, 8)
         : []
-      parsed.push({ title, company, location, url, source: 'Remotive', tags })
+      parsed.push({ title, company, location, url, source: 'Remotive', postedAt, tags })
     }
     return parsed.length > 0 ? { source: 'Remotive', listings: parsed } : null
   } catch {
@@ -246,6 +251,7 @@ async function fetchFromRemoteOK(): Promise<{
         position?: unknown
         company?: unknown
         location?: unknown
+        date?: unknown
         url?: unknown
         apply_url?: unknown
         tags?: unknown
@@ -255,10 +261,11 @@ async function fetchFromRemoteOK(): Promise<{
       const url = safeHttpsUrl(row.url) || safeHttpsUrl(row.apply_url)
       if (!title || !company || !url) continue
       const location = cleanText(row.location, 40) || 'Worldwide'
+      const postedAt = cleanText(row.date, 32) || undefined
       const tags = Array.isArray(row.tags)
         ? row.tags.filter((t): t is string => typeof t === 'string').slice(0, 8)
         : []
-      parsed.push({ title, company, location, url, source: 'RemoteOK', tags })
+      parsed.push({ title, company, location, url, source: 'RemoteOK', postedAt, tags })
     }
     return parsed.length > 0 ? { source: 'RemoteOK', listings: parsed } : null
   } catch {
@@ -335,13 +342,28 @@ export default async function handler(req: Request): Promise<Response> {
     }
   }
 
-  const fresh = (await fetchFromRemotive()) ?? (await fetchFromRemoteOK())
+  const [remotive, remoteOk] = await Promise.all([
+    fetchFromRemotive(),
+    fetchFromRemoteOK(),
+  ])
+  const mergedListings: RawJobListing[] = [
+    ...(remotive?.listings ?? []),
+    ...(remoteOk?.listings ?? []),
+  ]
+  const freshSource =
+    remotive && remoteOk
+      ? 'Remotive & RemoteOK'
+      : remotive?.source ?? remoteOk?.source ?? null
+  const fresh =
+    freshSource && mergedListings.length > 0
+      ? { source: freshSource, listings: mergedListings }
+      : null
 
   if (fresh) {
     const nowIso = new Date().toISOString()
     try {
       const { sql } = await getReadyDatabase()
-      const listingsJson = JSON.stringify(fresh.listings.slice(0, 80))
+      const listingsJson = JSON.stringify(fresh.listings.slice(0, 140))
       await sql`
         INSERT INTO job_classifieds_cache (id, source, listings, fetched_at)
         VALUES (${CACHE_KEY}, ${fresh.source}, ${listingsJson}::jsonb, ${nowIso}::timestamptz)

@@ -14,6 +14,18 @@ import {
 import NewspaperPage, { type ChartRevealStage } from './NewspaperPage'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
+import { DEMO_SAMPLE_JOBS } from '../../data/demoEdition'
+
+function formatShortDate(raw?: string): string | null {
+  if (!raw) return null
+  const d = new Date(raw)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
 
 const SCENE_TILTS = [0, -1.4, 1.2, -1, 1.4, -0.8, 0.6, 0, 0] as const
 
@@ -74,14 +86,15 @@ export default function TimesStage({
     [model.monthly],
   )
   const totalScenes = activeScenes.length
+  const isDemo = slug === 'demo'
   const editionBadge =
-    slug === 'demo'
+    isDemo
       ? 'Sample edition'
       : editionNumber
         ? `Edition No. ${editionNumber}`
         : null
   const archiveStanding =
-    slug === 'demo'
+    isDemo
       ? null
       : archiveTotal !== null &&
           archiveTotal >= 10 &&
@@ -927,8 +940,16 @@ export default function TimesStage({
     [annotateMonth, model.monthly, runScene, setPen, stopAutoPlay],
   )
 
-  // Fetch cached live remote classifieds filtered to this edition's role & skill (hide if no real fit)
+  // Demo uses bundled sample listings (zero DB/function dependency); zero-offer live editions fetch real remote boards
   useEffect(() => {
+    if (isDemo) {
+      setJobs(DEMO_SAMPLE_JOBS)
+      return
+    }
+    if (isHired) {
+      setJobs(null)
+      return
+    }
     let active = true
     const params = new URLSearchParams()
     if (entry.role) params.set('role', entry.role)
@@ -944,12 +965,12 @@ export default function TimesStage({
         }
       })
       .catch(() => {
-        // Silent fallback: hide section if unavailable
+        if (active) setJobs(null)
       })
     return () => {
       active = false
     }
-  }, [entry.role, entry.dream_role, entry.top_skill])
+  }, [isDemo, isHired, entry.role, entry.dream_role, entry.top_skill])
 
   // Lock page scroll while the newspaper is open
   useEffect(() => {
@@ -1253,60 +1274,70 @@ export default function TimesStage({
 
               <div
                 className={`times-classified-body ${
-                  !isHired && jobs && jobs.listings.length > 0
+                  (!isHired || isDemo) && jobs && jobs.listings.length > 0
                     ? ''
                     : 'times-classified-body-single'
                 }`}
               >
-                {!isHired && jobs && jobs.listings.length > 0 && (
+                {(!isHired || isDemo) && jobs && jobs.listings.length > 0 && (
                   <section
                     className="times-vacant-col"
-                    aria-label="Open remote roles answering your WANTED ad"
+                    aria-label={
+                      jobs.isSample
+                        ? 'Sample classified job listings'
+                        : 'Fitting remote roles'
+                    }
                   >
                     <h3 className="times-classified-kicker">
-                      Situations Vacant &middot; Answering Your Wanted Ad
+                      {jobs.isSample
+                        ? 'Situations Vacant · Sample Listings'
+                        : 'Situations Vacant · Fitting Roles'}
                     </h3>
                     <ul className="times-vacant-list">
-                      {jobs.listings.slice(0, 3).map((job) => (
-                        <li
-                          key={`${job.company}-${job.title}`}
-                          className="times-vacant-item"
-                        >
-                          <div className="times-vacant-info">
-                            <span className="times-vacant-role">
-                              {job.title}
-                            </span>
-                            <span className="times-vacant-company">
-                              {job.company} &middot; {job.location}
-                            </span>
-                            {job.fitReason && (
-                              <span className="times-vacant-fit">
-                                {job.fitReason}
-                              </span>
-                            )}
-                          </div>
-                          <a
-                            href={job.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="times-vacant-apply"
+                      {jobs.listings.slice(0, 3).map((job) => {
+                        const posted = formatShortDate(job.postedAt)
+                        return (
+                          <li
+                            key={`${job.company}-${job.title}`}
+                            className="times-vacant-item"
                           >
-                            Apply
-                          </a>
-                        </li>
-                      ))}
+                            <div className="times-vacant-info">
+                              <span className="times-vacant-role">
+                                {job.title}
+                              </span>
+                              <span className="times-vacant-company">
+                                {job.company} &middot; {job.location}
+                                {job.source ? ` · ${job.source}` : ''}
+                                {posted ? ` · ${posted}` : ''}
+                              </span>
+                              {job.fitReason && (
+                                <span className="times-vacant-fit">
+                                  {job.fitReason}
+                                </span>
+                              )}
+                            </div>
+                            <a
+                              href={job.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="times-vacant-apply"
+                            >
+                              {jobs.isSample ? 'Browse' : 'Apply'}
+                            </a>
+                          </li>
+                        )
+                      })}
                     </ul>
                     <p className="times-vacant-source">
-                      Source: {jobs.source ?? 'Remote job board'}
-                      {jobs.cachedAt
-                        ? ` · ${jobs.cachedFallback ? 'Last cached' : 'Cached'} ${new Date(
-                            jobs.cachedAt,
-                          ).toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}`
-                        : ''}
+                      {jobs.isSample
+                        ? 'Sample listings · Illustrative only (zero-offer live editions pull real remote boards)'
+                        : `Source: ${jobs.source ?? 'Remote job board'}${
+                            jobs.cachedAt
+                              ? ` · ${jobs.cachedFallback ? 'Last cached' : 'Cached'} ${
+                                  formatShortDate(jobs.cachedAt) ?? ''
+                                }`
+                              : ''
+                          }`}
                     </p>
                   </section>
                 )}
