@@ -894,6 +894,9 @@ export default function TimesStage({
     if (playingRef.current) {
       runRef.current++
       planeAnimRef.current?.pause()
+      if (svgRef.current) {
+        svgRef.current.style.transition = 'none'
+      }
       stopAutoPlay()
       return
     }

@@ -286,7 +286,7 @@ export function buildDeterministicCareerReport(
         ? `Applications reached interviews at ${intRateText} (${analytics.interviews} of ${analytics.applications}), showing the profile clears screening when matched, but closing interviews remains open.`
         : `With ${analytics.applications} applications and 0 interviews, the bottleneck sits at initial screening before a live conversation starts.`
 
-  const xrayEvidence = `Evidence: ${analytics.applications} applications · ${analytics.responseCount} responses (${respRateText}) · ${analytics.interviews} interviews (${intRateText}) · ${analytics.offers} offers.`
+  const xrayEvidence = `Evidence: ${analytics.applications} ${analytics.applications === 1 ? 'application' : 'applications'} · ${analytics.responseCount} ${analytics.responseCount === 1 ? 'response' : 'responses'} (${respRateText}) · ${analytics.interviews} ${analytics.interviews === 1 ? 'interview' : 'interviews'} (${intRateText}) · ${analytics.offers} ${analytics.offers === 1 ? 'offer' : 'offers'}.`
 
   const skillGapNote =
     input.topSkill && input.dreamRole && input.dreamRole !== input.role
