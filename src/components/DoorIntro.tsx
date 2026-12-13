@@ -528,12 +528,31 @@ export default function DoorIntro({
         }
       }
 
+      const finishIntro = () => {
+        if (disposed || endTriggered) return
+        endTriggered = true
+        completeRef.current()
+      }
+
       const unfold = () => {
         if (!landed || open > 0) return
         openAt = performance.now()
         open = 0.001
         setShowHint(false)
-        audio?.playUnfoldFinale()
+        try {
+          audio?.playUnfoldFinale()
+        } catch {
+          // Never block unfold on audio errors
+        }
+        // Hard 2-second timeout guarantees settled front page regardless of animation, audio, or rAF
+        timers.push(
+          window.setTimeout(() => {
+            if (!disposed) setShowWhite(true)
+          }, 1350),
+          window.setTimeout(() => {
+            finishIntro()
+          }, 2000),
+        )
       }
       unfoldRef.current = unfold
 
@@ -764,14 +783,7 @@ export default function DoorIntro({
           markLanded()
         }
         if (open > 0 && open < 1) {
-          open = Math.min(1, (now - openAt) / 1500)
-        }
-        if (open === 1 && !endTriggered) {
-          endTriggered = true
-          timers.push(
-            window.setTimeout(() => setShowWhite(true), 1100),
-            window.setTimeout(() => completeRef.current(), 1900),
-          )
+          open = Math.min(1, (now - openAt) / 1200)
         }
 
         R.render(S, C)
