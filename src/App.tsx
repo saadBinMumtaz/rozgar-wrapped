@@ -302,6 +302,7 @@ export default function App() {
           editionNumber?: number | null
           archiveTotal?: number | null
           archivePercentile?: number | null
+          deleteToken?: string
           error?: string
         }
 
@@ -324,6 +325,7 @@ export default function App() {
             editionNumber: evt.editionNumber ?? null,
             archiveTotal: evt.archiveTotal ?? null,
             archivePercentile: evt.archivePercentile ?? null,
+            deleteToken: evt.deleteToken,
           }
         } else if (evt.type === 'error') {
           streamError =
@@ -337,6 +339,7 @@ export default function App() {
             editionNumber: evt.editionNumber ?? null,
             archiveTotal: evt.archiveTotal ?? null,
             archivePercentile: evt.archivePercentile ?? null,
+            deleteToken: evt.deleteToken,
           }
         }
       }
@@ -378,6 +381,16 @@ export default function App() {
       }
 
       const resolved: WrappedResponse = finalResult
+      if (resolved.deleteToken) {
+        try {
+          window.localStorage.setItem(
+            `rozgar_owner_${resolved.slug}`,
+            resolved.deleteToken,
+          )
+        } catch {
+          // Ignore localStorage quota/privacy errors
+        }
+      }
       setActiveWrapped(resolved)
       setIsGenerating(false)
       if (getStoredPhoto()) setPhotoOwner(resolved.slug)
@@ -393,6 +406,49 @@ export default function App() {
       )
     }
   }
+
+  const handleDeleteEdition = useCallback(
+    async (slug: string): Promise<boolean> => {
+      let token = ''
+      try {
+        token = window.localStorage.getItem(`rozgar_owner_${slug}`) ?? ''
+      } catch {
+        token = ''
+      }
+      if (!token) {
+        showToast('Owner key not found on this browser.')
+        return false
+      }
+      try {
+        const res = await fetch('/.netlify/functions/delete-wrapped', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug, token }),
+        })
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as {
+            error?: string
+          }
+          showToast(data.error || 'Could not delete edition.')
+          return false
+        }
+        try {
+          window.localStorage.removeItem(`rozgar_owner_${slug}`)
+        } catch {
+          // Ignore storage errors
+        }
+        setActiveWrapped(null)
+        void loadCommunityData()
+        showToast('Edition deleted from the archive.')
+        navigate({ kind: 'home' })
+        return true
+      } catch {
+        showToast('Network error while deleting edition.')
+        return false
+      }
+    },
+    [loadCommunityData, navigate, showToast],
+  )
 
   const handleCopyLink = useCallback(
     async (slug: string) => {
@@ -475,6 +531,7 @@ export default function App() {
           onClose={() => navigate({ kind: 'home' })}
           onMakeMine={() => navigate({ kind: 'create' })}
           onCopyLink={() => void handleCopyLink(activeWrapped.slug)}
+          onDeleteEdition={() => handleDeleteEdition(activeWrapped.slug)}
           onToast={showToast}
         />
         {toast && (

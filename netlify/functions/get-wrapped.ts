@@ -63,7 +63,7 @@ export default async function handler(req: Request): Promise<Response> {
       try {
         const statsRows = await sql`
           WITH target AS (
-            SELECT id, created_at, applications
+            SELECT id, created_at, applications, is_public
             FROM wrapped_entries
             WHERE slug = ${slug}
             LIMIT 1
@@ -72,7 +72,8 @@ export default async function handler(req: Request): Promise<Response> {
             (
               SELECT COUNT(*)::int
               FROM wrapped_entries w, target t
-              WHERE w.is_public = true
+              WHERE t.is_public = true
+                AND w.is_public = true
                 AND w.slug IS NOT NULL
                 AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                 AND (

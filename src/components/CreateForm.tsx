@@ -163,6 +163,9 @@ export default function CreateForm({
   } | null>(null)
   const [confirmUnusualCounts, setConfirmUnusualCounts] = useState(false)
   const [confirmSameMonth, setConfirmSameMonth] = useState(false)
+  const [isPublic, setIsPublic] = useState<boolean>(
+    Boolean(initialValues?.isPublic),
+  )
   const [elapsedSec, setElapsedSec] = useState(0)
   const [showPrelude, setShowPrelude] = useState<boolean>(() => {
     if (initialValues?.displayName || submitError) return false
@@ -495,6 +498,7 @@ export default function CreateForm({
       topSkill: form.topSkill.trim(),
       storyText: form.storyText.trim(),
       monthly: buildMonthly(),
+      isPublic,
     }
 
     onSubmit?.(payload)
@@ -1086,11 +1090,45 @@ export default function CreateForm({
               </div>
             )}
 
+            <fieldset
+              className="letter-visibility-box"
+              disabled={isGenerating}
+            >
+              <legend className="mono-label">ARCHIVE VISIBILITY</legend>
+              <label className="letter-visibility-opt">
+                <input
+                  type="radio"
+                  name="archiveVisibility"
+                  checked={!isPublic}
+                  onChange={() => setIsPublic(false)}
+                />
+                <span>
+                  <strong>Link only (default)</strong> — unlisted; only people
+                  you share the link with can view it. Excluded from Recent
+                  Editions and public archive counts.
+                </span>
+              </label>
+              <label className="letter-visibility-opt">
+                <input
+                  type="radio"
+                  name="archiveVisibility"
+                  checked={isPublic}
+                  onChange={() => setIsPublic(true)}
+                />
+                <span>
+                  <strong>Public archive</strong> — listed in Recent Editions
+                  and counted in the live archive ledger.
+                </span>
+              </label>
+            </fieldset>
+
             <p className="letter-consent-notice">
               Printing sends your figures and story to Netlify AI Gateway
-              (gpt-5.4-mini) to write your persona and letter, and archives your
-              edition in Netlify Database. Your share link is public to anyone
-              with the link. Optional photos stay on this device only.
+              (gpt-5.4-mini) for your persona, letter, and career brief, and
+              saves your edition in Netlify Database so your share link works.
+              Retention: editions stay stored until you delete them from this
+              browser using your local owner key. Optional photos never leave
+              this device.
             </p>
 
             <button

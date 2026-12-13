@@ -38,6 +38,7 @@ async function runSchemaEnsure(sql: DbInstance['sql']): Promise<void> {
   `
   await sql`ALTER TABLE wrapped_entries ADD COLUMN IF NOT EXISTS slug text`
   await sql`ALTER TABLE wrapped_entries ADD COLUMN IF NOT EXISTS monthly_data jsonb`
+  await sql`ALTER TABLE wrapped_entries ADD COLUMN IF NOT EXISTS delete_token text`
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS wrapped_entries_slug_uidx ON wrapped_entries (slug)`
   await sql`
     CREATE TABLE IF NOT EXISTS job_classifieds_cache (

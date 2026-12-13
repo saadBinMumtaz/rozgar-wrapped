@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import OpenAI from 'openai'
 import {
   getExcludedArchiveSlugs,
@@ -27,6 +27,7 @@ interface GenerateInput {
   topSkill: string
   storyText: string
   monthly: Array<[number, number]> | null
+  isPublic: boolean
 }
 
 interface Narrative {
@@ -113,6 +114,7 @@ function validateInput(body: unknown): GenerateInput {
     topSkill: trimCap(data.topSkill, 80),
     storyText: trimCap(data.storyText, 2000),
     monthly: parseMonthly(data.monthly),
+    isPublic: data.isPublic === true,
   }
 }
 
@@ -411,6 +413,10 @@ export default async function handler(req: Request): Promise<Response> {
 
         const { sql } = await getReadyDatabase()
         const slug = generateSlug()
+        const deleteToken = randomBytes(24).toString('hex')
+        const deleteTokenHash = createHash('sha256')
+          .update(deleteToken)
+          .digest('hex')
         const narrativeJson = JSON.stringify(narrative)
         const monthlyJson = input.monthly ? JSON.stringify(input.monthly) : null
 
@@ -431,7 +437,8 @@ export default async function handler(req: Request): Promise<Response> {
             persona,
             narrative,
             monthly_data,
-            is_public
+            is_public,
+            delete_token
           )
           VALUES (
             ${slug},
@@ -449,7 +456,8 @@ export default async function handler(req: Request): Promise<Response> {
             ${narrative.persona},
             ${narrativeJson}::jsonb,
             ${monthlyJson}::jsonb,
-            true
+            ${input.isPublic},
+            ${deleteTokenHash}
           )
           RETURNING
             id,
@@ -486,7 +494,7 @@ export default async function handler(req: Request): Promise<Response> {
           persona: narrative.persona,
           narrative,
           monthly_data: input.monthly,
-          is_public: true,
+          is_public: input.isPublic,
         }
 
         let editionNumber: number | null = null
@@ -500,7 +508,7 @@ export default async function handler(req: Request): Promise<Response> {
             const excludedSlugs = getExcludedArchiveSlugs()
             const statsRows = await sql`
               WITH target AS (
-                SELECT id, created_at, applications
+                SELECT id, created_at, applications, is_public
                 FROM wrapped_entries
                 WHERE slug = ${slug}
                 LIMIT 1
@@ -509,7 +517,8 @@ export default async function handler(req: Request): Promise<Response> {
                 (
                   SELECT COUNT(*)::int
                   FROM wrapped_entries w, target t
-                  WHERE w.is_public = true
+                  WHERE t.is_public = true
+                    AND w.is_public = true
                     AND w.slug IS NOT NULL
                     AND NOT (LOWER(w.slug) = ANY(${excludedSlugs}))
                     AND (
@@ -543,7 +552,7 @@ export default async function handler(req: Request): Promise<Response> {
             const serial = Number(row?.edition_number ?? 0)
             const total = Number(row?.archive_total ?? 0)
             const less = Number(row?.less_count ?? 0)
-            if (serial > 0) {
+            if (input.isPublic && serial > 0) {
               editionNumber = serial
             }
             if (total > 0) {
@@ -565,7 +574,7 @@ export default async function handler(req: Request): Promise<Response> {
           label: 'Off the press',
           detail: editionNumber
             ? `Edition No. ${editionNumber} archived · /w/${slug} ready`
-            : `Edition archived · /w/${slug} ready`,
+            : `Link-only edition saved · /w/${slug} ready`,
         })
 
         emit({
@@ -577,6 +586,7 @@ export default async function handler(req: Request): Promise<Response> {
           editionNumber,
           archiveTotal,
           archivePercentile,
+          deleteToken,
         })
       } catch (err) {
         emit({

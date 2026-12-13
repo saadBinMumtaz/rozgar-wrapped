@@ -12,6 +12,8 @@ export interface WrappedFormInput {
   storyText: string
   /** Optional 12 pairs of [applications, interviews], January to December. */
   monthly?: MonthlyPair[] | null
+  /** Public archive listing opt-in; defaults to false (link only). */
+  isPublic?: boolean
 }
 
 export type MonthlyPair = [number, number]
@@ -120,6 +122,7 @@ export interface WrappedResponse {
   editionNumber?: number | null
   archiveTotal?: number | null
   archivePercentile?: number | null
+  deleteToken?: string
 }
 
 export interface PressStageEvent {

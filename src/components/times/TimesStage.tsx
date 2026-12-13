@@ -49,6 +49,7 @@ export interface TimesStageProps {
   onClose: () => void
   onMakeMine?: () => void
   onCopyLink?: () => void
+  onDeleteEdition?: () => Promise<boolean>
   onToast?: (message: string) => void
   initialScene?: number
 }
@@ -81,6 +82,7 @@ export default function TimesStage({
   onClose,
   onMakeMine,
   onCopyLink,
+  onDeleteEdition,
   onToast,
   initialScene = 0,
 }: TimesStageProps) {
@@ -179,7 +181,17 @@ export default function TimesStage({
   const [qrRendered, setQrRendered] = useState(false)
   const [printQrUrl, setPrintQrUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [jobs, setJobs] = useState<JobClassifiedsResponse | null>(null)
+  const hasOwnerToken = useMemo(() => {
+    if (isDemo || typeof window === 'undefined') return false
+    try {
+      return Boolean(window.localStorage.getItem(`rozgar_owner_${slug}`))
+    } catch {
+      return false
+    }
+  }, [isDemo, slug])
 
   const isLocalDev =
     typeof window !== 'undefined' &&
@@ -1470,6 +1482,36 @@ export default function TimesStage({
 
               <footer className="times-classified-colophon">
                 <span>{colophonText}</span>
+                {hasOwnerToken && onDeleteEdition && (
+                  <span className="times-owner-delete-wrap">
+                    {' · '}
+                    {confirmDelete ? (
+                      <button
+                        type="button"
+                        className="times-owner-delete-btn"
+                        disabled={isDeleting}
+                        onClick={async () => {
+                          setIsDeleting(true)
+                          const ok = await onDeleteEdition()
+                          if (!ok) {
+                            setIsDeleting(false)
+                            setConfirmDelete(false)
+                          }
+                        }}
+                      >
+                        {isDeleting ? 'Deleting…' : 'Confirm delete'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="times-owner-delete-btn"
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        Delete my edition
+                      </button>
+                    )}
+                  </span>
+                )}
               </footer>
             </article>
           </div>
