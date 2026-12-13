@@ -202,6 +202,12 @@ export default function LandingHero({
   const milestone = getTallyMilestone(tally)
   const headlineName = (pressName.trim() || 'YOUR NAME').toUpperCase()
   const headlineLines = [`${headlineName},`, 'STILL STANDING.']
+  const editionsPrinted = stats && stats.total > 0 ? stats.total : 0
+  const totalAppsCounted =
+    stats && typeof stats.totalApplications === 'number' && stats.totalApplications > 0
+      ? stats.totalApplications
+      : 0
+  const hasLiveFigures = editionsPrinted > 0 || totalAppsCounted > 0
 
   return (
     <div className="times-frontdoor">
@@ -260,6 +266,99 @@ export default function LandingHero({
               </svg>
               <span className="times-underline-nib" />
             </div>
+
+            <div className="times-hero-cta-row">
+              <button
+                type="button"
+                className="times-sheet-btn times-sheet-btn-primary times-hero-cta-main"
+                onClick={onOpenSample}
+              >
+                Read the sample edition
+              </button>
+              <button
+                type="button"
+                className="times-sheet-btn times-hero-cta-secondary"
+                onClick={onStartCreate}
+              >
+                Print yours
+              </button>
+            </div>
+          </section>
+
+          {/* Printed notice: How The Rozgar Times is printed + live archive figures */}
+          <section
+            className={`times-how-band ${hasLiveFigures ? '' : 'times-how-band-single'}`}
+            aria-label="How The Rozgar Times is printed"
+          >
+            <div className="times-how-notice">
+              <div className="times-section-kicker">PRESS NOTICE</div>
+              <h2 className="times-how-heading">
+                How The Rozgar Times is printed
+              </h2>
+              <ol className="times-how-list">
+                <li>
+                  <span className="times-how-num">1.</span>
+                  <span>
+                    You tell your year, by voice in Urdu or English, or by form.
+                  </span>
+                </li>
+                <li>
+                  <span className="times-how-num">2.</span>
+                  <span>
+                    Netlify AI Gateway writes your persona, headlines and letter.
+                  </span>
+                </li>
+                <li>
+                  <span className="times-how-num">3.</span>
+                  <span>
+                    Netlify Database archives every edition, permanent share link
+                    and gallery place.
+                  </span>
+                </li>
+              </ol>
+            </div>
+
+            {hasLiveFigures && (
+              <aside
+                className="times-archive-figures"
+                aria-label="Live archive figures"
+              >
+                <div className="times-section-kicker">LIVE ARCHIVE LEDGER</div>
+                <div className="times-archive-grid">
+                  {editionsPrinted > 0 && (
+                    <div className="times-archive-stat">
+                      <span className="times-archive-num">
+                        {editionsPrinted.toLocaleString()}
+                      </span>
+                      <span className="times-archive-label">
+                        {pluralLabel(
+                          editionsPrinted,
+                          'Edition printed',
+                          'Editions printed',
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {totalAppsCounted > 0 && (
+                    <div className="times-archive-stat">
+                      <span className="times-archive-num">
+                        {totalAppsCounted.toLocaleString()}
+                      </span>
+                      <span className="times-archive-label">
+                        {pluralLabel(
+                          totalAppsCounted,
+                          'Application counted',
+                          'Applications counted',
+                        )}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <p className="times-archive-footnote">
+                  Read live from Netlify Database.
+                </p>
+              </aside>
+            )}
           </section>
 
           {/* Three editorial columns with hairline dividers */}
@@ -294,16 +393,16 @@ export default function LandingHero({
                 <button
                   type="button"
                   className="times-sheet-btn times-sheet-btn-primary"
-                  onClick={onStartCreate}
+                  onClick={onOpenSample}
                 >
-                  Print my year
+                  Read the sample edition
                 </button>
                 <button
                   type="button"
                   className="times-sheet-btn"
-                  onClick={onOpenSample}
+                  onClick={onStartCreate}
                 >
-                  Read a sample edition
+                  Print yours
                 </button>
               </div>
             </div>

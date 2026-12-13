@@ -10,6 +10,7 @@ export default async function handler(req: Request): Promise<Response> {
     const rows = await sql`
       SELECT
         COUNT(*)::int AS total,
+        COALESCE(SUM(applications), 0)::int AS total_applications,
         COALESCE(ROUND(AVG(applications)), 0)::int AS avg_applications,
         COALESCE(ROUND(AVG(interviews)), 0)::int AS avg_interviews
       FROM wrapped_entries
@@ -19,6 +20,7 @@ export default async function handler(req: Request): Promise<Response> {
     const row = rows[0] as
       | {
           total?: number
+          total_applications?: number
           avg_applications?: number
           avg_interviews?: number
         }
@@ -27,6 +29,7 @@ export default async function handler(req: Request): Promise<Response> {
     return Response.json(
       {
         total: Number(row?.total ?? 0),
+        totalApplications: Number(row?.total_applications ?? 0),
         avgApplications: Number(row?.avg_applications ?? 0),
         avgInterviews: Number(row?.avg_interviews ?? 0),
       },

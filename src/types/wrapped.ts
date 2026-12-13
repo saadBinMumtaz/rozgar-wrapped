@@ -75,6 +75,7 @@ export interface GalleryItem {
 
 export interface WrappedStats {
   total: number
+  totalApplications?: number
   avgApplications: number
   avgInterviews: number
 }
