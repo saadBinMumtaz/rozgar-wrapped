@@ -153,6 +153,7 @@ export default function CreateForm({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const csvInputRef = useRef<HTMLInputElement | null>(null)
+  const errorBoxRef = useRef<HTMLDivElement | null>(null)
 
   const {
     transcript,
@@ -367,6 +368,15 @@ export default function CreateForm({
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
+      window.requestAnimationFrame(() => {
+        const reduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        errorBoxRef.current?.scrollIntoView({
+          behavior: reduced ? 'auto' : 'smooth',
+          block: 'nearest',
+        })
+      })
       return
     }
 
@@ -632,14 +642,6 @@ export default function CreateForm({
               Blanks marked with * are required before going to press.
             </p>
 
-            {errorList.length > 0 && (
-              <div className="letter-errors" role="alert">
-                {errorList.map((msg) => (
-                  <p key={msg}>{msg}</p>
-                ))}
-              </div>
-            )}
-
             {/* Story on ruled lines + two voice buttons */}
             <div className="letter-story-block">
               <div className="letter-voice-row">
@@ -874,6 +876,19 @@ export default function CreateForm({
                 )}
               </div>
             </div>
+
+            {errorList.length > 0 && (
+              <div
+                ref={errorBoxRef}
+                className="letter-errors"
+                role="alert"
+                tabIndex={-1}
+              >
+                {errorList.map((msg) => (
+                  <p key={msg}>{msg}</p>
+                ))}
+              </div>
+            )}
 
             <button
               type="submit"
