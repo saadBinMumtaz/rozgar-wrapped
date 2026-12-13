@@ -117,8 +117,9 @@ export default function DoorIntro({
     }
   }, [muted])
 
-  // Film grain canvas (320x320 noise)
+  // Film grain canvas (320x320 noise; skipped on mobile to keep main thread & GPU clear for audio)
   useEffect(() => {
+    if (window.innerWidth <= 768) return
     const canvas = grainRef.current
     if (!canvas) return
     const gc = canvas.getContext('2d')
@@ -173,7 +174,7 @@ export default function DoorIntro({
         (typeof navigator !== 'undefined' &&
           /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))
       const applyPixelRatio = () => {
-        const cap = isCompactViewport() ? 1.25 : 1.5
+        const cap = isCompactViewport() ? 1.0 : 1.5
         R.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap))
       }
       applyPixelRatio()
@@ -181,7 +182,9 @@ export default function DoorIntro({
       R.shadowMap.enabled = true
       R.toneMapping = THREE.ACESFilmicToneMapping
       R.toneMappingExposure = 1.2
-      R.shadowMap.type = THREE.PCFSoftShadowMap
+      R.shadowMap.type = isCompactViewport()
+        ? THREE.PCFShadowMap
+        : THREE.PCFSoftShadowMap
       hostRef.current.appendChild(R.domElement)
 
       const S = new THREE.Scene()
@@ -203,7 +206,7 @@ export default function DoorIntro({
       const key = new THREE.SpotLight(0xffffff, 1.15, 30, 0.55, 0.8)
       key.position.set(-3, 4, 7)
       key.castShadow = true
-      const shadowRes = isCompactViewport() ? 512 : 1024
+      const shadowRes = isCompactViewport() ? 256 : 1024
       key.shadow.mapSize.set(shadowRes, shadowRes)
       S.add(key)
 
@@ -343,9 +346,11 @@ export default function DoorIntro({
       const paper = new THREE.Group()
       S.add(paper)
 
+      const paperSegX = isCompactViewport() ? 12 : 20
+      const paperSegY = isCompactViewport() ? 14 : 24
       const sheet = (t: THREE.Texture, p: THREE.Object3D) => {
         const m = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.8, 1.867, 20, 24),
+          new THREE.PlaneGeometry(2.8, 1.867, paperSegX, paperSegY),
           pm(t),
         )
         m.castShadow = true

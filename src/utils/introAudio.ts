@@ -22,7 +22,7 @@ export interface IntroAudioEngine {
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
 const DESKTOP_MAX_VOICES = 28
-const MOBILE_MAX_VOICES = 16
+const MOBILE_MAX_VOICES = 12
 
 function isMobileAudioEnv(): boolean {
   if (typeof window === 'undefined') return false
@@ -33,19 +33,24 @@ function isMobileAudioEnv(): boolean {
   )
 }
 
-// Precomputed IR samples cached once per sampleRate
-let cachedIrRate = 0
+// Precomputed IR samples cached once per sampleRate + mode
+let cachedIrKey = ''
 let cachedIrL: Float32Array | null = null
 let cachedIrR: Float32Array | null = null
 
-function getHallImpulseData(sampleRate: number): {
+function getHallImpulseData(
+  sampleRate: number,
+  mobile: boolean,
+): {
   left: Float32Array
   right: Float32Array
 } {
-  if (cachedIrRate === sampleRate && cachedIrL && cachedIrR) {
+  const key = `${sampleRate}:${mobile ? 'm' : 'd'}`
+  if (cachedIrKey === key && cachedIrL && cachedIrR) {
     return { left: cachedIrL, right: cachedIrR }
   }
-  const len = (sampleRate * 2.4) | 0
+  const sec = mobile ? 1.1 : 2.4
+  const len = (sampleRate * sec) | 0
   const left = new Float32Array(len)
   const right = new Float32Array(len)
   for (let i = 0; i < len; i++) {
@@ -53,7 +58,7 @@ function getHallImpulseData(sampleRate: number): {
     left[i] = (Math.random() * 2 - 1) * env
     right[i] = (Math.random() * 2 - 1) * env
   }
-  cachedIrRate = sampleRate
+  cachedIrKey = key
   cachedIrL = left
   cachedIrR = right
   return { left, right }
@@ -86,10 +91,12 @@ export function createIntroAudio(
   master.connect(out)
   out.connect(ac.destination)
 
-  // Build convolver from cached IR arrays (precomputed once)
+  const mobileMode = isMobileAudioEnv()
+
+  // Build convolver from cached IR arrays (precomputed once; shorter IR on mobile to prevent DSP stutter)
   const hall = ac.createConvolver()
   const wet = ac.createGain()
-  const irData = getHallImpulseData(ac.sampleRate)
+  const irData = getHallImpulseData(ac.sampleRate, mobileMode)
   const irBuf = ac.createBuffer(2, irData.left.length, ac.sampleRate)
   irBuf.copyToChannel(irData.left as Float32Array<ArrayBuffer>, 0)
   irBuf.copyToChannel(irData.right as Float32Array<ArrayBuffer>, 1)
@@ -123,9 +130,8 @@ export function createIntroAudio(
   let scoreStarted = false
   let disposed = false
   let activeVoices = 0
-  const mobileMode = isMobileAudioEnv()
   const maxActiveVoices = mobileMode ? MOBILE_MAX_VOICES : DESKTOP_MAX_VOICES
-  const cueLookahead = mobileMode ? 0.04 : 0.015
+  const cueLookahead = mobileMode ? 0.06 : 0.015
 
   const trackVoice = (node: AudioScheduledSourceNode) => {
     activeVoices++
@@ -224,14 +230,20 @@ export function createIntroAudio(
     o.stop(end + 0.02)
   }
 
-  const piano = (m: number, when: number, v: number) => {
-    ;(
-      [
+  const pianoHarmonics = mobileMode
+    ? ([
+        [1, 1, 2.6],
+        [2, 0.35, 1.4],
+      ] as const)
+    : ([
         [1, 1, 3.0],
         [2, 0.35, 1.7],
         [3, 0.14, 1.0],
-      ] as const
-    ).forEach(([h, a, len]) =>
+      ] as const)
+
+  const piano = (m: number, when: number, v: number) => {
+    for (let i = 0; i < pianoHarmonics.length; i++) {
+      const [h, a, len] = pianoHarmonics[i]
       voice(
         'sine',
         hz(m) * h * (1 + h * h * 0.0004),
@@ -241,8 +253,8 @@ export function createIntroAudio(
         0,
         len,
         5600,
-      ),
-    )
+      )
+    }
   }
 
   const strings = (notes: number[], when: number, dur: number, v: number) => {
