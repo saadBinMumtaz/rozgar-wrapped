@@ -97,6 +97,16 @@ export default function DoorIntro({
   const [showGate, setShowGate] = useState(false)
   const [tabHidden, setTabHidden] = useState(false)
 
+  // Lock page scroll while intro is active so fixed controls are always scroll-independent
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [])
+
   // Keep intro AudioContext gain synced with mute state
   useEffect(() => {
     audioRef.current?.setMuted(muted)
@@ -529,6 +539,11 @@ export default function DoorIntro({
 
       const markLanded = () => {
         if (disposed || landed) return
+        // Never leave the paper frozen mid-throw: snap timeline past landing if timer fired early
+        const now = performance.now()
+        if (t0 === null || (now - t0) / 1000 < 8.1) {
+          t0 = now - 8200
+        }
         landed = true
         setShowHint(true)
         R.domElement.style.cursor = 'pointer'

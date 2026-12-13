@@ -77,6 +77,7 @@ export default function LandingHero({
   const [showIntro, setShowIntro] = useState<boolean>(
     () => !readHasOpenedBefore(),
   )
+  const [introRunKey, setIntroRunKey] = useState<number>(0)
   const [underlineRun, setUnderlineRun] = useState<number>(() =>
     readHasOpenedBefore() ? 1 : 0,
   )
@@ -102,6 +103,7 @@ export default function LandingHero({
 
   const handleRefold = useCallback(() => {
     stopPressAmbience()
+    setIntroRunKey((k) => k + 1)
     setShowIntro(true)
     setLeftIn(false)
     setRightIn(false)
@@ -282,6 +284,7 @@ export default function LandingHero({
     return (
       <Suspense fallback={<div className="door-intro-fallback" />}>
         <DoorIntro
+          key={introRunKey}
           muted={muted}
           onToggleMute={onToggleMute}
           onComplete={handleIntroComplete}
