@@ -409,3 +409,218 @@ export function ParallelUniversePage({
     </div>
   )
 }
+
+export interface CareerReportPrintSheetProps extends CareerIntelPageProps {
+  scanUrl: string
+  qrDataUrl: string
+  colophonText: string
+}
+
+/**
+ * Print-only A4 broadsheet supplement rendered for `Print career report PDF`.
+ * Hidden on screen; shown only when `body.printing-career-report` is active during `@media print`.
+ */
+export function CareerReportPrintSheet({
+  entry,
+  report,
+  editionBadge,
+  usedFallback,
+  scanUrl,
+  qrDataUrl,
+  colophonText,
+}: CareerReportPrintSheetProps) {
+  const { analytics } = report
+  const strategies = buildParallelStrategies(
+    analytics,
+    entry.dream_role,
+    entry.top_skill,
+  )
+  const apps = Math.max(1, analytics.applications)
+  const funnelRows = [
+    {
+      label: 'Applications dispatched',
+      count: analytics.applications,
+      pct: analytics.applications > 0 ? 100 : 0,
+    },
+    {
+      label: 'Logged responses',
+      count: analytics.responseCount,
+      pct: analytics.responseRatePct ?? 0,
+    },
+    {
+      label: 'Live interviews reached',
+      count: analytics.interviews,
+      pct: analytics.interviewRatePct ?? 0,
+    },
+    {
+      label: 'Offers closed',
+      count: analytics.offers,
+      pct: analytics.offerPerAppPct ?? 0,
+    },
+  ]
+
+  return (
+    <section
+      className="times-career-print-sheet"
+      aria-hidden="true"
+    >
+      <header className="times-career-print-header">
+        <div className="times-classified-meta-row">
+          <span>LAHORE, DECEMBER 2026 · CAREER INTELLIGENCE SUPPLEMENT</span>
+          <span>{editionBadge ?? 'Year-end edition'}</span>
+        </div>
+        <h1 className="times-career-print-masthead">The Rozgar Times</h1>
+        <p className="times-classified-byline">
+          <strong>{entry.display_name}</strong>
+          {entry.role ? ` · ${entry.role}` : ''}
+          {entry.dream_role ? ` → ${entry.dream_role}` : ''}
+          {entry.top_skill ? ` · Skill: ${entry.top_skill}` : ''}
+        </p>
+      </header>
+
+      <div className="times-career-print-section">
+        <h2 className="times-classified-kicker">
+          I. Career X-Ray — Observed Facts &amp;{' '}
+          {usedFallback || !report.validatedByModel
+            ? 'House-style Interpretation'
+            : 'AI Interpretation (gpt-5.4-mini)'}
+        </h2>
+        <div className="times-intel-grid">
+          <table className="times-intel-table">
+            <tbody>
+              <tr>
+                <th scope="row">Applications sent</th>
+                <td>{analytics.applications.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <th scope="row">Observed response rate</th>
+                <td>
+                  {fmtPct(analytics.responseRatePct)} ({analytics.responseCount})
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Interview rate</th>
+                <td>
+                  {fmtPct(analytics.interviewRatePct)} ({analytics.interviews})
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Offer rate (of interviews)</th>
+                <td>
+                  {fmtPct(analytics.offerRatePct)} ({analytics.offers})
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Silence rate</th>
+                <td>
+                  {fmtPct(analytics.silenceRatePct)} ({analytics.noResponseCount})
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div>
+            <p className="times-intel-prose">{report.xrayInterpretation}</p>
+            <p className="times-intel-evidence">{report.xrayEvidence}</p>
+            <p className="times-intel-prose" style={{ marginTop: '6px' }}>
+              {report.skillGapNote}
+            </p>
+            <p className="times-intel-evidence">{report.skillGapEvidence}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="times-career-print-section">
+        <h2 className="times-classified-kicker">
+          II. Application Autopsy — Observed Funnel &amp; Non-Blaming Hypothesis
+        </h2>
+        <div className="times-intel-grid">
+          <ul className="times-autopsy-funnel">
+            {funnelRows.map((row) => (
+              <li key={row.label} className="times-autopsy-row">
+                <div className="times-autopsy-row-head">
+                  <span>{row.label}</span>
+                  <strong>
+                    {row.count.toLocaleString()} ({row.pct}%)
+                  </strong>
+                </div>
+                <div className="times-autopsy-track">
+                  <span
+                    className="times-autopsy-bar"
+                    style={{
+                      width: `${
+                        analytics.applications > 0
+                          ? Math.max(
+                              row.count > 0 ? 4 : 0,
+                              Math.min(100, (row.count / apps) * 100),
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div>
+            <p className="times-intel-prose">{report.autopsyHypothesis}</p>
+            <p className="times-intel-evidence">{report.autopsyEvidence}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="times-career-print-section">
+        <h2 className="times-classified-kicker">
+          III. 2027 Career Prescription — Three Evidence-Tied Moves
+        </h2>
+        <ol className="times-intel-three-cols">
+          {report.prescriptions.slice(0, 3).map((item, idx) => (
+            <li key={item.category} className="times-intel-col-item">
+              <span className="times-intel-col-num">
+                Move 0{idx + 1} · {item.title}
+              </span>
+              <p className="times-intel-prose">{item.action}</p>
+              <p className="times-intel-evidence">{item.evidenceMetric}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="times-career-print-section">
+        <h2 className="times-classified-kicker">
+          IV. Parallel Editions — Reality vs Illustrative Simulations (Not Predictions)
+        </h2>
+        <div className="times-intel-three-cols">
+          {strategies.map((strat) => (
+            <div key={strat.id} className="times-intel-col-item">
+              <span className="times-parallel-kicker">{strat.kicker}</span>
+              <strong className="times-parallel-headline">{strat.headline}</strong>
+              <p className="times-intel-prose">
+                {strat.volumeLabel} · {strat.projectedInterviewsRange} ·{' '}
+                {strat.projectedOffersRange}
+              </p>
+              <p className="times-intel-evidence">
+                Assumptions: {strat.assumptions}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <footer className="times-career-print-footer">
+        {qrDataUrl && (
+          <img
+            src={qrDataUrl}
+            alt="Edition QR code"
+            className="times-career-print-qr"
+          />
+        )}
+        <div>
+          <p className="times-intel-evidence">
+            {editionBadge ?? 'Year-end edition'} · {scanUrl}
+          </p>
+          <p className="times-intel-evidence">{colophonText}</p>
+        </div>
+      </footer>
+    </section>
+  )
+}

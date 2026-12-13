@@ -14,11 +14,13 @@ import {
 import NewspaperPage, { type ChartRevealStage } from './NewspaperPage'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
+import { exportCareerReportPng } from '../../utils/exportCareerReport'
 import { DEMO_SAMPLE_JOBS } from '../../data/demoEdition'
 import { resolveCareerReport } from '../../utils/careerAnalytics'
 import {
   ApplicationAutopsyPage,
   CareerPrescriptionPage,
+  CareerReportPrintSheet,
   CareerXrayPage,
   ParallelUniversePage,
 } from './CareerIntelPages'
@@ -181,6 +183,7 @@ export default function TimesStage({
   const [qrRendered, setQrRendered] = useState(false)
   const [printQrUrl, setPrintQrUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)
+  const [isDownloadingReport, setIsDownloadingReport] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [jobs, setJobs] = useState<JobClassifiedsResponse | null>(null)
@@ -228,8 +231,57 @@ export default function TimesStage({
   const handlePrint = useCallback(() => {
     unlockAudio()
     playButtonClick()
+    document.body.classList.remove('printing-career-report')
     window.print()
   }, [])
+
+  const handlePrintCareerReport = useCallback(() => {
+    unlockAudio()
+    playButtonClick()
+    document.body.classList.add('printing-career-report')
+    const cleanup = () => {
+      document.body.classList.remove('printing-career-report')
+      window.removeEventListener('afterprint', cleanup)
+    }
+    window.addEventListener('afterprint', cleanup)
+    window.setTimeout(cleanup, 4000)
+    window.print()
+  }, [])
+
+  const handleDownloadCareerReport = useCallback(async () => {
+    if (isDownloadingReport) return
+    unlockAudio()
+    playButtonClick()
+    setIsDownloadingReport(true)
+    try {
+      await exportCareerReportPng({
+        entry,
+        report: careerReport,
+        slug,
+        editionBadge,
+        scanUrl,
+        qrDataUrl: printQrUrl,
+        colophonText,
+        usedFallback,
+      })
+      onToast?.('Career report saved as PNG.')
+    } catch {
+      onToast?.('Could not export the career report right now.')
+    } finally {
+      setIsDownloadingReport(false)
+    }
+  }, [
+    careerReport,
+    colophonText,
+    editionBadge,
+    entry,
+    isDownloadingReport,
+    onToast,
+    printQrUrl,
+    scanUrl,
+    slug,
+    usedFallback,
+  ])
 
   const isReducedMotion = () =>
     typeof window !== 'undefined' &&
@@ -1465,6 +1517,23 @@ export default function TimesStage({
                       >
                         Print this edition
                       </button>
+                      <button
+                        type="button"
+                        className="broadsheet-notice-btn times-share-btn"
+                        disabled={isDownloadingReport}
+                        onClick={() => void handleDownloadCareerReport()}
+                      >
+                        {isDownloadingReport
+                          ? 'Saving…'
+                          : 'Download career report PNG'}
+                      </button>
+                      <button
+                        type="button"
+                        className="broadsheet-notice-btn times-share-btn"
+                        onClick={handlePrintCareerReport}
+                      >
+                        Print career report PDF
+                      </button>
                       {onMakeMine && (
                         <button
                           type="button"
@@ -1694,6 +1763,15 @@ export default function TimesStage({
           )}
         </svg>
       </div>
+      <CareerReportPrintSheet
+        entry={entry}
+        report={careerReport}
+        editionBadge={editionBadge}
+        usedFallback={usedFallback}
+        scanUrl={scanUrl}
+        qrDataUrl={printQrUrl}
+        colophonText={colophonText}
+      />
     </div>
   )
 }
