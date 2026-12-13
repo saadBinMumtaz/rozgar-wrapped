@@ -698,6 +698,44 @@ export default function CreateForm({
               </p>
             )}
 
+            {monthlySyncPrompt && (
+              <div className="monthly-sync-warning" role="status">
+                <p>
+                  Monthly rows total{' '}
+                  <strong>
+                    {monthlySyncPrompt.apps.toLocaleString()} applications
+                  </strong>{' '}
+                  and{' '}
+                  <strong>
+                    {monthlySyncPrompt.ints.toLocaleString()} interviews
+                  </strong>
+                  , which differs from your typed totals below.
+                </p>
+                <div className="monthly-sync-actions">
+                  <button
+                    type="button"
+                    className="times-sheet-btn times-sheet-btn-compact"
+                    onClick={() =>
+                      applyMonthlyTotals(
+                        monthlySyncPrompt.apps,
+                        monthlySyncPrompt.ints,
+                        monthlySyncPrompt.offers,
+                      )
+                    }
+                  >
+                    Update totals to match monthly sum
+                  </button>
+                  <button
+                    type="button"
+                    className="times-sheet-btn times-sheet-btn-compact"
+                    onClick={() => setMonthlySyncPrompt(null)}
+                  >
+                    Keep my typed totals
+                  </button>
+                </div>
+              </div>
+            )}
+
             <p className="letter-salutation">Dear Editor,</p>
 
             <p className="letter-para">
@@ -920,58 +958,6 @@ export default function CreateForm({
                   (header: <code>month,applications,interviews</code>; example:{' '}
                   <code>October,31,5</code>; max 12 rows).
                 </p>
-
-                {monthlySyncPrompt && (
-                  <div className="monthly-sync-warning" role="status">
-                    <p>
-                      Monthly rows total{' '}
-                      <strong>
-                        {monthlySyncPrompt.apps.toLocaleString()} applications
-                      </strong>{' '}
-                      and{' '}
-                      <strong>
-                        {monthlySyncPrompt.ints.toLocaleString()} interviews
-                      </strong>
-                      , which differs from your typed totals above.
-                    </p>
-                    <div className="monthly-sync-actions">
-                      <button
-                        type="button"
-                        className="times-sheet-btn times-sheet-btn-compact"
-                        onClick={() =>
-                          applyMonthlyTotals(
-                            monthlySyncPrompt.apps,
-                            monthlySyncPrompt.ints,
-                            monthlySyncPrompt.offers,
-                          )
-                        }
-                      >
-                        Update totals to match monthly sum
-                      </button>
-                      <button
-                        type="button"
-                        className="times-sheet-btn times-sheet-btn-compact"
-                        onClick={() => setMonthlySyncPrompt(null)}
-                      >
-                        Keep my typed totals
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {csvStatus && (
-                  <p className="monthly-csv-status" role="status">
-                    {csvStatus}
-                  </p>
-                )}
-
-                {csvErrors.length > 0 && (
-                  <div className="monthly-csv-errors" role="alert">
-                    {csvErrors.map((errMsg) => (
-                      <p key={errMsg}>{errMsg}</p>
-                    ))}
-                  </div>
-                )}
 
                 <div
                   className="monthly-grid"
