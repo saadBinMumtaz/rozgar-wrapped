@@ -7581,19 +7581,90 @@ body {
 }
 
 @media (max-width: 780px) {
+  .times-contact-paper-wrap {
+    align-items: flex-start;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.45rem 0.5rem 0.75rem;
+  }
+
+  .times-classified-sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0.7rem 0.75rem;
+    gap: 0.55rem;
+  }
+
+  .times-classified-head-main {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
   .times-classified-body {
-    gap: 0.5rem;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
   }
 
   .times-vacant-col {
-    padding-bottom: 0.45rem;
+    padding-bottom: 0.5rem;
+    border-right: 0;
+    border-bottom: 1px solid rgba(21, 21, 21, 0.3);
+  }
+
+  .times-vacant-item {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .times-vacant-apply {
+    min-height: 44px;
+    padding: 0.35rem 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .times-share-qr-row {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .times-share-qr-frame {
+    align-self: center;
   }
 
   .times-share-qr-box,
   .times-share-qr-box img,
   .times-share-qr-box canvas {
-    width: 68px !important;
-    height: 68px !important;
+    width: 84px !important;
+    height: 84px !important;
+  }
+
+  .times-share-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .times-share-btn {
+    min-height: 44px;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.78rem;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 520px) {
+  .times-share-actions-grid {
+    grid-template-columns: 1fr;
   }
 }
 
