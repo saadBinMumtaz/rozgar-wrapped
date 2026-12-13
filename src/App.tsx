@@ -625,14 +625,16 @@ export default function App() {
         </main>
       )}
 
-      <footer className="colophon-footer">
-        <span className="mono-label colophon-brand">
-          COLOPHON &mdash; THE ROZGAR TIMES &middot; 2026
-        </span>
-        <span className="mono-label colophon-credit">
-          Built with Netlify AI Gateway + Database
-        </span>
-      </footer>
+      {route.kind !== 'home' && (
+        <footer className="colophon-footer">
+          <span className="mono-label colophon-brand">
+            COLOPHON &mdash; THE ROZGAR TIMES &middot; 2026
+          </span>
+          <span className="mono-label colophon-credit">
+            Built with Netlify AI Gateway + Database
+          </span>
+        </footer>
+      )}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

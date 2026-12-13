@@ -20,7 +20,7 @@ interface LandingHeroProps {
   onOpenWrapped: (slug: string) => void
 }
 
-const UNDERLINE_D = 'M36 22 Q450 38 864 18'
+const UNDERLINE_D = 'M28 22 Q450 36 872 18'
 
 export default function LandingHero({
   stats,
@@ -102,7 +102,6 @@ export default function LandingHero({
       if (drawElapsed < drawDur) {
         drop.setAttribute('opacity', '0.85')
         const raw = drawElapsed / drawDur
-        // Same ease-in-out feel as edition pen
         const k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2
         const pt = path.getPointAtLength(len * k)
         path.style.strokeDashoffset = String(len * (1 - k))
@@ -142,49 +141,80 @@ export default function LandingHero({
   const hasLiveFigures = editionsPrinted > 0 || totalAppsCounted > 0
 
   return (
-    <div className="times-frontdoor">
-      <div className="times-sheet-wrap">
-        <article className="times-paper-sheet times-sheet-unfold">
-          {/* Masthead */}
-          <header className="times-front-header">
-            <div className="times-dateline-bar">
-              <span>Lahore, December 2026</span>
-              <span className="times-dateline-mid">Year-end edition</span>
-              <button
-                type="button"
-                className="times-square-control"
-                onClick={onToggleMute}
-                aria-pressed={muted}
-                aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
-                title={muted ? 'Unmute sounds' : 'Mute sounds'}
-              >
-                {muted ? 'Sound: Off' : 'Sound: On'}
-              </button>
-            </div>
+    <div className="broadsheet-stage">
+      <article className="broadsheet-sheet">
+        {/* Masthead & dateline */}
+        <header className="broadsheet-masthead">
+          <div className="broadsheet-ear-row">
+            <span className="broadsheet-ear-note">Job Hunt Year-in-Review</span>
+            <button
+              type="button"
+              className="broadsheet-sound-notice"
+              onClick={onToggleMute}
+              aria-pressed={muted}
+              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            >
+              {muted ? 'Sound: Off' : 'Sound: On'}
+            </button>
+          </div>
 
-            <div className="times-masthead-wrap">
-              <div className="times-masthead-title">The Rozgar Times</div>
-            </div>
-            <div className="times-double-rule" aria-hidden="true" />
-            <div className="times-edition-subbar">
-              <span>VOL. I &middot; NO. 2026</span>
-              <span>
-                {statsStatus === 'ready' && editionsPrinted >= 10
-                  ? `${editionsPrinted.toLocaleString()} editions printed`
-                  : 'Job Hunt Year-in-Review'}
-              </span>
-            </div>
-          </header>
+          <div className="broadsheet-title">The Rozgar Times</div>
 
-          {/* Front-page headline with single fountain-pen underline + primary actions */}
-          <section className="times-lead-headline-block">
-            <h1 className="times-front-h1">
+          <div className="broadsheet-dateline">
+            <span>Lahore, December 2026</span>
+            <span>VOL. I, NO. 2026</span>
+            <span>Price: Free</span>
+          </div>
+        </header>
+
+        {/* Three-column broadsheet body: Left rail, Centre lead (widest), Right rail */}
+        <div className="broadsheet-columns">
+          {/* Left rail: How it is printed */}
+          <section
+            className="broadsheet-col broadsheet-col-left"
+            aria-label="How it is printed"
+          >
+            <h2 className="broadsheet-col-head">How it is printed</h2>
+            <p className="broadsheet-lead-note">
+              Every job hunt leaves a paper trail. Set yours in newsprint in
+              sixty seconds.
+            </p>
+            <ol className="broadsheet-steps">
+              <li>
+                <span className="broadsheet-step-num">1.</span>
+                <span>
+                  You tell your year, by voice in Urdu or English, or by form.
+                </span>
+              </li>
+              <li>
+                <span className="broadsheet-step-num">2.</span>
+                <span>
+                  Netlify AI Gateway writes your persona, headlines and letter.
+                </span>
+              </li>
+              <li>
+                <span className="broadsheet-step-num">3.</span>
+                <span>
+                  Netlify Database archives every edition, permanent share link
+                  and gallery place.
+                </span>
+              </li>
+            </ol>
+          </section>
+
+          {/* Centre column (widest): Kicker, Headline, Pen underline, Standfirst, Buttons */}
+          <section
+            className="broadsheet-col broadsheet-col-centre"
+            aria-label="Front page lead"
+          >
+            <p className="broadsheet-kicker">Year-End Edition</p>
+            <h1 className="broadsheet-headline">
               You looked for work all year. That is front-page news.
             </h1>
 
-            <div className="times-pen-underline-stage" aria-hidden="true">
+            <div className="broadsheet-pen-stage" aria-hidden="true">
               <svg
-                className="times-pen-underline-svg"
+                className="broadsheet-pen-svg"
                 viewBox="0 0 900 44"
                 preserveAspectRatio="xMidYMid meet"
               >
@@ -204,7 +234,7 @@ export default function LandingHero({
 
                 <circle
                   ref={dropRef}
-                  cx={36}
+                  cx={28}
                   cy={22}
                   r={4.2}
                   fill="#111"
@@ -219,7 +249,7 @@ export default function LandingHero({
                   strokeLinecap="round"
                 />
 
-                {/* Same fountain pen geometry & shadow as the edition stage */}
+                {/* Exact fountain pen geometry & shadow from edition stage */}
                 <g ref={penRef} opacity={0} style={{ pointerEvents: 'none' }}>
                   <path
                     ref={penShadeRef}
@@ -277,17 +307,22 @@ export default function LandingHero({
               </svg>
             </div>
 
-            <div className="times-hero-cta-row">
+            <p className="broadsheet-standfirst">
+              Your applications, interviews, comebacks, and a letter from your
+              future self, printed as a shareable front page.
+            </p>
+
+            <div className="broadsheet-actions">
               <button
                 type="button"
-                className="times-sheet-btn times-sheet-btn-primary times-hero-cta-main"
+                className="broadsheet-notice-btn broadsheet-notice-btn-main"
                 onClick={onOpenSample}
               >
                 Read the sample edition
               </button>
               <button
                 type="button"
-                className="times-sheet-btn times-hero-cta-secondary"
+                className="broadsheet-notice-btn"
                 onClick={onStartCreate}
               >
                 Print yours
@@ -295,177 +330,121 @@ export default function LandingHero({
             </div>
           </section>
 
-          {/* How The Rozgar Times is printed + Live archive figures */}
-          <section
-            className="times-how-band"
-            aria-label="How The Rozgar Times is printed"
+          {/* Right rail: Archive ledger weather box + Recent editions classifieds */}
+          <aside
+            className="broadsheet-col broadsheet-col-right"
+            aria-label="Archive ledger and recent editions"
           >
-            <div className="times-how-notice">
-              <div className="times-section-kicker">PRESS NOTICE</div>
-              <h2 className="times-how-heading">
-                How The Rozgar Times is printed
-              </h2>
-              <ol className="times-how-list">
-                <li>
-                  <span className="times-how-num">1.</span>
-                  <span>
-                    You tell your year, by voice in Urdu or English, or by form.
-                  </span>
-                </li>
-                <li>
-                  <span className="times-how-num">2.</span>
-                  <span>
-                    Netlify AI Gateway writes your persona, headlines and letter.
-                  </span>
-                </li>
-                <li>
-                  <span className="times-how-num">3.</span>
-                  <span>
-                    Netlify Database archives every edition, permanent share link
-                    and gallery place.
-                  </span>
-                </li>
-              </ol>
-            </div>
-
-            <aside
-              className="times-archive-figures"
-              aria-label="Live archive figures"
-              aria-live="polite"
-            >
-              <div className="times-section-kicker">LIVE ARCHIVE LEDGER</div>
+            <div className="broadsheet-weather-box" aria-live="polite">
+              <h2 className="broadsheet-col-head">Archive ledger</h2>
               {statsStatus === 'loading' ? (
-                <p className="times-archive-status">
-                  Reading the press ledger from Netlify Database…
-                </p>
+                <p className="broadsheet-status">Reading the ledger…</p>
               ) : statsStatus === 'error' ? (
-                <p className="times-archive-status">
-                  Archive ledger unavailable right now. The sample edition still
-                  opens above.
+                <p className="broadsheet-status">
+                  Archive ledger unavailable right now.
                 </p>
               ) : hasLiveFigures ? (
-                <div className="times-archive-grid">
+                <div className="broadsheet-figures">
                   {editionsPrinted > 0 && (
-                    <div className="times-archive-stat">
-                      <span className="times-archive-num">
+                    <div className="broadsheet-figure">
+                      <span className="broadsheet-figure-num">
                         {editionsPrinted.toLocaleString()}
                       </span>
-                      <span className="times-archive-label">
+                      <span className="broadsheet-figure-label">
                         {pluralLabel(
                           editionsPrinted,
-                          'Edition printed',
-                          'Editions printed',
+                          'edition printed',
+                          'editions printed',
                         )}
                       </span>
                     </div>
                   )}
                   {totalAppsCounted > 0 && (
-                    <div className="times-archive-stat">
-                      <span className="times-archive-num">
+                    <div className="broadsheet-figure">
+                      <span className="broadsheet-figure-num">
                         {totalAppsCounted.toLocaleString()}
                       </span>
-                      <span className="times-archive-label">
+                      <span className="broadsheet-figure-label">
                         {pluralLabel(
                           totalAppsCounted,
-                          'Application counted',
-                          'Applications counted',
+                          'application counted',
+                          'applications counted',
                         )}
                       </span>
                     </div>
                   )}
                 </div>
               ) : (
-                <p className="times-archive-status">
-                  No reader editions archived yet. Print yours to open the 2026
-                  ledger.
+                <p className="broadsheet-status">
+                  No reader editions archived yet.
                 </p>
               )}
-              <p className="times-archive-footnote">
-                {statsStatus === 'error'
-                  ? 'Netlify Database offline in this session.'
-                  : 'Read live from Netlify Database.'}
-              </p>
-            </aside>
-          </section>
-
-          {/* Recent reader editions */}
-          <section
-            className="times-gallery-block"
-            aria-label="Recent reader editions"
-            aria-live="polite"
-          >
-            <div className="times-section-bar">
-              <h2 className="times-gallery-heading">Recent editions</h2>
-              <span className="times-dateline-mid">Fresh off the press</span>
             </div>
 
-            {galleryStatus === 'loading' ? (
-              <div className="times-archive-notice-box">
-                <p className="times-archive-status">
-                  Fetching recent editions from the archive…
+            <div className="broadsheet-classifieds" aria-live="polite">
+              <h2 className="broadsheet-col-head">Recent editions</h2>
+              {galleryStatus === 'loading' ? (
+                <p className="broadsheet-status">
+                  Fetching recent editions…
                 </p>
-              </div>
-            ) : galleryStatus === 'error' ? (
-              <div className="times-archive-notice-box">
-                <p className="times-archive-status">
-                  Recent editions could not be loaded right now. Read the sample
-                  edition above or print yours.
+              ) : galleryStatus === 'error' ? (
+                <p className="broadsheet-status">
+                  Recent editions could not be loaded right now.
                 </p>
-              </div>
-            ) : gallery.length === 0 ? (
-              <div className="times-archive-notice-box">
-                <p className="times-archive-status">
-                  No reader editions in the archive yet. Be the first to go to
-                  press.
+              ) : gallery.length === 0 ? (
+                <p className="broadsheet-status">
+                  No reader editions in the archive yet.
                 </p>
-              </div>
-            ) : (
-              <div className="times-edition-cols">
-                {gallery.map((item) => (
-                  <a
-                    key={item.slug}
-                    href={`/w/${item.slug}`}
-                    className="times-edition-item"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      onOpenWrapped(item.slug)
-                    }}
-                  >
-                    <span className="times-edition-byline">
-                      {getFirstName(item.display_name)}
-                      {item.role ? ` — ${item.role}` : ''}
-                    </span>
-                    <h3 className="times-edition-persona">{item.persona}</h3>
-                    <div className="times-edition-ledger">
-                      <div>
-                        <strong>{item.applications.toLocaleString()}</strong>
-                        <span className="mono-label">
+              ) : (
+                <ul className="broadsheet-classified-list">
+                  {gallery.slice(0, 6).map((item) => (
+                    <li key={item.slug} className="broadsheet-classified-item">
+                      <a
+                        href={`/w/${item.slug}`}
+                        className="broadsheet-classified-link"
+                        onClick={(event) => {
+                          event.preventDefault()
+                          onOpenWrapped(item.slug)
+                        }}
+                      >
+                        <span className="broadsheet-classified-head">
+                          {getFirstName(item.display_name)}
+                          {item.role ? `, ${item.role}` : ''}
+                        </span>
+                        <span className="broadsheet-classified-persona">
+                          {item.persona}
+                        </span>
+                        <span className="broadsheet-classified-figures">
+                          {item.applications.toLocaleString()}{' '}
                           {pluralLabel(
                             item.applications,
-                            'APPLICATION',
-                            'APPLICATIONS',
-                          )}
-                        </span>
-                      </div>
-                      <div>
-                        <strong>{item.interviews.toLocaleString()}</strong>
-                        <span className="mono-label">
+                            'application',
+                            'applications',
+                          )}{' '}
+                          &middot; {item.interviews.toLocaleString()}{' '}
                           {pluralLabel(
                             item.interviews,
-                            'INTERVIEW',
-                            'INTERVIEWS',
-                          )}
+                            'interview',
+                            'interviews',
+                          )}{' '}
+                          &mdash; Read edition
                         </span>
-                      </div>
-                    </div>
-                    <span className="times-edition-read">Read edition →</span>
-                  </a>
-                ))}
-              </div>
-            )}
-          </section>
-        </article>
-      </div>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </aside>
+        </div>
+
+        {/* Folio footer */}
+        <footer className="broadsheet-folio">
+          <span>Page 1</span>
+          <span>Printed with Netlify AI Gateway and Netlify Database</span>
+          <span>2026</span>
+        </footer>
+      </article>
     </div>
   )
 }

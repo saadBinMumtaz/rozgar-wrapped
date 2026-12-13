@@ -6164,3 +6164,384 @@ body {
   height: auto;
   overflow: visible;
 }
+
+/* ==========================================================================
+   Broadsheet Front Page — One Sheet on Dark Background
+   ========================================================================== */
+
+.broadsheet-stage {
+  min-height: 100dvh;
+  background: #0c0c0c;
+  padding: clamp(0.75rem, 2.5vw, 2rem) clamp(0.5rem, 2.5vw, 2rem);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-x: hidden;
+}
+
+.broadsheet-sheet {
+  width: 100%;
+  max-width: 1220px;
+  background: #e6e4df;
+  color: #151515;
+  padding: clamp(1rem, 2.6vw, 2.4rem) clamp(1rem, 3vw, 2.75rem)
+    clamp(1rem, 2vw, 1.75rem);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+}
+
+.broadsheet-masthead {
+  text-align: center;
+}
+
+.broadsheet-ear-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.broadsheet-ear-note {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.78rem;
+  font-variant: small-caps;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #151515;
+}
+
+.broadsheet-sound-notice {
+  background: transparent;
+  border: none;
+  padding: 0.35rem 0.2rem;
+  min-height: 44px;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.78rem;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #151515;
+  cursor: pointer;
+}
+
+.broadsheet-title {
+  font-family: 'UnifrakturMaguntia', 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2.4rem, 7.6vw, 6.2rem);
+  line-height: 1.02;
+  color: #151515;
+  padding-bottom: 0.45rem;
+  border-bottom: 4px double #151515;
+}
+
+.broadsheet-dateline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #151515;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #151515;
+}
+
+.broadsheet-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1.15fr);
+  gap: 0;
+  margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  align-items: start;
+}
+
+.broadsheet-col {
+  min-width: 0;
+  padding: 0 clamp(0.9rem, 1.8vw, 1.5rem);
+}
+
+.broadsheet-col-left {
+  padding-left: 0;
+  border-right: 1px solid #151515;
+}
+
+.broadsheet-col-centre {
+  text-align: center;
+}
+
+.broadsheet-col-right {
+  padding-right: 0;
+  border-left: 1px solid #151515;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.broadsheet-col-head {
+  margin: 0 0 0.75rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant: small-caps;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #151515;
+}
+
+.broadsheet-kicker {
+  margin: 0 0 0.55rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant: small-caps;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #151515;
+}
+
+.broadsheet-headline {
+  margin: 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(2rem, 4.1vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: #151515;
+}
+
+.broadsheet-pen-stage {
+  position: relative;
+  width: min(100%, 540px);
+  margin: 0.15rem auto 0.65rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.broadsheet-pen-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.broadsheet-standfirst {
+  margin: 0 auto 1.4rem;
+  max-width: 44ch;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1rem, 1.3vw, 1.18rem);
+  font-style: italic;
+  line-height: 1.42;
+  color: #151515;
+}
+
+.broadsheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.broadsheet-notice-btn {
+  min-height: 44px;
+  padding: 0.75rem 1.35rem;
+  border: 1.5px solid #151515;
+  border-radius: 0;
+  background: transparent;
+  color: #151515;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.broadsheet-notice-btn:hover {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.broadsheet-notice-btn-main {
+  background: #151515;
+  color: #e6e4df;
+}
+
+.broadsheet-notice-btn-main:hover {
+  background: #151515;
+  color: #e6e4df;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.broadsheet-lead-note {
+  margin: 0 0 0.85rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: #151515;
+}
+
+.broadsheet-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.broadsheet-steps li {
+  display: grid;
+  grid-template-columns: 1.3rem 1fr;
+  gap: 0.3rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: #151515;
+}
+
+.broadsheet-step-num {
+  font-weight: 700;
+}
+
+.broadsheet-weather-box {
+  border: 1px solid #151515;
+  padding: 0.85rem 0.95rem;
+}
+
+.broadsheet-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.85rem;
+}
+
+.broadsheet-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.broadsheet-figure-num {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #151515;
+}
+
+.broadsheet-figure-label {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.8rem;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: #151515;
+}
+
+.broadsheet-status {
+  margin: 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: #151515;
+}
+
+.broadsheet-classified-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.broadsheet-classified-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 44px;
+  color: #151515;
+  text-decoration: none;
+}
+
+.broadsheet-classified-head {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.78rem;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #151515;
+}
+
+.broadsheet-classified-persona {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #151515;
+}
+
+.broadsheet-classified-figures {
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: #151515;
+}
+
+.broadsheet-classified-link:hover .broadsheet-classified-persona {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.broadsheet-folio {
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  padding-top: 0.65rem;
+  border-top: 1px solid #151515;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #151515;
+}
+
+@media (max-width: 900px) {
+  .broadsheet-columns {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .broadsheet-col {
+    padding: 0;
+    border: none;
+  }
+
+  .broadsheet-col-centre {
+    order: 1;
+  }
+
+  .broadsheet-col-left {
+    order: 2;
+  }
+
+  .broadsheet-col-right {
+    order: 3;
+  }
+
+  .broadsheet-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .broadsheet-notice-btn {
+    width: 100%;
+  }
+}
