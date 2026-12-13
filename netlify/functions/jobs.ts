@@ -24,7 +24,7 @@ const FETCH_TIMEOUT_MS = 6000
 const MAX_RETURNED = 3
 
 const SENIOR_EXCLUDE_RE =
-  /\b(senior|sr\.?|staff|principal|lead|director|vp|vice president|head of|chief|cto|ceo|cfo|manager|architect|iii|iv|v)\b/i
+  /\b(senior|sr\.?|staff|principal|lead|director|vp|vice president|head of|chief|cto|ceo|cfo|manager|architect|founding|executive|distinguished|mid[- ]?level|iii|iv|v)\b/i
 
 const JUNIOR_POSITIVE_RE =
   /\b(junior|jr\.?|entry[- ]?level|associate|intern|graduate|early[- ]?career|trainee|apprentice)\b/i
@@ -122,11 +122,13 @@ function filterForEdition(
     if (seen.has(key)) continue
     seen.add(key)
 
-    // 1. Exclude senior / management titles strictly
+    // 1. Exclude senior / mid-level / management titles strictly
     if (SENIOR_EXCLUDE_RE.test(job.title)) continue
 
-    // 2. Exclude country-locked listings (US only, EU only, etc.)
-    if (!isGloballyEligible(job.location)) continue
+    // 2. Exclude country-locked listings in either location OR title (US only, EU only, etc.)
+    if (COUNTRY_LOCKED_RE.test(job.title) || !isGloballyEligible(job.location)) {
+      continue
+    }
 
     const haystack = `${job.title} ${(job.tags ?? []).join(' ')}`.toLowerCase()
     const jobFamily = detectRoleFamily(haystack)
@@ -369,6 +371,7 @@ export default async function handler(req: Request): Promise<Response> {
       {
         source: cached.source,
         cachedAt: cached.fetchedAt,
+        cachedFallback: true,
         listings: matched,
       },
       { status: 200 },

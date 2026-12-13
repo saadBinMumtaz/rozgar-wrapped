@@ -1275,14 +1275,13 @@ export default function TimesStage({
                     <p className="times-vacant-source">
                       Source: {jobs.source ?? 'Remote job board'}
                       {jobs.cachedAt
-                        ? ` · Cached ${new Date(jobs.cachedAt).toLocaleDateString(
-                            'en-US',
-                            {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            },
-                          )}`
+                        ? ` · ${jobs.cachedFallback ? 'Last cached' : 'Cached'} ${new Date(
+                            jobs.cachedAt,
+                          ).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}`
                         : ''}
                     </p>
                   </section>

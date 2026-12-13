@@ -92,5 +92,6 @@ export interface JobListing {
 export interface JobClassifiedsResponse {
   source: string | null
   cachedAt: string | null
+  cachedFallback?: boolean
   listings: JobListing[]
 }
