@@ -10,9 +10,11 @@ let mutedCache: boolean | null = null
 function readStoredMuted(): boolean {
   if (mutedCache !== null) return mutedCache
   try {
-    mutedCache = window.localStorage.getItem(STORAGE_KEY) === '1'
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    // Default sound OFF until explicitly enabled by the visitor
+    mutedCache = raw === null ? true : raw === '1'
   } catch {
-    mutedCache = false
+    mutedCache = true
   }
   return mutedCache
 }

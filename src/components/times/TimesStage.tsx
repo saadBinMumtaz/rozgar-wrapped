@@ -151,10 +151,14 @@ export default function TimesStage({
   const [isDownloading, setIsDownloading] = useState(false)
   const [jobs, setJobs] = useState<JobClassifiedsResponse | null>(null)
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/w/${slug}`
-      : `/w/${slug}`
+  const isLocalDev =
+    typeof window !== 'undefined' &&
+    /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(window.location.hostname)
+  const canonicalOrigin =
+    typeof window !== 'undefined' && !isLocalDev
+      ? window.location.origin
+      : 'https://rozgar-wrapped.netlify.app'
+  const shareUrl = `${canonicalOrigin}/w/${slug}`
   const scanUrl = `${shareUrl}?scan=1`
 
   const handleDownloadFrontPage = useCallback(async () => {
@@ -1159,7 +1163,18 @@ export default function TimesStage({
               <header className="times-classified-header">
                 <div className="times-classified-meta-row">
                   <span>The Rozgar Times</span>
-                  <span>{editionBadge ?? 'Year-end edition'}</span>
+                  <span className="times-classified-meta-right">
+                    <span>{editionBadge ?? 'Year-end edition'}</span>
+                    <button
+                      type="button"
+                      className="broadsheet-sound-notice broadsheet-sound-boxed times-end-sound-btn"
+                      onClick={onToggleMute}
+                      aria-pressed={muted}
+                      aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+                    >
+                      {muted ? 'Sound: Off' : 'Sound: On'}
+                    </button>
+                  </span>
                 </div>
                 <div className="times-classified-head-main">
                   <div className="times-classified-title-block">
@@ -1269,6 +1284,11 @@ export default function TimesStage({
                       />
                       {!qrRendered && (
                         <p className="times-share-qr-fallback">{scanUrl}</p>
+                      )}
+                      {isLocalDev && (
+                        <p className="times-qr-dev-note">
+                          Dev preview: QR points to production URL.
+                        </p>
                       )}
                     </div>
                     <div className="times-share-actions-grid">

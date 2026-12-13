@@ -7989,3 +7989,56 @@ body {
     radial-gradient(rgba(21, 21, 21, 0.065) 0.6px, transparent 0.7px);
   background-size: 100% 100%, 19px 19px;
 }
+
+/* ==========================================================================
+   Step 7: Standardised Ink-Only Hover, Focus, Active, Disabled States
+   ========================================================================== */
+
+.broadsheet-sound-notice:hover {
+  background: #151515;
+  color: #e6e4df;
+  opacity: 1;
+}
+
+.broadsheet-notice-btn:active,
+.broadsheet-sound-notice:active,
+.broadsheet-ledger-btn:active,
+.broadsheet-retry-btn:active,
+.broadsheet-refold-btn:active,
+.broadsheet-index-link:active,
+.times-vacant-apply:active,
+.times-sheet-btn:active,
+.times-btn:active {
+  transform: translateY(1px);
+  opacity: 0.85;
+}
+
+.broadsheet-notice-btn:disabled,
+.broadsheet-ledger-btn:disabled,
+.times-sheet-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.times-classified-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.times-end-sound-btn {
+  min-height: 32px;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.7rem;
+}
+
+.times-qr-dev-note {
+  margin: 0.25rem 0 0;
+  max-width: 92px;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.64rem;
+  font-style: italic;
+  line-height: 1.25;
+  color: #151515;
+}
