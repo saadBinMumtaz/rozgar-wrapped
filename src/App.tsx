@@ -111,68 +111,58 @@ export default function App() {
     }
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
+  const loadCommunityData = useCallback(async () => {
+    setGalleryStatus('loading')
+    setStatsStatus('loading')
 
-    async function loadCommunityData() {
-      setGalleryStatus('loading')
-      setStatsStatus('loading')
+    const [galleryOutcome, statsOutcome] = await Promise.allSettled([
+      fetch('/.netlify/functions/gallery'),
+      fetch('/.netlify/functions/stats'),
+    ])
 
-      const [galleryOutcome, statsOutcome] = await Promise.allSettled([
-        fetch('/.netlify/functions/gallery'),
-        fetch('/.netlify/functions/stats'),
-      ])
-
-      if (cancelled) return
-
-      if (
-        galleryOutcome.status === 'fulfilled' &&
-        galleryOutcome.value.ok
-      ) {
-        try {
-          const data = (await galleryOutcome.value.json()) as {
-            entries?: GalleryItem[]
-          }
-          if (Array.isArray(data.entries)) {
-            setGallery(data.entries)
-            setGalleryStatus('ready')
-          } else {
-            setGalleryStatus('error')
-          }
-        } catch {
+    if (galleryOutcome.status === 'fulfilled' && galleryOutcome.value.ok) {
+      try {
+        const data = (await galleryOutcome.value.json()) as {
+          entries?: GalleryItem[]
+        }
+        if (Array.isArray(data.entries)) {
+          setGallery(data.entries)
+          setGalleryStatus('ready')
+        } else {
           setGalleryStatus('error')
         }
-      } else {
+      } catch {
         setGalleryStatus('error')
       }
+    } else {
+      setGalleryStatus('error')
+    }
 
-      if (statsOutcome.status === 'fulfilled' && statsOutcome.value.ok) {
-        try {
-          const data = (await statsOutcome.value.json()) as Partial<WrappedStats>
-          if (typeof data.total === 'number') {
-            setStats({
-              total: data.total,
-              totalApplications: Number(data.totalApplications ?? 0),
-              avgApplications: Number(data.avgApplications ?? 0),
-              avgInterviews: Number(data.avgInterviews ?? 0),
-            })
-            setStatsStatus('ready')
-          } else {
-            setStatsStatus('error')
-          }
-        } catch {
+    if (statsOutcome.status === 'fulfilled' && statsOutcome.value.ok) {
+      try {
+        const data = (await statsOutcome.value.json()) as Partial<WrappedStats>
+        if (typeof data.total === 'number') {
+          setStats({
+            total: data.total,
+            totalApplications: Number(data.totalApplications ?? 0),
+            avgApplications: Number(data.avgApplications ?? 0),
+            avgInterviews: Number(data.avgInterviews ?? 0),
+          })
+          setStatsStatus('ready')
+        } else {
           setStatsStatus('error')
         }
-      } else {
+      } catch {
         setStatsStatus('error')
       }
-    }
-
-    void loadCommunityData()
-    return () => {
-      cancelled = true
+    } else {
+      setStatsStatus('error')
     }
   }, [])
+
+  useEffect(() => {
+    void loadCommunityData()
+  }, [loadCommunityData])
 
   const navigate = useCallback((nextRoute: RouteState) => {
     let targetPath = '/'
@@ -504,6 +494,7 @@ export default function App() {
             statsStatus={statsStatus}
             gallery={gallery}
             galleryStatus={galleryStatus}
+            onRetryArchive={() => void loadCommunityData()}
             muted={muted}
             onToggleMute={handleToggleMute}
             onStartCreate={() => {

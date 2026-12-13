@@ -44,6 +44,7 @@ interface LandingHeroProps {
   statsStatus?: 'loading' | 'ready' | 'error'
   gallery: GalleryItem[]
   galleryStatus?: 'loading' | 'ready' | 'error'
+  onRetryArchive?: () => void
   muted: boolean
   onToggleMute: () => void
   onStartCreate: () => void
@@ -58,6 +59,7 @@ export default function LandingHero({
   statsStatus = 'ready',
   gallery,
   galleryStatus = 'ready',
+  onRetryArchive,
   muted,
   onToggleMute,
   onStartCreate,
@@ -425,6 +427,7 @@ export default function LandingHero({
         <div className="broadsheet-columns">
           {/* Left rail: How it is printed */}
           <section
+            id="how-printed"
             ref={leftColRef}
             className={`broadsheet-col broadsheet-col-left broadsheet-reveal ${leftIn ? 'broadsheet-reveal-in' : ''}`}
             aria-label="How it is printed"
@@ -601,112 +604,167 @@ export default function LandingHero({
             </div>
           </section>
 
-          {/* Right rail: Archive ledger weather box + Recent editions classifieds */}
+          {/* Right rail: Archive ledger weather box + Recent editions + Index */}
           <aside
+            id="archive-ledger"
             ref={rightColRef}
             className={`broadsheet-col broadsheet-col-right broadsheet-reveal ${rightIn ? 'broadsheet-reveal-in' : ''}`}
             aria-label="Archive ledger and recent editions"
           >
-            <div className="broadsheet-weather-box" aria-live="polite">
-              <h2 className="broadsheet-col-head">Archive ledger</h2>
-              {statsStatus === 'loading' ? (
-                <p className="broadsheet-status">Reading the ledger…</p>
-              ) : statsStatus === 'error' ? (
+            {statsStatus === 'loading' || galleryStatus === 'loading' ? (
+              <div className="broadsheet-weather-box" aria-live="polite">
+                <h2 className="broadsheet-col-head">Archive ledger</h2>
                 <p className="broadsheet-status">
-                  Archive ledger unavailable right now.
+                  Fetching the archive ledger.
                 </p>
-              ) : hasLiveFigures ? (
-                <div className="broadsheet-figures">
-                  {editionsPrinted > 0 && (
-                    <div className="broadsheet-figure">
-                      <span className="broadsheet-figure-num">
-                        {editionsPrinted.toLocaleString()}
-                      </span>
-                      <span className="broadsheet-figure-label">
-                        {pluralLabel(
-                          editionsPrinted,
-                          'edition printed',
-                          'editions printed',
-                        )}
-                      </span>
-                    </div>
-                  )}
-                  {totalAppsCounted > 0 && (
-                    <div className="broadsheet-figure">
-                      <span className="broadsheet-figure-num">
-                        {totalAppsCounted.toLocaleString()}
-                      </span>
-                      <span className="broadsheet-figure-label">
-                        {pluralLabel(
-                          totalAppsCounted,
-                          'application counted',
-                          'applications counted',
-                        )}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              ) : (
+              </div>
+            ) : statsStatus === 'error' ||
+              galleryStatus === 'error' ||
+              (!hasLiveFigures && gallery.length === 0) ? (
+              <div className="broadsheet-weather-box" aria-live="polite">
+                <h2 className="broadsheet-col-head">Archive ledger</h2>
                 <p className="broadsheet-status">
-                  No reader editions archived yet.
+                  No editions filed yet. Print the first.
                 </p>
-              )}
-            </div>
+                {(statsStatus === 'error' || galleryStatus === 'error') &&
+                  onRetryArchive && (
+                    <button
+                      type="button"
+                      className="broadsheet-retry-btn"
+                      onClick={() => {
+                        unlockAudio()
+                        playButtonClick()
+                        onRetryArchive()
+                      }}
+                    >
+                      Retry
+                    </button>
+                  )}
+              </div>
+            ) : (
+              <>
+                {hasLiveFigures && (
+                  <div className="broadsheet-weather-box" aria-live="polite">
+                    <h2 className="broadsheet-col-head">Archive ledger</h2>
+                    <div className="broadsheet-figures">
+                      {editionsPrinted > 0 && (
+                        <div className="broadsheet-figure">
+                          <span className="broadsheet-figure-num">
+                            {editionsPrinted.toLocaleString()}
+                          </span>
+                          <span className="broadsheet-figure-label">
+                            {pluralLabel(
+                              editionsPrinted,
+                              'edition printed',
+                              'editions printed',
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      {totalAppsCounted > 0 && (
+                        <div className="broadsheet-figure">
+                          <span className="broadsheet-figure-num">
+                            {totalAppsCounted.toLocaleString()}
+                          </span>
+                          <span className="broadsheet-figure-label">
+                            {pluralLabel(
+                              totalAppsCounted,
+                              'application counted',
+                              'applications counted',
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
-            <div className="broadsheet-classifieds" aria-live="polite">
-              <h2 className="broadsheet-col-head">Recent editions</h2>
-              {galleryStatus === 'loading' ? (
-                <p className="broadsheet-status">
-                  Fetching recent editions…
-                </p>
-              ) : galleryStatus === 'error' ? (
-                <p className="broadsheet-status">
-                  Recent editions could not be loaded right now.
-                </p>
-              ) : gallery.length === 0 ? (
-                <p className="broadsheet-status">
-                  No reader editions in the archive yet.
-                </p>
-              ) : (
-                <ul className="broadsheet-classified-list">
-                  {gallery.slice(0, 6).map((item) => (
-                    <li key={item.slug} className="broadsheet-classified-item">
-                      <a
-                        href={`/w/${item.slug}`}
-                        className="broadsheet-classified-link"
-                        onClick={(event) => {
-                          event.preventDefault()
-                          onOpenWrapped(item.slug)
-                        }}
-                      >
-                        <span className="broadsheet-classified-head">
-                          {getFirstName(item.display_name)}
-                          {item.role ? `, ${item.role}` : ''}
-                        </span>
-                        <span className="broadsheet-classified-persona">
-                          {item.persona}
-                        </span>
-                        <span className="broadsheet-classified-figures">
-                          {item.applications.toLocaleString()}{' '}
-                          {pluralLabel(
-                            item.applications,
-                            'application',
-                            'applications',
-                          )}{' '}
-                          &middot; {item.interviews.toLocaleString()}{' '}
-                          {pluralLabel(
-                            item.interviews,
-                            'interview',
-                            'interviews',
-                          )}{' '}
-                          &mdash; Read edition
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+                {gallery.length > 0 && (
+                  <div className="broadsheet-classifieds" aria-live="polite">
+                    <h2 className="broadsheet-col-head">Recent editions</h2>
+                    <ul className="broadsheet-classified-list">
+                      {gallery.slice(0, 6).map((item) => (
+                        <li
+                          key={item.slug}
+                          className="broadsheet-classified-item"
+                        >
+                          <a
+                            href={`/w/${item.slug}`}
+                            className="broadsheet-classified-link"
+                            onClick={(event) => {
+                              event.preventDefault()
+                              onOpenWrapped(item.slug)
+                            }}
+                          >
+                            <span className="broadsheet-classified-head">
+                              {getFirstName(item.display_name)}
+                              {item.role ? `, ${item.role}` : ''}
+                            </span>
+                            <span className="broadsheet-classified-persona">
+                              {item.persona}
+                            </span>
+                            <span className="broadsheet-classified-figures">
+                              {item.applications.toLocaleString()}{' '}
+                              {pluralLabel(
+                                item.applications,
+                                'application',
+                                'applications',
+                              )}{' '}
+                              &middot; {item.interviews.toLocaleString()}{' '}
+                              {pluralLabel(
+                                item.interviews,
+                                'interview',
+                                'interviews',
+                              )}{' '}
+                              &mdash; Read edition
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Structural newspaper furniture: Index box */}
+            <nav className="broadsheet-index-box" aria-label="Inside this issue">
+              <h2 className="broadsheet-col-head">Index</h2>
+              <ul className="broadsheet-index-list">
+                <li>
+                  <button
+                    type="button"
+                    className="broadsheet-index-link"
+                    onClick={onOpenSample}
+                  >
+                    <span>Sample edition</span>
+                    <span className="broadsheet-index-page">p. 2</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className="broadsheet-index-link"
+                    onClick={onStartCreate}
+                  >
+                    <span>Print yours</span>
+                    <span className="broadsheet-index-page">p. 3</span>
+                  </button>
+                </li>
+                <li>
+                  <a href="#how-printed" className="broadsheet-index-link">
+                    <span>How printed</span>
+                    <span className="broadsheet-index-page">p. 1</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#archive-ledger" className="broadsheet-index-link">
+                    <span>Archive</span>
+                    <span className="broadsheet-index-page">p. 1</span>
+                  </a>
+                </li>
+              </ul>
+            </nav>
           </aside>
         </div>
 

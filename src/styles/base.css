@@ -6833,3 +6833,85 @@ body {
     filter: none !important;
   }
 }
+
+/* ==========================================================================
+   Full-height column rules, Index box, and quiet Retry button
+   ========================================================================== */
+
+.broadsheet-columns {
+  align-items: stretch;
+}
+
+.broadsheet-col-right {
+  justify-content: space-between;
+}
+
+.broadsheet-retry-btn {
+  margin-top: 0.45rem;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0;
+  min-height: 44px;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.82rem;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.12em;
+  color: #151515;
+  cursor: pointer;
+}
+
+.broadsheet-retry-btn:hover {
+  opacity: 0.65;
+}
+
+.broadsheet-retry-btn:focus-visible {
+  outline: 2px solid #151515;
+  outline-offset: 2px;
+}
+
+.broadsheet-index-box {
+  margin-top: auto;
+  border: 1px solid #151515;
+  padding: 0.75rem 0.9rem;
+}
+
+.broadsheet-index-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.broadsheet-index-link {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: none;
+  padding: 0.2rem 0;
+  font-family: 'Old Standard TT', Georgia, serif;
+  font-size: 0.9rem;
+  color: #151515;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.broadsheet-index-link:hover {
+  opacity: 0.68;
+}
+
+.broadsheet-index-link:focus-visible {
+  outline: 2px solid #151515;
+  outline-offset: 2px;
+}
+
+.broadsheet-index-page {
+  font-style: italic;
+  font-size: 0.85rem;
+}
