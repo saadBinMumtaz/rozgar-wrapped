@@ -9,6 +9,7 @@ import {
   playPaperWhoosh,
   playPenScratch,
   playStampThud,
+  startContinuousPenScratch,
   unlockAudio,
 } from '../../utils/sound'
 import NewspaperPage, { type ChartRevealStage } from './NewspaperPage'
@@ -457,17 +458,36 @@ export default function TimesStage({
 
       if (!(await glidePen(startPt.x, startPt.y, runId))) return false
       inkDrop(startPt.x, startPt.y)
-      playPenScratch(1.1)
 
-      return tween(
-        1100,
-        (k) => {
-          p.style.strokeDashoffset = String(len * (1 - k))
-          const q = p.getPointAtLength(len * k)
-          setPen(q.x, q.y, 1, 0)
-        },
-        runId,
-      )
+      const strokeAudio = startContinuousPenScratch()
+      let prevX = startPt.x
+      let prevY = startPt.y
+      let prevTime = performance.now()
+      const avgSpeed = Math.max(0.25, len / 1100) // SVG px per ms
+
+      try {
+        return await tween(
+          1100,
+          (k) => {
+            p.style.strokeDashoffset = String(len * (1 - k))
+            const q = p.getPointAtLength(len * k)
+            setPen(q.x, q.y, 1, 0)
+            const now = performance.now()
+            const dt = Math.max(4, now - prevTime)
+            const instSpeed = Math.hypot(q.x - prevX, q.y - prevY) / dt
+            // Ease-in/out edge taper so stroke starts and finishes smoothly
+            const edgeFade = Math.min(1, k * 10, (1 - k) * 10)
+            const normalized = Math.min(1, (instSpeed / (avgSpeed * 1.45)) * edgeFade)
+            strokeAudio?.setSpeed(normalized)
+            prevX = q.x
+            prevY = q.y
+            prevTime = now
+          },
+          runId,
+        )
+      } finally {
+        strokeAudio?.stop()
+      }
     },
     [glidePen, inkDrop, setPen, tween],
   )

@@ -903,6 +903,97 @@ export function playCopyBlip(): void {
 }
 
 /** Fountain pen nib scratching across newsprint paper */
+let cachedContinuousNibBuf: AudioBuffer | null = null
+let cachedContinuousNibRate = 0
+
+function getContinuousNibBuffer(ctx: AudioContext): AudioBuffer {
+  if (cachedContinuousNibBuf && cachedContinuousNibRate === ctx.sampleRate) {
+    return cachedContinuousNibBuf
+  }
+  const len = Math.max(1, Math.floor(ctx.sampleRate * 1.6))
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate)
+  const ch = buf.getChannelData(0)
+  // Smooth continuous paper-grain noise with zero periodic stops/starts
+  let last = 0
+  for (let n = 0; n < len; n++) {
+    const white = Math.random() * 2 - 1
+    last = last * 0.42 + white * 0.58
+    ch[n] = last * 0.24
+  }
+  cachedContinuousNibBuf = buf
+  cachedContinuousNibRate = ctx.sampleRate
+  return buf
+}
+
+export interface PenStrokeAudioHandle {
+  setSpeed: (normalizedSpeed: number) => void
+  stop: () => void
+}
+
+/**
+ * Continuous smooth nib-on-paper scratch for circling and line drawing.
+ * Volume and brightness track instantaneous pen speed; no writing stops/starts.
+ */
+export function startContinuousPenScratch(): PenStrokeAudioHandle | null {
+  try {
+    const nodes = readyNodes()
+    if (!nodes) return null
+    const { ctx, out } = nodes
+    const src = ctx.createBufferSource()
+    src.buffer = getContinuousNibBuffer(ctx)
+    src.loop = true
+
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.setValueAtTime(2100, ctx.currentTime)
+
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.setValueAtTime(4800, ctx.currentTime)
+
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime)
+
+    src.connect(hp)
+    hp.connect(lp)
+    lp.connect(gain)
+    gain.connect(out)
+    src.start()
+
+    let stopped = false
+
+    return {
+      setSpeed(normalizedSpeed: number) {
+        if (stopped) return
+        const now = ctx.currentTime
+        if (isSoundMuted()) {
+          gain.gain.setTargetAtTime(0.0001, now, 0.025)
+          return
+        }
+        const s = Math.max(0, Math.min(1, normalizedSpeed))
+        const targetGain = 0.015 + s * 0.165
+        const targetCutoff = 3600 + s * 2800
+        gain.gain.setTargetAtTime(targetGain, now, 0.035)
+        lp.frequency.setTargetAtTime(targetCutoff, now, 0.04)
+      },
+      stop() {
+        if (stopped) return
+        stopped = true
+        const now = ctx.currentTime
+        try {
+          gain.gain.cancelScheduledValues(now)
+          gain.gain.setTargetAtTime(0.0001, now, 0.02)
+          src.stop(now + 0.09)
+        } catch {
+          // Ignore already stopped source
+        }
+      },
+    }
+  } catch {
+    return null
+  }
+}
+
 export function playPenScratch(sec = 1.1): void {
   try {
     const nodes = readyNodes()
