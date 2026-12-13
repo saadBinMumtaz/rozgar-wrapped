@@ -168,7 +168,15 @@ export default function DoorIntro({
       }
 
       const R = renderer
-      R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+      const isCompactViewport = () =>
+        window.innerWidth <= 768 ||
+        (typeof navigator !== 'undefined' &&
+          /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))
+      const applyPixelRatio = () => {
+        const cap = isCompactViewport() ? 1.25 : 1.5
+        R.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap))
+      }
+      applyPixelRatio()
       R.localClippingEnabled = true
       R.shadowMap.enabled = true
       R.toneMapping = THREE.ACESFilmicToneMapping
@@ -181,6 +189,7 @@ export default function DoorIntro({
 
       onResize = () => {
         if (!renderer) return
+        applyPixelRatio()
         renderer.setSize(window.innerWidth, window.innerHeight)
         const a = window.innerWidth / Math.max(1, window.innerHeight)
         C.aspect = a
@@ -194,7 +203,8 @@ export default function DoorIntro({
       const key = new THREE.SpotLight(0xffffff, 1.15, 30, 0.55, 0.8)
       key.position.set(-3, 4, 7)
       key.castShadow = true
-      key.shadow.mapSize.set(1024, 1024)
+      const shadowRes = isCompactViewport() ? 512 : 1024
+      key.shadow.mapSize.set(shadowRes, shadowRes)
       S.add(key)
 
       // Dark wooden door with brass LETTERS plate, screws, trim, slit, flap
@@ -651,7 +661,9 @@ export default function DoorIntro({
       let lastDoorGone = -1
       let lastBentSettled = false
       const footsteps = [0.8, 1.35, 1.9, 2.4]
+      const footstepKeys = ['s0', 's1', 's2', 's3']
       const shoves = [3.7, 4.7, 5.6]
+      const shoveKeys = ['p0', 'p1', 'p2']
 
       onVisibility = () => {
         setTabHidden(document.hidden)
@@ -666,13 +678,13 @@ export default function DoorIntro({
         }
         const t = t0 === null ? 0 : (now - t0) / 1000
 
-        // Exact timeline audio cues: footsteps, flap, three shoves, clank, thud
+        // Exact timeline audio cues: footsteps, flap, three shoves, clank, thud (zero per-frame allocations)
         for (let i = 0; i < footsteps.length; i++) {
-          cue(`s${i}`, footsteps[i], t, () => audio?.playFootstep(i))
+          cue(footstepKeys[i], footsteps[i], t, () => audio?.playFootstep(i))
         }
         cue('flap', 3.3, t, () => audio?.playFlap())
         for (let i = 0; i < shoves.length; i++) {
-          cue(`p${i}`, shoves[i], t, () => audio?.playShove())
+          cue(shoveKeys[i], shoves[i], t, () => audio?.playShove())
         }
         cue('clank', 6.45, t, () => audio?.playClank())
         cue('thud', 7.35, t, () => audio?.playThud())

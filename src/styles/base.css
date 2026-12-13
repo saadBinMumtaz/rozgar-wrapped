@@ -8366,6 +8366,12 @@ body {
   animation-play-state: paused !important;
 }
 
+@media (max-width: 768px) {
+  .door-intro-grain {
+    animation: none !important;
+  }
+}
+
 .letter-consent-notice {
   margin: 0.75rem 0 0.85rem;
   padding: 0.65rem 0.8rem;

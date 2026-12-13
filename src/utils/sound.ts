@@ -650,7 +650,11 @@ function getOrCreateContext(): AudioContext | null {
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext
       if (!Ctor) return null
-      audioCtx = new Ctor()
+      try {
+        audioCtx = new Ctor({ latencyHint: 'playback' })
+      } catch {
+        audioCtx = new Ctor()
+      }
 
       const compressor = audioCtx.createDynamicsCompressor()
       compressor.threshold.value = -10

@@ -21,7 +21,17 @@ export interface IntroAudioEngine {
 }
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
-const MAX_ACTIVE_VOICES = 28
+const DESKTOP_MAX_VOICES = 28
+const MOBILE_MAX_VOICES = 16
+
+function isMobileAudioEnv(): boolean {
+  if (typeof window === 'undefined') return false
+  return (
+    window.innerWidth <= 768 ||
+    (typeof navigator !== 'undefined' &&
+      /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))
+  )
+}
 
 // Precomputed IR samples cached once per sampleRate
 let cachedIrRate = 0
@@ -113,6 +123,9 @@ export function createIntroAudio(
   let scoreStarted = false
   let disposed = false
   let activeVoices = 0
+  const mobileMode = isMobileAudioEnv()
+  const maxActiveVoices = mobileMode ? MOBILE_MAX_VOICES : DESKTOP_MAX_VOICES
+  const cueLookahead = mobileMode ? 0.04 : 0.015
 
   const trackVoice = (node: AudioScheduledSourceNode) => {
     activeVoices++
@@ -128,12 +141,12 @@ export function createIntroAudio(
     v: number,
     type: OscillatorType = 'sine',
   ) => {
-    if (disposed || ac.state !== 'running' || activeVoices >= MAX_ACTIVE_VOICES) {
+    if (disposed || ac.state !== 'running' || activeVoices >= maxActiveVoices) {
       return
     }
     const o = ac.createOscillator()
     const g = ac.createGain()
-    const n = ac.currentTime + 0.015
+    const n = ac.currentTime + cueLookahead
     o.type = type
     o.frequency.setValueAtTime(f, n)
     o.frequency.exponentialRampToValueAtTime(Math.max(1, end), n + dur)
@@ -152,10 +165,10 @@ export function createIntroAudio(
     vol: number,
     type: BiquadFilterType = 'lowpass',
   ) => {
-    if (disposed || ac.state !== 'running' || activeVoices >= MAX_ACTIVE_VOICES) {
+    if (disposed || ac.state !== 'running' || activeVoices >= maxActiveVoices) {
       return
     }
-    const n = ac.currentTime + 0.015
+    const n = ac.currentTime + cueLookahead
     const s = ac.createBufferSource()
     s.buffer = whiteBuf
     s.loop = true
@@ -185,7 +198,7 @@ export function createIntroAudio(
     detune = 0,
     vibratoNode?: GainNode,
   ) => {
-    if (disposed || activeVoices >= MAX_ACTIVE_VOICES) return
+    if (disposed || activeVoices >= maxActiveVoices) return
     const o = ac.createOscillator()
     const f = ac.createBiquadFilter()
     const g = ac.createGain()
