@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { createIntroAudio, type IntroAudioEngine } from '../utils/introAudio'
 
 export interface DoorIntroProps {
   muted: boolean
@@ -84,12 +85,25 @@ export default function DoorIntro({
   const hostRef = useRef<HTMLDivElement | null>(null)
   const grainRef = useRef<HTMLCanvasElement | null>(null)
   const beginRef = useRef<(() => void) | null>(null)
+  const audioRef = useRef<IntroAudioEngine | null>(null)
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
   const completeRef = useRef(onComplete)
   completeRef.current = onComplete
 
   const [showHint, setShowHint] = useState(false)
   const [showWhite, setShowWhite] = useState(false)
   const [showGate, setShowGate] = useState(false)
+
+  // Keep intro AudioContext gain synced with mute state
+  useEffect(() => {
+    audioRef.current?.setMuted(muted)
+    if (!muted && audioRef.current) {
+      void audioRef.current.tryResume().then((running) => {
+        if (running) audioRef.current?.startScoreAndAmbience()
+      })
+    }
+  }, [muted])
 
   // Film grain canvas (320x320 noise)
   useEffect(() => {
@@ -112,7 +126,14 @@ export default function DoorIntro({
 
   const handleGateClick = useCallback(() => {
     setShowGate(false)
-    beginRef.current?.()
+    const audio = audioRef.current
+    if (audio) {
+      void audio.tryResume().finally(() => {
+        beginRef.current?.()
+      })
+    } else {
+      beginRef.current?.()
+    }
   }, [])
 
   useEffect(() => {
@@ -476,18 +497,30 @@ export default function DoorIntro({
       puff.position.set(0, 0, 2.45)
       S.add(puff)
 
+      const audio = createIntroAudio(mutedRef.current)
+      audioRef.current = audio
+
       // Exact timeline state
       let t0: number | null = null
       let open = 0
       let openAt = 0
       let landed = false
       let endTriggered = false
+      const done: Record<string, boolean> = {}
+
+      const cue = (name: string, at: number, t: number, fn: () => void) => {
+        if (t > at && !done[name]) {
+          done[name] = true
+          if (t - at < 0.3) fn()
+        }
+      }
 
       const unfold = () => {
         if (!landed || open > 0) return
         openAt = performance.now()
         open = 0.001
         setShowHint(false)
+        audio?.playUnfoldFinale()
       }
 
       const ray = new THREE.Raycaster()
@@ -523,13 +556,43 @@ export default function DoorIntro({
           '(prefers-reduced-motion: reduce)',
         ).matches
         t0 = performance.now() - (reduced ? 12000 : 0)
+        if (audio?.isRunning()) {
+          audio.startScoreAndAmbience()
+        }
       }
       beginRef.current = begin
-      begin()
+
+      // Start automatically if audio is allowed (or muted), otherwise show the gate
+      if (audio && !mutedRef.current) {
+        void audio.tryResume()
+        timers.push(
+          window.setTimeout(() => {
+            if (disposed) return
+            if (audio.isRunning() || mutedRef.current) {
+              begin()
+            } else {
+              setShowGate(true)
+            }
+          }, 400),
+        )
+      } else {
+        begin()
+      }
 
       const frame = (now: number) => {
         if (disposed) return
         const t = t0 === null ? 0 : (now - t0) / 1000
+
+        // Exact timeline audio cues: footsteps, flap, three shoves, clank, thud
+        ;[0.8, 1.35, 1.9, 2.4].forEach((at, i) =>
+          cue(`s${i}`, at, t, () => audio?.playFootstep(i)),
+        )
+        cue('flap', 3.3, t, () => audio?.playFlap())
+        ;[3.7, 4.7, 5.6].forEach((at, i) =>
+          cue(`p${i}`, at, t, () => audio?.playShove()),
+        )
+        cue('clank', 6.45, t, () => audio?.playClank())
+        cue('thud', 7.35, t, () => audio?.playThud())
 
         // Passer-by blocks light under slot
         glow.opacity =
@@ -667,6 +730,8 @@ export default function DoorIntro({
       if (onResize) window.removeEventListener('resize', onResize)
       if (onPointerMove) window.removeEventListener('pointermove', onPointerMove)
       if (onKeyDown) window.removeEventListener('keydown', onKeyDown)
+      audioRef.current?.dispose()
+      audioRef.current = null
       if (renderer) {
         renderer.dispose()
         if (renderer.domElement.parentNode) {
