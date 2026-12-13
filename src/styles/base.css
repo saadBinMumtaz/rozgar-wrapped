@@ -6145,3 +6145,22 @@ body {
   line-height: 1.4;
   color: var(--ink);
 }
+
+/* ==========================================================================
+   Front-page fountain pen underline stage
+   ========================================================================== */
+
+.times-pen-underline-stage {
+  position: relative;
+  width: min(100%, 760px);
+  margin: 0.25rem auto 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.times-pen-underline-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
