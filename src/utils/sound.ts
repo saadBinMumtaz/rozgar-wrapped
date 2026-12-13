@@ -196,6 +196,109 @@ export function stopPressAmbience(): void {
   teardownAmbienceNodes(0.45)
 }
 
+/** Dry paper fold rustle on opening the folded newspaper. */
+export function playPaperFoldRustle(): void {
+  const ready = readyNodes()
+  if (!ready || !noiseBuffer) return
+  try {
+    const { ctx, out } = ready
+    const now = ctx.currentTime
+    const src = ctx.createBufferSource()
+    src.buffer = noiseBuffer
+    src.loop = true
+
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.setValueAtTime(900, now)
+
+    const bp = ctx.createBiquadFilter()
+    bp.type = 'bandpass'
+    bp.frequency.setValueAtTime(2100, now)
+    bp.frequency.exponentialRampToValueAtTime(1150, now + 0.32)
+    bp.Q.setValueAtTime(1.1, now)
+
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.linearRampToValueAtTime(0.18, now + 0.04)
+    g.gain.linearRampToValueAtTime(0.09, now + 0.14)
+    g.gain.linearRampToValueAtTime(0.15, now + 0.22)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36)
+
+    src.connect(hp)
+    hp.connect(bp)
+    bp.connect(g)
+    g.connect(out)
+    src.start(now)
+    src.stop(now + 0.38)
+  } catch {
+    // ignore
+  }
+}
+
+/** Soft wide sheet whoosh as the folded broadsheet expands. */
+export function playSheetUnfoldWhoosh(): void {
+  const ready = readyNodes()
+  if (!ready || !noiseBuffer) return
+  try {
+    const { ctx, out } = ready
+    const now = ctx.currentTime
+    const src = ctx.createBufferSource()
+    src.buffer = noiseBuffer
+    src.loop = true
+
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.setValueAtTime(320, now)
+    lp.frequency.exponentialRampToValueAtTime(1100, now + 0.22)
+    lp.frequency.exponentialRampToValueAtTime(260, now + 0.56)
+
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.linearRampToValueAtTime(0.22, now + 0.16)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.58)
+
+    src.connect(lp)
+    lp.connect(g)
+    g.connect(out)
+    src.start(now)
+    src.stop(now + 0.6)
+  } catch {
+    // ignore
+  }
+}
+
+/** Low physical press thump when the broadsheet settles on the desk. */
+export function playPressSettleThump(): void {
+  const ready = readyNodes()
+  if (!ready) return
+  try {
+    const { ctx, out } = ready
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const lp = ctx.createBiquadFilter()
+    const g = ctx.createGain()
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(92, now)
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.22)
+
+    lp.type = 'lowpass'
+    lp.frequency.setValueAtTime(170, now)
+
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.linearRampToValueAtTime(0.34, now + 0.014)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28)
+
+    osc.connect(lp)
+    lp.connect(g)
+    g.connect(out)
+    osc.start(now)
+    osc.stop(now + 0.3)
+  } catch {
+    // ignore
+  }
+}
+
 export function setSoundMuted(muted: boolean): boolean {
   mutedCache = muted
   try {

@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GalleryItem, WrappedStats } from '../types/wrapped'
 import { pluralLabel } from '../utils/format'
 import {
   playButtonClick,
+  playPaperFoldRustle,
+  playPenScratch,
+  playPressSettleThump,
+  playSheetUnfoldWhoosh,
   startPressAmbience,
   stopPressAmbience,
   unlockAudio,
 } from '../utils/sound'
 
 const TALLY_STORAGE_KEY = 'rozgar_times_daily_tally'
+const OPENED_STORAGE_KEY = 'rozgar_times_paper_opened'
 
 function readStoredTally(): number {
   try {
@@ -17,6 +22,14 @@ function readStoredTally(): number {
     return Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0
   } catch {
     return 0
+  }
+}
+
+function readHasOpenedBefore(): boolean {
+  try {
+    return window.localStorage.getItem(OPENED_STORAGE_KEY) === '1'
+  } catch {
+    return false
   }
 }
 
@@ -58,12 +71,100 @@ export default function LandingHero({
   const penShadeRef = useRef<SVGPathElement | null>(null)
   const leftColRef = useRef<HTMLElement | null>(null)
   const rightColRef = useRef<HTMLElement | null>(null)
-  const [tally, setTally] = useState<number>(() => readStoredTally())
-  const [leftIn, setLeftIn] = useState(false)
-  const [rightIn, setRightIn] = useState(false)
+  const audioTimersRef = useRef<number[]>([])
 
-  // Start press-room ambience only after the user's first interaction (never autoplay)
+  const [tally, setTally] = useState<number>(() => readStoredTally())
+  const [paperState, setPaperState] = useState<
+    'folded' | 'unfolding' | 'settled'
+  >(() => (readHasOpenedBefore() ? 'settled' : 'folded'))
+  const [underlineRun, setUnderlineRun] = useState<number>(() =>
+    readHasOpenedBefore() ? 1 : 0,
+  )
+  const [leftIn, setLeftIn] = useState(() => readHasOpenedBefore())
+  const [rightIn, setRightIn] = useState(() => readHasOpenedBefore())
+
+  const clearAudioTimers = useCallback(() => {
+    for (const id of audioTimersRef.current) {
+      window.clearTimeout(id)
+    }
+    audioTimersRef.current = []
+  }, [])
+
+  const handleOpenPaper = useCallback(() => {
+    if (paperState !== 'folded') return
+    unlockAudio()
+    try {
+      window.localStorage.setItem(OPENED_STORAGE_KEY, '1')
+    } catch {
+      // ignore storage errors
+    }
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    clearAudioTimers()
+
+    if (reduced) {
+      setPaperState('settled')
+      setLeftIn(true)
+      setRightIn(true)
+      setUnderlineRun((n) => n + 1)
+      startPressAmbience()
+      return
+    }
+
+    setPaperState('unfolding')
+    playPaperFoldRustle()
+
+    audioTimersRef.current.push(
+      window.setTimeout(() => {
+        playSheetUnfoldWhoosh()
+      }, 240),
+      window.setTimeout(() => {
+        playPressSettleThump()
+        setLeftIn(true)
+        setRightIn(true)
+      }, 980),
+      window.setTimeout(() => {
+        setUnderlineRun((n) => n + 1)
+      }, 1020),
+      window.setTimeout(() => {
+        setPaperState('settled')
+        startPressAmbience()
+      }, 1600),
+    )
+  }, [clearAudioTimers, paperState])
+
+  const handleRefold = useCallback(() => {
+    unlockAudio()
+    playPaperFoldRustle()
+    clearAudioTimers()
+    stopPressAmbience()
+    setPaperState('folded')
+    setLeftIn(false)
+    setRightIn(false)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [clearAudioTimers])
+
+  // Keyboard open (Enter / Space) while paper is folded
   useEffect(() => {
+    if (paperState !== 'folded') return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        const tag = (event.target as HTMLElement | null)?.tagName
+        if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT') return
+        event.preventDefault()
+        handleOpenPaper()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [handleOpenPaper, paperState])
+
+  // Returning visitors: start ambience only after first user interaction
+  useEffect(() => {
+    if (paperState !== 'settled') return
     const onFirstInteract = () => {
       unlockAudio()
       startPressAmbience()
@@ -75,12 +176,20 @@ export default function LandingHero({
     return () => {
       window.removeEventListener('pointerdown', onFirstInteract)
       window.removeEventListener('keydown', onFirstInteract)
+    }
+  }, [paperState])
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      clearAudioTimers()
       stopPressAmbience()
     }
-  }, [])
+  }, [clearAudioTimers])
 
-  // Gentle scroll-in rise + fade for the side columns (settled immediately under reduced motion)
+  // Gentle scroll-in rise + fade for returning settled visitors
   useEffect(() => {
+    if (paperState !== 'settled') return
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -103,7 +212,7 @@ export default function LandingHero({
     if (leftColRef.current) observer.observe(leftColRef.current)
     if (rightColRef.current) observer.observe(rightColRef.current)
     return () => observer.disconnect()
-  }, [])
+  }, [paperState])
 
   const handleMarkLedger = () => {
     unlockAudio()
@@ -119,7 +228,9 @@ export default function LandingHero({
     })
   }
 
+  // Single fountain-pen underline moment
   useEffect(() => {
+    if (underlineRun === 0) return
     const path = strokeRef.current
     const pen = penRef.current
     const penBody = penBodyRef.current
@@ -147,6 +258,7 @@ export default function LandingHero({
 
     let rafId = 0
     let cancelled = false
+    let scratchPlayed = false
 
     const setPen = (x: number, y: number, op: number, lift = 0, tilt = 0) => {
       pen.setAttribute('transform', `translate(${x} ${y - lift}) scale(0.55)`)
@@ -161,9 +273,9 @@ export default function LandingHero({
 
     const startPt = path.getPointAtLength(0)
     const endPt = path.getPointAtLength(len)
-    const startDelay = 820
-    const drawDur = 900
-    const liftDur = 280
+    const startDelay = 160
+    const drawDur = 760
+    const liftDur = 240
     const t0 = performance.now()
 
     const tick = (now: number) => {
@@ -172,7 +284,7 @@ export default function LandingHero({
 
       if (elapsed < startDelay) {
         const k = elapsed / startDelay
-        const lift = 60 * (1 - k)
+        const lift = 55 * (1 - k)
         setPen(startPt.x, startPt.y, k, lift, -4 * (1 - k))
         rafId = requestAnimationFrame(tick)
         return
@@ -180,6 +292,10 @@ export default function LandingHero({
 
       const drawElapsed = elapsed - startDelay
       if (drawElapsed < drawDur) {
+        if (!scratchPlayed) {
+          scratchPlayed = true
+          playPenScratch(drawDur / 1000)
+        }
         drop.setAttribute('opacity', '0.85')
         const raw = drawElapsed / drawDur
         const k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2
@@ -196,7 +312,7 @@ export default function LandingHero({
       const liftElapsed = drawElapsed - drawDur
       if (liftElapsed < liftDur) {
         const k = liftElapsed / liftDur
-        setPen(endPt.x + 28 * k, endPt.y, 1 - k, 75 * k, -6 * k)
+        setPen(endPt.x + 28 * k, endPt.y, 1 - k, 70 * k, -6 * k)
         rafId = requestAnimationFrame(tick)
         return
       }
@@ -209,7 +325,7 @@ export default function LandingHero({
       cancelled = true
       cancelAnimationFrame(rafId)
     }
-  }, [])
+  }, [underlineRun])
 
   const editionsPrinted = stats && stats.total > 0 ? stats.total : 0
   const totalAppsCounted =
@@ -220,15 +336,74 @@ export default function LandingHero({
       : 0
   const hasLiveFigures = editionsPrinted > 0 || totalAppsCounted > 0
 
+  if (paperState === 'folded') {
+    return (
+      <div className="broadsheet-stage broadsheet-stage-folded">
+        <article
+          className="broadsheet-folded-paper"
+          onClick={handleOpenPaper}
+          role="region"
+          aria-label="Folded edition of The Rozgar Times"
+        >
+          <div className="broadsheet-ear-row">
+            <button
+              type="button"
+              className="broadsheet-sound-notice broadsheet-sound-boxed"
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleMute()
+              }}
+              aria-pressed={muted}
+              aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            >
+              {muted ? 'Sound: Off' : 'Sound: On'}
+            </button>
+          </div>
+
+          <div className="broadsheet-title">The Rozgar Times</div>
+
+          <div className="broadsheet-dateline">
+            <span>Lahore, December 2026</span>
+            <span>VOL. I, NO. 2026</span>
+            <span>Price: Free</span>
+          </div>
+
+          <div className="broadsheet-folded-lead">
+            <p className="broadsheet-kicker">Year-End Edition</p>
+            <h1 className="broadsheet-headline">
+              You looked for work all year. That is front-page&nbsp;news.
+            </h1>
+            <button
+              type="button"
+              className="broadsheet-notice-btn broadsheet-notice-btn-main broadsheet-open-btn"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleOpenPaper()
+              }}
+            >
+              Open the paper
+            </button>
+          </div>
+
+          <div className="broadsheet-fold-crease" aria-hidden="true" />
+        </article>
+      </div>
+    )
+  }
+
   return (
     <div className="broadsheet-stage">
-      <article className="broadsheet-sheet">
+      <article
+        className={`broadsheet-sheet ${
+          paperState === 'unfolding' ? 'broadsheet-sheet-unfolding' : 'broadsheet-sheet-settled'
+        }`}
+      >
         {/* Masthead & dateline */}
         <header className="broadsheet-masthead">
           <div className="broadsheet-ear-row">
             <button
               type="button"
-              className="broadsheet-sound-notice"
+              className="broadsheet-sound-notice broadsheet-sound-boxed"
               onClick={onToggleMute}
               aria-pressed={muted}
               aria-label={muted ? 'Unmute sound' : 'Mute sound'}
@@ -291,9 +466,8 @@ export default function LandingHero({
                   Mark +1
                 </button>
                 <span className="broadsheet-ledger-count" aria-live="polite">
-                  {tally}{' '}
-                  {pluralLabel(tally, 'mark', 'marks')} &middot; kept in this
-                  browser
+                  {tally} {pluralLabel(tally, 'mark', 'marks')} &middot; kept in
+                  this browser
                 </span>
               </div>
             </div>
@@ -536,11 +710,20 @@ export default function LandingHero({
           </aside>
         </div>
 
-        {/* Folio footer */}
+        {/* Folio footer with quiet Refold notice */}
         <footer className="broadsheet-folio">
           <span>Page 1</span>
           <span>Printed with Netlify AI Gateway and Netlify Database</span>
-          <span>2026</span>
+          <span className="broadsheet-folio-right">
+            <span>2026</span>
+            <button
+              type="button"
+              className="broadsheet-refold-btn"
+              onClick={handleRefold}
+            >
+              Refold
+            </button>
+          </span>
         </footer>
       </article>
     </div>
