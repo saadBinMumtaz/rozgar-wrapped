@@ -8913,6 +8913,14 @@ body {
 }
 
 @media (max-width: 780px) {
+  .times-intel-sheet {
+    width: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 0.75rem 0.8rem;
+  }
+
   .times-intel-grid {
     grid-template-columns: 1fr;
     gap: 0.6rem;
