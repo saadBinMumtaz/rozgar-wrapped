@@ -16,6 +16,7 @@ import NewspaperPage, { type ChartRevealStage } from './NewspaperPage'
 import { L, PAGE_W, SECTIONS, buildModel, gridCell } from './layout'
 import { exportFrontPagePng } from '../../utils/exportFrontPage'
 import { exportCareerReportPng } from '../../utils/exportCareerReport'
+import { exportScenePagePng } from '../../utils/exportScenePage'
 import { DEMO_SAMPLE_JOBS } from '../../data/demoEdition'
 import { resolveCareerReport } from '../../utils/careerAnalytics'
 import {
@@ -185,6 +186,7 @@ export default function TimesStage({
   const [printQrUrl, setPrintQrUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)
   const [isDownloadingReport, setIsDownloadingReport] = useState(false)
+  const [isDownloadingPage, setIsDownloadingPage] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [jobs, setJobs] = useState<JobClassifiedsResponse | null>(null)
@@ -228,6 +230,53 @@ export default function TimesStage({
       setIsDownloading(false)
     }
   }, [model, onToast, shareUrl])
+
+  const handleDownloadThisPage = useCallback(async () => {
+    if (isDownloadingPage) return
+    unlockAudio()
+    playButtonClick()
+    setIsDownloadingPage(true)
+    try {
+      const currentSceneId = showContact
+        ? 8
+        : (activeScenes[sceneIndex] ?? 0)
+      await exportScenePagePng({
+        sceneId: currentSceneId,
+        sceneNumber: sceneIndex + 1,
+        totalScenes,
+        entry,
+        narrative,
+        report: careerReport,
+        slug,
+        editionBadge,
+        scanUrl,
+        qrDataUrl: printQrUrl,
+        colophonText,
+        usedFallback,
+      })
+      onToast?.(`Page ${sceneIndex + 1} saved as PNG.`)
+    } catch {
+      onToast?.('Could not export this page right now.')
+    } finally {
+      setIsDownloadingPage(false)
+    }
+  }, [
+    activeScenes,
+    careerReport,
+    colophonText,
+    editionBadge,
+    entry,
+    isDownloadingPage,
+    narrative,
+    onToast,
+    printQrUrl,
+    scanUrl,
+    sceneIndex,
+    showContact,
+    slug,
+    totalScenes,
+    usedFallback,
+  ])
 
   const handlePrint = useCallback(() => {
     unlockAudio()
@@ -1650,6 +1699,14 @@ export default function TimesStage({
         <span className="times-scene-count" aria-live="polite">
           {sceneIndex + 1} / {totalScenes}
         </span>
+        <button
+          type="button"
+          className="times-btn"
+          disabled={isDownloadingPage}
+          onClick={() => void handleDownloadThisPage()}
+        >
+          {isDownloadingPage ? 'Saving…' : 'Download this page PNG'}
+        </button>
         {!showContact && (
           <>
             <button
